@@ -2,10 +2,10 @@
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hanken-grotesk-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74;--link:#8fd3ff;--pinktext:#ff5c8a;--feld:#06192d;--stark:#ffffff;--grau:#3a5577;--steuer:#c8d6e6;--hauch:rgba(143,211,255,.05);--chev:url(chevron.svg);--schatten:none}
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--fokus:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74;--link:#8fd3ff;--pinktext:#ff5c8a;--feld:#06192d;--stark:#ffffff;--grau:#3a5577;--steuer:#c8d6e6;--hauch:rgba(143,211,255,.05);--chev:url(chevron.svg);--schatten:none}
 /* Helles Schema: folgt dem System, außer der Nutzer hat „dunkel“ gewählt; oder ausdrücklich „hell“ */
-@media(prefers-color-scheme:light){:root:not([data-thema=dunkel]){color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#c9d6e4;--steuer:#9fb2c8;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}}
-:root[data-thema=hell]{color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#c9d6e4;--steuer:#9fb2c8;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}
+@media(prefers-color-scheme:light){:root:not([data-thema=dunkel]){color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#c9d6e4;--steuer:#9fb2c8;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}}
+:root[data-thema=hell]{color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#c9d6e4;--steuer:#9fb2c8;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:72px;background:var(--bg)}
@@ -59,7 +59,7 @@ legend{font-weight:700;font-size:17px;margin-bottom:8px}
 details.opt{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:0 14px}
 details.opt[open]{padding-bottom:14px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
-summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+summary:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
 .seg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0}
 .seg label{flex-direction:row;align-items:center;gap:8px}
 .seg input{min-height:0;width:20px;height:20px}
@@ -85,7 +85,7 @@ button.link{background:transparent;color:var(--soft);text-decoration:underline}
 label{display:flex;flex-direction:column;gap:4px;font-size:15px}
 label small{color:var(--soft);font-size:13px}
 input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--feld);color:var(--ink)}
-input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
 .chk{flex-direction:row;align-items:center;gap:10px}
 .chk input{width:22px;height:22px;min-height:0}
 button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--sky);color:#0a2540;font-weight:600;cursor:pointer}

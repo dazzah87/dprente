@@ -325,3 +325,19 @@ test("Private Renten: Riester voll, Rürup mit Besteuerungsanteil, private Rente
   const v = U.profilPruefen({ betriebsrenten: [{ name: "P", betrag: 100, art: "privat", steuer: "teil", kuerzung: "0,5" }] }, "2026-12-13");
   assert.deepEqual(v.fehler, []); assert.equal(v.profil.betriebsrenten[0].steuer, "voll"); assert.equal(v.profil.betriebsrenten[0].kuerzung, 0.5);
 });
+
+test("Bezugsgröße 2027 (4.130 €) gilt erst, wenn sie nicht mehr Entwurf ist; Freibetrag dann 206,50 €", () => {
+  const b27 = P.versorgung.bezugsgroesse2027;
+  assert.equal(b27.status, "entwurf");
+  assert.equal(C.bezugsgroesse(2027), 3955);
+  const fall = { geburtsdatum: "1968-03-15", heute: "2027-01-05", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: 2.9, betriebsrenten: [{ name: "B", betrag: 300 }] };
+  const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+  assert.equal(C.rechne(fall, mi).freibetragKV, 197.75);
+  b27.status = "festgelegt";
+  try {
+    assert.equal(C.bezugsgroesse(2026), 3955);
+    assert.equal(C.bezugsgroesse(2027), 4130);
+    assert.equal(C.rechne(fall, mi).freibetragKV, 206.5);
+    assert.equal(C.rechne({ ...fall, heute: "2026-12-13" }, mi).freibetragKV, 197.75);
+  } finally { b27.status = "entwurf"; }
+});

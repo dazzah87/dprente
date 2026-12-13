@@ -1,5 +1,7 @@
 name: Tests
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -10,3 +12,14 @@ jobs:
           node-version: 22
       - name: Unit- und Beleg-Tests mit Abdeckung
         run: node --test --experimental-test-coverage tests/*.test.js
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright installieren (feste Version, nur Chromium)
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Browser-Test (iPhone und Desktop)
+        run: node tests/e2e.js

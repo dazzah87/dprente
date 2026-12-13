@@ -30,7 +30,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 3. PV-Beitragssatz und Kinderlosenzuschlag (§ 55 SGB XI, Verordnungen; PNOG-Entwurf 2027 beobachten).
 4. Einkommensteuertarif § 32a EStG (Einkommensteuerreformgesetz 2027 ist Entwurf, Grundfreibetrag 2027 geplant 12.564 €).
 5. Besteuerungsanteil ist gesetzlich fix bis 2058 (§ 22 EStG).
-6. Bezugsgröße (SVBezGrV des Jahres) und Freibetrag für Versorgungsbezüge (1/20 davon).
+6. Bezugsgröße (SVBezGrV des Jahres) und Freibetrag für Versorgungsbezüge (1/20 davon, wird aus der Bezugsgröße errechnet). `versorgung.bezugsgroesse2027` (4.130 €, TK-Beleg, Bundesrat 20.11.2026) ist `entwurf`, bis die Verkündung belegt ist; danach Status umstellen, dann gilt sie automatisch ab `heute` im Jahr 2027. Der Wächter meldet neue `svbezgrv_{Jahr}`. Belege mit `manuell` (PDF) prüft der Wächter nicht automatisch.
 
 ## Sicherheit
 - CSP im `<meta>` von `index.html`: kein `unsafe-inline`, kein `unsafe-eval`. Also nie Inline-`<script>`, `style=""` oder `on…=`-Attribute; Breiten über `data-w` + `el.style`.

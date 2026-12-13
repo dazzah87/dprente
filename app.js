@@ -243,7 +243,10 @@
     return z;
   }
   function schnell() {
-    $("f-schnell").innerHTML = ziele().map(([t, i]) => `<button type="button" data-i="${i}" aria-pressed="${i === idx}">${esc(t)}</button>`).join("");
+    // Tastaturfokus erhalten: der neu gebaute Knopf an derselben Stelle bekommt ihn zurück
+    const box = $("f-schnell"), alt = [...box.children].indexOf(document.activeElement);
+    box.innerHTML = ziele().map(([t, i]) => `<button type="button" data-i="${i}" aria-pressed="${i === idx}">${esc(t)}</button>`).join("");
+    if (alt >= 0 && box.children[alt]) box.children[alt].focus();
   }
   const waehle = (i) => { idx = Math.max(0, Math.min(liste.length - 1, i)); $("f-slider").value = idx; frueher(); };
   $("f-schnell").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) waehle(Number(b.dataset.i)); });
@@ -340,6 +343,7 @@
       ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
       ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
       ["Bezugsgröße 2026 je Monat", eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
+      ["Bezugsgröße 2027 je Monat (gilt erst nach Verkündung)", eur2(P.versorgung.bezugsgroesse2027.wert), P.versorgung.bezugsgroesse2027.status, P.versorgung.bezugsgroesse2027.quelle],
       ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(P.versorgung.freibetragKV.wert), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
       ["Betriebsrenten: PV", "ganzer Betrag über 1/20 der Bezugsgröße", P.versorgung.pvGanzUeberGrenze.status, P.versorgung.pvGanzUeberGrenze.quelle],

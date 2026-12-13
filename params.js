@@ -19,12 +19,13 @@
     aok: { titel: "AOK: Pflegeversicherung Jahreswechsel (PNOG-Entwurf)", url: "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/" },
     breg: { titel: "Bundesregierung: Einkommensteuerreform 2027 (Entwurf)", url: "https://www.bundesregierung.de/breg-de/aktuelles/einkommensteuerreform-2027-2451192" },
     solz: { titel: "§ 3 SolZG", url: "https://www.gesetze-im-internet.de/solzg_1995/__3.html" },
+    rwv26: { titel: "Rentenwertbestimmungsverordnung 2026, § 1", url: "https://www.gesetze-im-internet.de/rwbestv_2026/BJNR0B20A0026.html" },
     rwv25: { titel: "Rentenwertbestimmungsverordnung 2025, § 1", url: "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html" },
-    breg26: { titel: "Bundesregierung: Renten steigen zum 1. Juli (2026)", url: "https://www.bundesregierung.de/breg-de/aktuelles/rentenanpassung-2026-2337000" },
     bmgPv: { titel: "BMG: Finanzierung der Pflegeversicherung", url: "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1" },
     drvSteuer: { titel: "DRV: Steueranteil für Neu-Rentner 2026", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/20260216-steueranteil-neurentner.html" },
     ri: { titel: "DRV: Meine Post von der Rente", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Allgemeine-Informationen/Meine-Post-von-der-Rente/Meine_Post_von_der_Rente" },
     svbezgrv26: { titel: "§ 1 Sozialversicherungs-Rechengrößenverordnung 2026 (Bezugsgröße)", url: "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html" },
+    tk27: { titel: "TK: SV-Rechengrößen 2027", url: "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/sv-rechengroessen-2027-2227000" },
     tkVb: { titel: "TK: Beitragspflichtige Versorgungsbezüge", url: "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042" },
     tkBav: { titel: "TK: Betriebsrente – Freibetrag für Pflichtversicherte", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770" },
     vbl: { titel: "VBL: Produktbroschüre VBLklassik", url: "https://www.vbl.de/documents/20142/131446/Produktbrosch%C3%BCre+VBLklassik.pdf/12d65cd3-3267-f193-8666-9bfd64831854" },
@@ -39,7 +40,7 @@
     // Aktueller Rentenwert (Euro je Entgeltpunkt), nach Gültigkeitsbeginn
     rentenwerte: [
       { ab: "2025-07-01", bis: "2026-06-30", wert: 40.79, status: "gesetz", quelle: Q.rwv25 },
-      { ab: "2026-07-01", bis: null, wert: 42.52, status: "festgelegt", quelle: Q.drvAnp, quelle2: Q.breg26, hinweis: "Rentenwertbestimmungsverordnung 2026; Bundesrat hat am 12.06.2026 zugestimmt." },
+      { ab: "2026-07-01", bis: null, wert: 42.52, status: "gesetz", quelle: Q.rwv26, quelle2: Q.drvAnp, hinweis: "Rentenwertbestimmungsverordnung 2026 vom 16. Juni 2026 (BGBl. 2026 I Nr. 178), § 1." },
     ],
     rentenartfaktor: { wert: 1.0, status: "gesetz", quelle: Q.sgb6(67) },
     zugangsfaktor: { proMonatFrueher: 0.003, proMonatSpaeter: 0.005, status: "gesetz", quelle: Q.sgb6(77) },
@@ -94,6 +95,8 @@
     // Betriebsrenten und Zusatzversorgung (z. B. VBL) sind Versorgungsbezüge (KVdR-Pflichtversicherte)
     versorgung: {
       bezugsgroesseMonat: { wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
+      // Bezugsgröße nach Jahr: gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf. Freibetrag KV und PV-Grenze = 1/20 davon.
+      bezugsgroesse2027: { jahr: 2027, wert: 4130, status: "entwurf", quelle: Q.tk27, hinweis: "Bundesrat hat am 20.11.2026 zugestimmt; Verkündung im Bundesgesetzblatt noch nicht geprüft. Dann ab 1.1.2027 Freibetrag/Grenze 4.130 € ÷ 20 = 206,50 €." },
       anteilBezugsgroesse: { wert: 20, status: "festgelegt", quelle: Q.tkVb, hinweis: "Grenze = 1/20 der monatlichen Bezugsgröße." },
       freibetragKV: { wert: 197.75, status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "Freibetrag: nur der Teil darüber ist KV-pflichtig; einmal für alle Versorgungsbezüge zusammen; nur für Pflichtversicherte." },
       kvVollerSatz: { status: "festgelegt", quelle: Q.tkVb, hinweis: "„Gezahlt wird davon der allgemeine Beitragssatz und der kassenindividuelle Zusatzbeitragssatz.“" },

@@ -37,7 +37,10 @@ async function holen(url, fetchFn) {
 async function lauf({ belege, jahr, fetchFn = fetch }) {
   const funde = [], hinweise = [];
   const nachUrl = new Map();
-  for (const b of belege.werte) { if (!nachUrl.has(b.url)) nachUrl.set(b.url, []); nachUrl.get(b.url).push(b); }
+  for (const b of belege.werte) {
+    // PDF-Quellen kann der Wächter nicht als Text lesen: nur als Hinweis zur Handprüfung melden
+    if (b.manuell) { hinweise.push(`Bitte von Hand prüfen (${b.manuell}): **${b.id}** „${b.zitat}“ – ${b.url}`); continue; }
+    if (!nachUrl.has(b.url)) nachUrl.set(b.url, []); nachUrl.get(b.url).push(b); }
   for (const [url, liste] of nachUrl) {
     let seite;
     try { seite = await holen(url, fetchFn); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${e.message})`); continue; }
@@ -50,14 +53,17 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
       else if (r === "zahl") funde.push(`**${b.id}**: Wortlaut geändert, „${b.zahlImZitat}“ steht noch auf der Seite. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
     }
   }
-  // Neue Rentenwertbestimmungsverordnung (erscheint jährlich vor dem 1. Juli)
-  for (const j of [jahr, jahr + 1]) {
-    const url = `https://www.gesetze-im-internet.de/rwbestv_${j}/`;
-    if (belege.werte.some((b) => b.url.includes(`rwbestv_${j}`))) continue;
-    try {
-      const s = await holen(url, fetchFn);
-      if (s.status === 200) funde.push(`Neue Rentenwertbestimmungsverordnung ${j} veröffentlicht: ${url} – Rentenwert in belege.json und params.js nachtragen.`);
-    } catch (e) { hinweise.push(`Prüfung Rentenwertbestimmungsverordnung ${j} nicht möglich (${e.message})`); }
+  // Neue Verordnungen: Rentenwert (jährlich vor dem 1. Juli) und Bezugsgröße (jährlich zum 1. Januar)
+  const VERORDNUNGEN = [["rwbestv", "Rentenwertbestimmungsverordnung", "Rentenwert"], ["svbezgrv", "Sozialversicherungs-Rechengrößenverordnung", "Bezugsgröße (und Freibetrag für Betriebsrenten)"]];
+  for (const [kurz, name, wert] of VERORDNUNGEN) {
+    for (const j of [jahr, jahr + 1]) {
+      const url = `https://www.gesetze-im-internet.de/${kurz}_${j}/`;
+      if (belege.werte.some((b) => b.url.includes(`${kurz}_${j}`))) continue;
+      try {
+        const s = await holen(url, fetchFn);
+        if (s.status === 200) funde.push(`Neue ${name} ${j} veröffentlicht: ${url} – ${wert} in belege.json und params.js nachtragen.`);
+      } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${e.message})`); }
+    }
   }
   return { funde, hinweise };
 }

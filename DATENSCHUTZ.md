@@ -15,7 +15,7 @@ Betreiber des Repositorys [github.com/dazzah87/dprente](https://github.com/dazza
 ### 1. Ihre Eingaben (nur auf Ihrem Gerät)
 Die Werte aus Ihrer Renteninformation und die optionalen Angaben werden im Speicher Ihres Browsers abgelegt, damit Sie sie beim nächsten Öffnen nicht neu eingeben müssen. Sie verlassen Ihr Gerät nicht. Eine CSV-Datei aus der Digitalen Rentenübersicht wird ebenfalls nur im Browser gelesen und nicht hochgeladen.
 
-**Löschen:** Auf „Beispielwerte laden“ tippen oder die Website-Daten für `dazzah87.github.io` im Browser löschen.
+**Löschen:** „Beispielwerte laden“ löscht Ihre eingegebenen Werte; die Einstellungen Farbschema und „Assistent erledigt“ bleiben. Alles löschen Sie, indem Sie die Website-Daten für `dazzah87.github.io` im Browser löschen.
 
 ### 2. Hosting durch GitHub Pages
 Beim Aufruf der App überträgt Ihr Browser technisch notwendige Daten an GitHub (z. B. IP-Adresse, Zeitpunkt, aufgerufene Datei, Browserkennung). Laut GitHub wird dabei „the visitor's IP address is logged and stored for security purposes“ ([GitHub Docs: Data collection](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection)). Einzelheiten: [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Rechtsgrundlage ist das berechtigte Interesse an einer sicheren, erreichbaren Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist ein Anbieter mit Sitz in den USA.

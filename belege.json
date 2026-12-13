@@ -15,8 +15,8 @@
    "pfad": "rentenwerte.1.wert",
    "wert": 42.52,
    "zahlImZitat": "42,52",
-   "zitat": "Dieser Wert soll jetzt um 4,24 Prozent steigen – von gegenwärtig 40,79 Euro auf 42,52 Euro.",
-   "url": "https://www.bundesregierung.de/breg-de/aktuelles/rentenanpassung-2026-2337000"
+   "zitat": "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2026 42,52 Euro.",
+   "url": "https://www.gesetze-im-internet.de/rwbestv_2026/BJNR0B20A0026.html"
   },
   {
    "id": "rentenwert_2025",
@@ -331,6 +331,15 @@
    "url": "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html"
   },
   {
+   "id": "bezugsgroesse_2027_monat",
+   "pfad": "versorgung.bezugsgroesse2027.wert",
+   "wert": 4130,
+   "zahlImZitat": "4.130",
+   "zitat": "KV/PV/RV/ALV | 4.130 | 3.955",
+   "url": "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/sv-rechengroessen-2027-2227000",
+   "hinweis": "Tabellenzeile „Monatliche Bezugsgröße | 2027 in EUR | 2026 in EUR“; Seite: „Die Sozialversicherungs-Rechengrößenverordnung 2027 wurde am 20. November vom Bundesrat beschlossen.“"
+  },
+  {
    "id": "versorgung_anteil",
    "pfad": "versorgung.anteilBezugsgroesse.wert",
    "wert": 20,
@@ -360,7 +369,8 @@
    "wert": 0.003,
    "zahlImZitat": "0,3",
    "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
-   "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35"
+   "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35",
+   "manuell": "PDF der VBL, als Text nicht lesbar"
   },
   {
    "id": "vbl_abschlag_max",
@@ -368,7 +378,8 @@
    "wert": 0.108,
    "zahlImZitat": "10,8",
    "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
-   "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35"
+   "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35",
+   "manuell": "PDF der VBL, als Text nicht lesbar"
   }
  ],
  "tabellen": {

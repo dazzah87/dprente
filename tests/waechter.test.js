@@ -31,6 +31,9 @@ test("lauf(): meldet geänderte Werte, HTTP-Fehler, neue Verordnung; Bericht ist
   assert.ok(erg.funde.some((f) => f.includes("**b**")));
   assert.ok(erg.funde.some((f) => f.includes("HTTP 404")));
   assert.ok(erg.funde.some((f) => f.includes("Rentenwertbestimmungsverordnung 2027")));
+  const sv = await W.lauf({ belege: { werte: [{ id: "m", url: "https://x/p.pdf", zitat: "z", zahlImZitat: "z", manuell: "PDF" }] }, jahr: 2026, fetchFn: async (url) => ({ status: url.includes("svbezgrv_2027") ? 200 : 404, ok: url.includes("svbezgrv_2027"), text: async () => "" }) });
+  assert.ok(sv.funde.some((f) => f.includes("Sozialversicherungs-Rechengrößenverordnung 2027")), "neue Bezugsgröße wird gemeldet");
+  assert.ok(sv.hinweise.some((h) => h.includes("von Hand") && h.includes("**m**")), "PDF-Beleg wird zur Handprüfung gemeldet");
   const md = W.bericht(erg, "2026-12-14");
   assert.match(md, /^# Quellen-Wächter 2026-12-14/);
   assert.match(md, /- \[ \] /);
@@ -40,7 +43,7 @@ test("lauf(): meldet geänderte Werte, HTTP-Fehler, neue Verordnung; Bericht ist
 test("lauf(): Netzwerkfehler werden als Hinweis gemeldet, nicht als Absturz", async () => {
   const erg = await W.lauf({ belege: { werte: [{ id: "a", url: "https://kaputt/a", zitat: "x", zahlImZitat: "x" }] }, jahr: 2026, fetchFn: async (u) => { throw new Error("offline"); } });
   assert.equal(erg.funde.length, 0);
-  assert.equal(erg.hinweise.length, 3);
+  assert.equal(erg.hinweise.length, 5); // Quelle + je 2 Jahre Rentenwert- und Rechengrößenverordnung
 });
 test("belege.json enthält für jede Rentenwertbestimmungsverordnung, die params.js nutzt, einen Beleg", () => {
   const B = require("../belege.json");

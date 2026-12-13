@@ -9,7 +9,7 @@ Gesetzliche Rente auf einen Blick: Brutto und Netto bei Regelaltersgrenze, früh
 ## Starten
 - iPhone/iPad: Link in Safari öffnen, Teilen → „Zum Home-Bildschirm“. Läuft danach offline.
 - Lokal: `python3 -m http.server` in diesem Ordner, dann http://localhost:8000 öffnen.
-- Tests: `node --test --experimental-test-coverage tests/*.test.js` und `node tests/e2e.js` (Browser). Laufen bei jedem Push automatisch (GitHub Actions).
+- Tests: `node --test --experimental-test-coverage tests/*.test.js` und `node tests/e2e.js` (Browser). Beide laufen bei jedem Push automatisch (GitHub Actions, Browser-Test mit Chromium).
 
 ## Daten
 Eingaben aus der Renteninformation der DRV oder dem CSV-Export der Digitalen Rentenübersicht (rentenuebersicht.de, Login mit Online-Ausweis + Steuer-ID). Gespeichert wird nur im Browser (localStorage). Es gibt keinen Server und keine Weitergabe.

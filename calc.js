@@ -57,6 +57,11 @@
     return list.length ? list[list.length - 1] : null;
   }
 
+  // Bezugsgröße je Monat für ein Kalenderjahr: neuester nicht-Entwurf-Wert, der in diesem Jahr gilt
+  function bezugsgroesse(jahr) {
+    const V = P.versorgung, b27 = V.bezugsgroesse2027;
+    return b27 && b27.status !== "entwurf" && jahr >= b27.jahr ? b27.wert : V.bezugsgroesseMonat.wert;
+  }
   function besteuerungsanteil(jahr) {
     const b = P.steuer.besteuerungsanteil;
     if (jahr < b.basisJahr) return null; // vor 2023 nicht hinterlegt
@@ -200,8 +205,9 @@
     const bav = bavListe.reduce((s, e) => s + e.betrag, 0);
     const vb = bavListe.filter((e) => !e.privat).reduce((s, e) => s + e.betrag, 0); // Versorgungsbezüge
     const bavSteuerpflichtig = bavListe.reduce((s, e) => s + e.steuerpflichtig, 0);
-    const pvGrenze = V.bezugsgroesseMonat.wert / V.anteilBezugsgroesse.wert;
-    const kvBav = pkv ? 0 : Math.max(0, vb - V.freibetragKV.wert) * (P.kv.allgemein.wert + zus);
+    const pvGrenze = bezugsgroesse(heute.y) / V.anteilBezugsgroesse.wert;
+    const freibetragKV = pvGrenze; // Freibetrag = Freigrenze = 1/20 der Bezugsgröße (2026: 197,75 €)
+    const kvBav = pkv ? 0 : Math.max(0, vb - freibetragKV) * (P.kv.allgemein.wert + zus);
     const pvBav = !pkv && vb > pvGrenze ? vb * pvI.satz : 0;
     // Eigener Aufwand für KV/PV im Monat (bei privat Versicherten: Beitrag minus Zuschuss)
     const kvEigen = pkv ? pkvBeitrag - zuschuss : kv + kvBav, pvEigen = pkv ? ppvBeitrag : pv + pvBav;
@@ -219,7 +225,7 @@
 
     Object.assign(res, {
       brutto: r2(brutto), kv: r2(kv), pv: r2(pv), steuer: r2(steuer),
-      bav: r2(bav), vb: r2(vb), kvBav: r2(kvBav), pvBav: r2(pvBav), pvGrenze: r2(pvGrenze), bavListe, bavSteuerpflichtig: r2(bavSteuerpflichtig), ertragsanteil: ea, alterVollendet,
+      bav: r2(bav), vb: r2(vb), freibetragKV: r2(freibetragKV), kvBav: r2(kvBav), pvBav: r2(pvBav), pvGrenze: r2(pvGrenze), bavListe, bavSteuerpflichtig: r2(bavSteuerpflichtig), ertragsanteil: ea, alterVollendet,
       pkv, pkvBeitrag: r2(pkvBeitrag), ppvBeitrag: r2(ppvBeitrag), zuschuss: r2(zuschuss), kvZusatzDurchschnitt: zusD,
       bruttoGesamt: r2(brutto + bav), kvGesamt: r2(kvEigen), pvGesamt: r2(pvEigen),
       netto: r2(brutto + bav - kvEigen - pvEigen - steuer),
@@ -254,7 +260,7 @@
       ...(r.bav ? [
         ...r.bavListe.map((e) => ({ schritt: `${ART[e.art] || "Betriebsrente"} ${e.name || ""}`.trim(), formel: e.kuerzung ? `${eur(e.angegeben)} − ${pct(e.kuerzung, 1)} Kürzung (${e.art === "vbl" ? "VBL-Satzung § 35 Abs. 3" : "laut Ihrer Angabe"})` : `${eur(e.angegeben)}, ungekürzt`, ergebnis: eur(e.betrag), quelle: e.art === "vbl" ? P.versorgung.vblAbschlagJeMonat.quelle : null })),
         { schritt: "Betriebsrenten und private Renten zusammen", formel: `davon steuerpflichtig ${eur(r.bavSteuerpflichtig)} (Ertragsanteil mit ${r.alterVollendet} Jahren: ${pct(r.ertragsanteil, 0)}; Riester voll, Rürup ${pct(r.besteuerungsanteil, 0)}); KV/PV nur auf Betriebsrenten: ${eur(r.vb)}`, ergebnis: eur(r.bav), quelle: P.steuer.ertragsanteil.quelle },
-        ...(r.pkv ? [] : [{ schritt: "Krankenversicherung auf Betriebsrenten", formel: `(${eur(r.vb)} − ${eur(P.versorgung.freibetragKV.wert)} Freibetrag) × (14,6 % + ${pct(r.kvZusatz)}), voller Satz`, ergebnis: "− " + eur(r.kvBav), quelle: P.versorgung.freibetragKV.quelle },
+        ...(r.pkv ? [] : [{ schritt: "Krankenversicherung auf Betriebsrenten", formel: `(${eur(r.vb)} − ${eur(r.freibetragKV)} Freibetrag) × (14,6 % + ${pct(r.kvZusatz)}), voller Satz`, ergebnis: "− " + eur(r.kvBav), quelle: P.versorgung.freibetragKV.quelle },
         { schritt: "Pflegeversicherung auf Betriebsrenten", formel: r.pvBav ? `${eur(r.vb)} × ${pct(r.pvSatz)} (über ${eur(r.pvGrenze)}: ganzer Betrag)` : `unter ${eur(r.pvGrenze)}: beitragsfrei`, ergebnis: "− " + eur(r.pvBav), quelle: P.versorgung.pvGanzUeberGrenze.quelle }]),
       ] : []),
       { schritt: "Besteuerungsanteil", formel: `Rentenbeginn ${Math.floor(r.beginnMi / 12)}`, ergebnis: pct(r.besteuerungsanteil, 1), quelle: P.steuer.besteuerungsanteil.quelle },
@@ -283,7 +289,7 @@
     return { monateNachRegel: monate, mi: regel.beginnMi + monate };
   }
 
-  const api = { grenzen, rechne, szenarien, breakEven, est2026, besteuerungsanteil, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  const api = { grenzen, rechne, szenarien, breakEven, est2026, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
