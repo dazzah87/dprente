@@ -173,7 +173,6 @@ details[open]>summary~*{animation:auf .3s ease-out}
 /* Kompakter Start: Ergebnis und Früher-in-Rente nebeneinander auf breiten Bildschirmen */
 .band.start{padding-block:clamp(20px,3vw,40px)}
 .dash{display:grid;gap:clamp(16px,2.5vw,32px);align-items:start}
-@media(min-width:980px){.dash{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
 .karte{background:var(--bg2);border:1px solid var(--line);border-radius:18px;box-shadow:var(--schatten);padding:clamp(18px,2.5vw,30px)}
 .karte h1{font-size:clamp(22px,2.4vw,28px);font-weight:600;margin:0}
 .karte h2{font-size:clamp(22px,2.4vw,28px);margin:0 0 4px}
@@ -240,3 +239,16 @@ summary:focus{outline:none}
 details.opt:has(>summary:focus-visible){outline:3px solid var(--link);outline-offset:2px}
 .legende .summe{color:var(--ink)}
 #h-box .legende{margin-bottom:14px}
+/* Großer Bildschirm mit Maus: Breite nutzen, Lesereihenfolge bleibt (oben Netto, darunter Früher in Rente).
+   iPhone und iPad (Touch) behalten die kompakte Ein-Spalten-Ansicht. */
+@media(min-width:1200px) and (pointer:fine){
+  .wrap{max-width:1240px}
+  .held{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:64px;align-items:end}
+  .held>*{grid-column:1}
+  .held>#h-box{grid-column:2;grid-row:1/span 4;align-self:end;margin:0}
+  #frueher{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:56px;align-items:start}
+  #frueher>*{grid-column:1}
+  #frueher>#f-box{grid-column:2;grid-row:1/span 6;margin:0;align-self:stretch}
+  #frueher>#f-zahlen{grid-column:1/-1}
+  .karte #chart{height:240px}
+}

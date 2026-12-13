@@ -446,6 +446,11 @@
   });
   if (sysHell && sysHell.addEventListener) sysHell.addEventListener("change", themaKnopf);
 
+  // Großer Bildschirm mit Maus: Zusammensetzung und Diagramm gleich offen zeigen (Platz ist da)
+  if (window.matchMedia && window.matchMedia("(min-width:1200px) and (pointer:fine)").matches) { $("h-box").open = true; $("f-box").open = true; }
+  $("f-box").addEventListener("toggle", () => { if ($("f-box").open) draw(); });
+  let rz = 0; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(draw, 150); });
+
   extLinks();
   $("wege").innerHTML = wegeHtml();
   $("wiz-wege").innerHTML = wegeHtml();
