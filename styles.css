@@ -132,8 +132,6 @@ details[open]>summary::after{transform:rotate(180deg)}
 details.opt{background:var(--hauch)}
 details.opt>summary{padding-block:12px}
 details.opt>summary:hover{color:var(--ink)}
-details.opt>summary .tip{display:block;font-weight:400;font-size:13px;color:var(--soft)}
-details[open]>summary .tip{display:none}
 .faq summary{color:var(--ink)}
 /* Animationen: dezent, abschaltbar über „Bewegung reduzieren“ */
 html{scroll-behavior:smooth}
@@ -237,6 +235,9 @@ summary:focus{outline:none}
   #frueher>#f-box{grid-column:2;grid-row:1/span 6;margin:0;align-self:stretch}
   #frueher>#f-zahlen{grid-column:1/-1}
   .karte #chart{height:240px}
+  /* Diagramm am Desktop immer offen: kein Aufklapp-Pfeil, Titel ist nur Überschrift */
+  #f-box>summary{cursor:default;pointer-events:none}
+  #f-box>summary::after{content:none}
 }
 /* Kennzahlen kompakter; erklärende Kennzahlen über die ganze Breite */
 .stat strong,.karte .stat strong{font-size:clamp(19px,1.9vw,23px)}

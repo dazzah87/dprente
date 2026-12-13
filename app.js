@@ -532,8 +532,12 @@
   if (sysHell && sysHell.addEventListener) sysHell.addEventListener("change", themaKnopf);
 
   // Großer Bildschirm mit Maus: Diagramm gleich offen zeigen (Platz ist da)
-  if (window.matchMedia && window.matchMedia("(min-width:1200px) and (pointer:fine)").matches) $("f-box").open = true;
-  $("f-box").addEventListener("toggle", () => { if ($("f-box").open) draw(); });
+  // Am großen Bildschirm mit Maus ist das Diagramm immer offen (auch nach Größenänderung des Fensters)
+  const breit = window.matchMedia ? window.matchMedia("(min-width:1200px) and (pointer:fine)") : null;
+  const diagrammOffen = () => { if (breit && breit.matches) $("f-box").open = true; };
+  diagrammOffen();
+  if (breit && breit.addEventListener) breit.addEventListener("change", diagrammOffen);
+  $("f-box").addEventListener("toggle", () => { if ($("f-box").open) draw(); else diagrammOffen(); });
   let rz = 0; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(draw, 150); });
 
   // Fokusrahmen um Aufklapp-Kästen nur bei Tastaturbedienung (Safari zeigt ihn sonst auch nach Klick)
