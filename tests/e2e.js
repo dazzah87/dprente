@@ -43,7 +43,8 @@ srv.listen(0, async () => {
       await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
       ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: Geburtsdatum in deutscher Schreibweise`);
       ok((await p.textContent("#h-beginn")) === "1. April 2035", `${name}: Rentenbeginn in Worten`);
-      ok(await p.isVisible("#h-frueh"), `${name}: Hinweis auf frühestmöglichen Beginn`);
+      ok(!(await p.isVisible("#f-arten")) && !(await p.isVisible("#geburtsdatum")) && !(await p.isVisible("#faq-list")), `${name}: Start zeigt nur das Wichtigste, Details zugeklappt`);
+      ok(/geboren 15\.03\.1968/.test(await p.textContent("#d-kurz")), `${name}: Kurzfassung der Angaben`);
       await p.click('#f-schnell button:has-text("Frühestmöglich")');
       const satz = await p.textContent("#f-satz");
       ok(/weniger/.test(satz) && /lebenslang/.test(satz), `${name}: Klartext-Satz zum früheren Beginn (${satz.slice(0, 50)})`);
@@ -52,6 +53,7 @@ srv.listen(0, async () => {
       await p.click("#f-minus");
       ok(/weniger/.test(await p.textContent("#f-satz")), `${name}: Ein Monat früher per Knopf`);
       if (name === "iPhone") ok(await p.evaluate(() => getComputedStyle(document.querySelector("nav")).position === "fixed"), `${name}: Navigation unten am Handy`);
+      await p.click("#d-box summary");
       await p.fill("#geburtsdatum", "15.01.1962");
       await p.fill("#wartezeit_heute", "1");
       const fe = (await p.isVisible("#fehler")) ? await p.textContent("#fehler") : "";

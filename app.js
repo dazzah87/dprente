@@ -66,6 +66,7 @@
   function render() {
     const p = fuerRechnung(profil);
     $("fehler").hidden = true;
+    kurz(profil);
     $("beispiel").hidden = !istBeispiel;
     const fehlt = [];
     if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
@@ -91,7 +92,16 @@
     frueher();
   }
   function firstPossible() { const i = liste.findIndex((r) => r.moeglich); return i < 0 ? regelIdx : i; }
-  function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; }
+  function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; $("d-box").open = true; }
+  // Kurzfassung der Angaben, damit das Formular zugeklappt bleiben kann
+  function kurz(p) {
+    const teile = [];
+    if (p.geburtsdatum) teile.push(`geboren ${datumText(p.geburtsdatum)}`);
+    if (p.ri_anwartschaft !== "") teile.push(`Anwartschaft ${eur(Number(p.ri_anwartschaft))}`);
+    if (p.ri_prognose !== "") teile.push(`Hochrechnung ${eur(Number(p.ri_prognose))}`);
+    if (p.wartezeit_heute !== "") teile.push(`${zahlText(p.wartezeit_heute)} Versicherungsjahre`);
+    $("d-kurz").textContent = istBeispiel ? "Beispielwerte. Tragen Sie Ihre eigenen Werte ein." : teile.length ? `Ihre Angaben: ${teile.join(" · ")}` : "Noch keine Angaben.";
+  }
 
   // Zahl weich hochzählen (nur Anzeige; ohne Animation sofort der Endwert)
   const ruhig = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -114,12 +124,7 @@
     zaehle($("h-netto"), r.netto);
     $("h-brutto").textContent = eur2(r.brutto);
     $("h-beginn").textContent = datumLang(r.beginn);
-    const f = liste[firstPossible()], hf = $("h-frueh");
-    hf.hidden = !(f && f.moeglich && f.beginnMi < r.beginnMi);
-    if (!hf.hidden) {
-      hf.innerHTML = `Frühestens möglich: mit ${esc(alterMit(alterBei(p.geburtsdatum, f.beginnMi)))} ab ${esc(datumLang(f.beginn))}, dann ${esc(eur(f.netto))} netto${f.monateFrueh ? ` (${esc(C.pct(1 - f.zugangsfaktor, 1))} Abschlag)` : ""}. <a href="#frueher">Früher in Rente ansehen</a>`;
-    }
-    $("h-alter").textContent = alterText(r.grenzen.regel.alter);
+    $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
     const rows = [
       ["Brutto", r.brutto, ""],
@@ -128,6 +133,11 @@
       ["Steuer", r.steuer, "cut"],
       ["Netto", r.netto, "net"],
     ];
+    // Gestapelter Balken: was vom Brutto bleibt (Netto) und was abgeht
+    const teile = [["s-netto", r.netto, "Netto"], ["s-kv", r.kv, "Krankenvers."], ["s-pv", r.pv, "Pflegevers."], ["s-st", r.steuer, "Steuer"]];
+    $("h-stapel").innerHTML = teile.map(([k, v]) => `<i class="${k}" data-w="${Math.max(0, (v / r.brutto) * 100).toFixed(2)}"></i>`).join("");
+    for (const i of $("h-stapel").querySelectorAll("i[data-w]")) i.style.width = i.dataset.w + "%";
+    $("h-leg").innerHTML = teile.map(([k, v, l]) => `<li><i class="${k}"></i>${esc(l)} <b>${esc(eur(v))}</b></li>`).join("");
     $("h-flow").innerHTML = rows.map(([l, v, c]) => `<div class="row ${c}" role="listitem"><span>${esc(l)}</span><div class="bar"><i data-w="${Math.max(0.5, Math.min(100, (v / r.brutto) * 100)).toFixed(2)}"></i></div><b>${c === "cut" ? "− " : ""}${esc(eur(v))}</b></div>`).join("");
     for (const i of $("h-flow").querySelectorAll("i[data-w]")) i.style.width = i.dataset.w + "%";
   }
@@ -139,6 +149,7 @@
     st.className = "pill " + (r.moeglich ? "ok" : "no");
     const alter = alterBei(profil.geburtsdatum, r.beginnMi);
     $("f-beginn").textContent = datumLang(r.beginn);
+    vergleich(r, reg);
     const fs = $("f-satz");
     fs.innerHTML = satz(r, reg, alter);
     fs.classList.remove("neu"); void fs.offsetWidth; fs.classList.add("neu");
@@ -181,6 +192,22 @@
     if (idx === regelIdx) return `${wann} erreichen Sie die Regelaltersgrenze: <b>${esc(eur(r.netto))} netto</b> im Monat, ohne Abschlag.`;
     if (d < 0) return `${wann} bekommen Sie <b>${esc(eur(r.netto))} netto</b> im Monat (${esc(artText(r.rentenart))}). Das sind <em>${esc(eur(-d))} weniger</em> als bei der Regelaltersgrenze, und zwar lebenslang.`;
     return `${wann} bekommen Sie <b>${esc(eur(r.netto))} netto</b> im Monat` + (d > 0 ? `, ${esc(eur(d))} mehr als bei der Regelaltersgrenze.` : ", genauso viel wie bei der Regelaltersgrenze.");
+  }
+
+  // Auf einen Blick: Regelaltersgrenze gegen gewählten Beginn
+  function vergleich(r, reg) {
+    const max = Math.max(reg.netto, r.moeglich ? r.netto : 0, 1);
+    const setz = (id, v) => { $(id).style.width = `${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(2)}%`; };
+    setz("v-reg", reg.netto); $("v-reg-t").textContent = eur(reg.netto);
+    setz("v-sel", r.moeglich ? r.netto : 0);
+    $("v-sel-l").textContent = idx === regelIdx ? "Ihre Wahl (gleich)" : `Ihre Wahl: ${C.mStr(r.beginnMi)}`;
+    $("v-sel-t").textContent = r.moeglich ? eur(r.netto) : "nicht möglich";
+    $("k-abschlag").textContent = !r.moeglich ? "–" : r.monateFrueh ? C.pct(1 - r.zugangsfaktor, 1) : r.zuschlagMonate ? "+ " + C.pct(r.zugangsfaktor - 1, 1) + " Zuschlag" : "keiner";
+    $("k-abschlag").className = r.moeglich && r.monateFrueh ? "minus" : "";
+    $("k-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
+    const d = r.moeglich ? Math.round(r.netto - reg.netto) : null;
+    $("k-diff").textContent = d == null ? "–" : d < 0 ? `− ${eur(-d)}` : d > 0 ? `+ ${eur(d)}` : "± 0 €";
+    $("k-diff").className = d < 0 ? "minus" : d > 0 ? "plus" : "";
   }
 
   // Schnellauswahl: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
@@ -228,9 +255,9 @@
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     if (!svg.dataset.gezeigt && svg.getBoundingClientRect().top < window.innerHeight) { svg.dataset.gezeigt = "1"; svg.classList.add("wachsen"); setTimeout(() => svg.classList.remove("wachsen"), 900); }
     svg.innerHTML = bars + top +
-      (regelIdx > 6 ? lbl(0, first.beginnText, "start") : "") +
+      (regelIdx * bw > 170 ? lbl(0, first.beginnText, "start") : "") +
       lbl(regelIdx, "Regelaltersgrenze " + liste[regelIdx].beginnText, regAnchor) +
-      (liste.length - regelIdx > 8 ? lbl(liste.length - 1, last.beginnText, "end") : "");
+      ((liste.length - 1 - regelIdx) * bw > 170 ? lbl(liste.length - 1, last.beginnText, "end") : "");
   }
   const ro = new ResizeObserver(draw); ro.observe(svg);
   svg.addEventListener("click", (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) { idx = Number(i); $("f-slider").value = idx; frueher(); } });
@@ -268,7 +295,9 @@
   function faq() {
     const L = (q) => link(q.url, q.titel);
     $("faq-list").className = "faq";
-    $("faq-list").innerHTML = (window.DP_FAQ || []).map((f) => `<details><summary>${esc(f.frage)}</summary><div class="a"><p>${f.antwort}</p><p class="q">Quelle: ${f.quellen.map(L).join(", ")}</p></div></details>`).join("");
+    // Nach Thema gruppiert, kompakt: nur die Fragen sichtbar, Antwort per Antippen
+    const themen = [...new Set((window.DP_FAQ || []).map((f) => f.thema))];
+    $("faq-list").innerHTML = themen.map((t) => `<div class="thema"><h3>${esc(t)}</h3>${window.DP_FAQ.filter((f) => f.thema === t).map((f) => `<details><summary>${esc(f.frage)}</summary><div class="a"><p>${f.antwort}</p><p class="q">Quelle: ${f.quellen.map(L).join(", ")}</p></div></details>`).join("")}</div>`).join("");
   }
 
   function quellen() {
@@ -384,6 +413,7 @@
   $("wiz-back").addEventListener("click", () => wizShow(Math.max(1, wStep - 1)));
   $("wiz-skip").addEventListener("click", () => wizEnde(!laden()));
   $("wiz-start").addEventListener("click", wizStart);
+  $("b-eigene").addEventListener("click", wizStart);
 
   // ---- Version: installierte Nummer anzeigen und mit GitHub Pages vergleichen ----
   const V = window.DP_VERSION || { nummer: 0, datum: "" };
@@ -414,7 +444,7 @@
   // Abschnitte beim Scrollen sanft einblenden; Diagramm wächst, sobald es sichtbar wird
   if ("IntersectionObserver" in window && !ruhig()) {
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("sichtbar"); io.unobserve(e.target); if (e.target.id === "frueher") draw(); } }, { threshold: 0.08 });
-    for (const s of document.querySelectorAll("#frueher, #daten, #faq, #rechenweg, #quellen")) { s.classList.add("einblenden"); io.observe(s); }
+    for (const s of document.querySelectorAll("#daten, #mehr")) { s.classList.add("einblenden"); io.observe(s); }
   }
 
   extLinks();
