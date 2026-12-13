@@ -74,3 +74,8 @@ test("Beleg § 32a EStG: jede Tarif-Formelzahl in params.js steht wörtlich im z
     for (const k of t[zone]) assert.ok(zitat(id).includes(de(k)), `${zone}: ${de(k)} fehlt im Zitat „${zitat(id)}“`);
   }
 });
+
+test("Beleg § 22 EStG: Ertragsanteil nach vollendetem Lebensjahr 60–70", () => {
+  for (const [a, w] of Object.entries(B.tabellen.ertragsanteil_22_estg.werte)) assert.equal(P.steuer.ertragsanteil.tabelle[a], w, `Alter ${a}`);
+  assert.equal(Object.keys(P.steuer.ertragsanteil.tabelle).length, Object.keys(B.tabellen.ertragsanteil_22_estg.werte).length);
+});

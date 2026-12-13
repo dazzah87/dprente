@@ -28,6 +28,7 @@
     tkVb: { titel: "TK: Beitragspflichtige Versorgungsbezüge", url: "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042" },
     tkBav: { titel: "TK: Betriebsrente – Freibetrag für Pflichtversicherte", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770" },
     vbl: { titel: "VBL: Produktbroschüre VBLklassik", url: "https://www.vbl.de/documents/20142/131446/Produktbrosch%C3%BCre+VBLklassik.pdf/12d65cd3-3267-f193-8666-9bfd64831854" },
+    vblSatzung: { titel: "VBL-Satzung (Mai 2026), § 35 Abs. 3", url: "https://www.vbl.de/documents/d/vbl/vbl-satzung-35" },
     drvRi: { titel: "DRV Rentenlexikon: Renteninformation", url: "https://www.deutsche-rentenversicherung.de/SharedDocs/Glossareintraege/DE/R/renteninformation" },
     rue: { titel: "Digitale Rentenübersicht: FAQ", url: "https://www.rentenuebersicht.de/DE/05_haeufig_gestellte_fragen/haeufig_gestellte_fragen_node" },
   };
@@ -96,7 +97,11 @@
       kvVollerSatz: { status: "festgelegt", quelle: Q.tkVb, hinweis: "„Gezahlt wird davon der allgemeine Beitragssatz und der kassenindividuelle Zusatzbeitragssatz.“" },
       pvGanzUeberGrenze: { status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "PV: ganzer Versorgungsbezug, wenn er 1/20 der Bezugsgröße übersteigt; den PV-Beitrag zahlen Sie komplett." },
       zusatzversorgungZaehlt: { status: "festgelegt", quelle: Q.tkBav, hinweis: "Liste der Einkommen mit Freibetrag enthält „die Zusatzversorgung im öffentlichen Dienst“." },
-      steuerVereinfachung: "Betriebsrenten werden vereinfachend voll als steuerpflichtig gerechnet. Je nach Vertrag kann nur ein Teil steuerpflichtig sein.",
+      // VBL: Minderung je Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist; kein Zuschlag bei späterem Beginn
+      vblAbschlagJeMonat: { wert: 0.003, status: "festgelegt", quelle: Q.vblSatzung },
+      vblAbschlagHoechstens: { wert: 0.108, status: "festgelegt", quelle: Q.vblSatzung },
+      // Besteuerung § 22 Nr. 5 EStG: soweit auf geförderten/steuerfreien Beiträgen beruhend voll, sonst Ertragsanteil (Satz 2 Buchst. a)
+      besteuerung: { status: "gesetz", quelle: Q.estg(22), hinweis: "Die Aufteilung steht in der Mitteilung des Anbieters nach § 22 Nr. 5 Satz 7 EStG." },
     },
     pv: {
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
@@ -108,6 +113,8 @@
 
     // Einkommensteuer
     steuer: {
+      // Ertragsanteil § 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG, nach vollendetem Lebensjahr bei Rentenbeginn (Auszug 60–70)
+      ertragsanteil: { tabelle: { 60: 22, 61: 22, 62: 21, 63: 20, 64: 19, 65: 18, 66: 18, 67: 17, 68: 16, 69: 15, 70: 15 }, status: "gesetz", quelle: Q.estg(22) },
       besteuerungsanteil: { basisJahr: 2023, basisWert: 0.825, schritt: 0.005, vollAb: 2058, status: "gesetz", quelle: Q.estg(22), quelle2: Q.drvSteuer },
       werbungskostenPauschale: { wert: 102, status: "gesetz", quelle: Q.estg("9a") },
       sonderausgabenPauschale: { wert: 36, status: "gesetz", quelle: Q.estg("10c") },

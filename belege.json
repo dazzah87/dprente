@@ -353,6 +353,22 @@
    "zahlImZitat": "197,75",
    "zitat": "Für Pflichtversicherte, die eine Rente aus der betrieblichen Altersversorgung (Betriebsrente) bekommen, gibt es einen monatlichen Freibetrag von 197,75 EUR (Stand: 2026).",
    "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770"
+  },
+  {
+   "id": "vbl_abschlag_monat",
+   "pfad": "versorgung.vblAbschlagJeMonat.wert",
+   "wert": 0.003,
+   "zahlImZitat": "0,3",
+   "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
+   "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35"
+  },
+  {
+   "id": "vbl_abschlag_max",
+   "pfad": "versorgung.vblAbschlagHoechstens.wert",
+   "wert": 0.108,
+   "zahlImZitat": "10,8",
+   "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
+   "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35"
   }
  ],
  "tabellen": {
@@ -714,6 +730,33 @@
     "4": 2.85,
     "5": 2.6
    }
+  },
+  "ertragsanteil_22_estg": {
+   "url": "https://www.gesetze-im-internet.de/estg/__22.html",
+   "zitat": "Der Ertrag des Rentenrechts (Ertragsanteil) ist aus der nachstehenden Tabelle zu entnehmen:",
+   "zeilen": [
+    "60 bis 61 | 22",
+    "62 | 21",
+    "63 | 20",
+    "64 | 19",
+    "65 bis 66 | 18",
+    "67 | 17",
+    "68 | 16",
+    "69 bis 70 | 15"
+   ],
+   "werte": {
+    "60": 22,
+    "61": 22,
+    "62": 21,
+    "63": 20,
+    "64": 19,
+    "65": 18,
+    "66": 18,
+    "67": 17,
+    "68": 16,
+    "69": 15,
+    "70": 15
+   }
   }
  },
  "texte": {
@@ -737,6 +780,10 @@
    {
     "zitat": "Wie viele Punkte Sie schon gesammelt haben, erfahren Sie durch einen jährlichen Kontoauszug.",
     "url": "https://www.vbl.de/documents/20142/131446/Produktbrosch%C3%BCre+VBLklassik.pdf/12d65cd3-3267-f193-8666-9bfd64831854"
+   },
+   {
+    "zitat": "Bei erstmaligem Bezug von Leistungen, in den Fällen des § 93 Absatz 1 sowie bei Änderung der im Kalenderjahr auszuzahlenden Leistung hat der Anbieter (§ 80) nach Ablauf des Kalenderjahres dem Steuerpflichtigen nach amtlich vorgeschriebenem Muster den Betrag der im abgelaufenen Kalenderjahr zugeflossenen Leistungen im Sinne der Sätze 1 bis 3 je gesondert mitzuteilen;",
+    "url": "https://www.gesetze-im-internet.de/estg/__22.html"
    }
   ]
  }

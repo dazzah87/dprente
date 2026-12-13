@@ -284,9 +284,13 @@ summary:focus{outline:none}
 /* Betriebsrenten: je Vertrag eine Zeile */
 #bav{margin-top:26px}
 .bav-liste{display:grid;gap:10px;margin:12px 0 4px}
-.bav-zeile{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center}
+.bav-zeile{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--hauch)}
+.bav-zeile select{grid-column:span 1}
+.bav-zeile .bav-extra{grid-column:span 1}
 .bav-zeile .bav-weg{min-height:44px;padding:8px 12px;font-size:14px}
-@media(max-width:600px){.bav-zeile{grid-template-columns:minmax(0,1fr) auto}.bav-zeile .eingabe{grid-column:1;grid-row:2}.bav-zeile .bav-weg{grid-row:1/span 2;grid-column:2}}
+@media(max-width:600px){.bav-zeile{grid-template-columns:minmax(0,1fr)}.bav-zeile .bav-weg{justify-self:start}}
 #bav .actions{margin:6px 0 8px}
 #bav>.hinweis{margin-bottom:6px}
 #bav .info{margin-bottom:10px}
+.bav-zeile select{width:100%}
+.bav-zeile .eingabe input.bav-betrag{padding-right:92px}.bav-zeile .eingabe input.bav-anteil{padding-right:70px}.bav-zeile .eingabe input.bav-kuerzung{padding-right:104px}

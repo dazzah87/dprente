@@ -162,11 +162,24 @@ test("Updates kommen zuverlässig an: Service Worker lädt am Browser-Cache vorb
 test("profilPruefen: Betriebsrenten werden geprüft (Anzahl, Betrag, Name ohne HTML)", () => {
   const br = [{ name: "VBL <b>Ost</b>", betrag: "312,40" }, { name: "Pensionskasse", betrag: 99999 }, { name: "", betrag: "" }, "x", { name: "Direktversicherung", betrag: 85.5 }];
   const { profil, fehler } = U.profilPruefen({ betriebsrenten: br }, HEUTE);
-  assert.deepEqual(profil.betriebsrenten, [{ name: "VBL bOst/b", betrag: 312.4 }, { name: "Direktversicherung", betrag: 85.5 }]);
+  const rest = { art: "andere", steuer: "voll", anteilVoll: "", kuerzung: "" };
+  assert.deepEqual(profil.betriebsrenten, [{ name: "VBL bOst/b", betrag: 312.4, ...rest }, { name: "Direktversicherung", betrag: 85.5, ...rest }]);
   assert.equal(fehler.length, 1);
   const elf = Array.from({ length: 11 }, () => ({ name: "a", betrag: 1 }));
   const r = U.profilPruefen({ betriebsrenten: elf }, HEUTE);
   assert.equal(r.profil.betriebsrenten.length, 10);
   assert.ok(r.fehler.some((f) => /Höchstens 10/.test(f)));
   assert.deepEqual(U.profilPruefen({ betriebsrenten: "kaputt" }, HEUTE).profil.betriebsrenten, []);
+});
+
+test("profilPruefen: Betriebsrente Art, Besteuerung und Kürzung nur in erlaubten Werten", () => {
+  const { profil, fehler } = U.profilPruefen({ betriebsrenten: [
+    { name: "VBL", betrag: 300, art: "vbl", steuer: "teil", anteilVoll: "40" },
+    { name: "PK", betrag: 100, art: "boese", steuer: "x", kuerzung: "0,5" },
+    { name: "Teil ohne Anteil", betrag: 50, steuer: "teil" },
+    { name: "Kürzung zu hoch", betrag: 50, kuerzung: 5 },
+  ] }, HEUTE);
+  assert.deepEqual(profil.betriebsrenten[0], { name: "VBL", betrag: 300, art: "vbl", steuer: "teil", anteilVoll: 40, kuerzung: "" });
+  assert.deepEqual(profil.betriebsrenten[1], { name: "PK", betrag: 100, art: "andere", steuer: "voll", anteilVoll: "", kuerzung: 0.5 });
+  assert.equal(fehler.length, 2);
 });

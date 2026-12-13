@@ -77,8 +77,16 @@
       const name = String(e.name ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
       const leer = e.betrag == null || String(e.betrag).trim() === "";
       const v = leer ? "" : typeof e.betrag === "number" ? e.betrag : zahl(e.betrag);
-      if (leer) { if (name) p.betriebsrenten.push({ name, betrag: "" }); continue; }
-      if (Number.isFinite(v) && v >= 0 && v <= 20000) p.betriebsrenten.push({ name, betrag: v });
+      const art = e.art === "vbl" ? "vbl" : "andere";
+      const steuer = ["voll", "ertrag", "teil"].includes(e.steuer) ? e.steuer : "voll";
+      const zw = (x, lo, hi) => { const n = x == null || String(x).trim() === "" ? "" : typeof x === "number" ? x : zahl(x); return n !== "" && Number.isFinite(n) && n >= lo && n <= hi ? n : ""; };
+      const anteilVoll = steuer === "teil" ? zw(e.anteilVoll, 0, 100) : "";
+      const kuerzung = art === "andere" ? zw(e.kuerzung, 0, 2) : "";
+      if (steuer === "teil" && anteilVoll === "") fehler.push(`Betriebsrente „${name || "ohne Name"}“: steuerpflichtigen Anteil in Prozent (0 bis 100) angeben.`);
+      if (art === "andere" && e.kuerzung != null && String(e.kuerzung).trim() !== "" && kuerzung === "") fehler.push(`Betriebsrente „${name || "ohne Name"}“: Kürzung je Monat muss zwischen 0 und 2 % liegen.`);
+      const rest = { art, steuer, anteilVoll, kuerzung };
+      if (leer) { if (name) p.betriebsrenten.push({ name, betrag: "", ...rest }); continue; }
+      if (Number.isFinite(v) && v >= 0 && v <= 20000) p.betriebsrenten.push({ name, betrag: v, ...rest });
       else fehler.push(`Betriebsrente „${name || "ohne Name"}“: Betrag muss zwischen 0 und 20.000 € im Monat liegen.`);
     }
     return { profil: p, fehler };

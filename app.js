@@ -37,22 +37,35 @@
   }
   // Betriebsrenten: Zeilen mit Name und Monatsbetrag, per DOM erzeugt (kein innerHTML mit Nutzertext)
   function bavZeile(e) {
-    const z = document.createElement("div"); z.className = "bav-zeile";
-    const n = document.createElement("input"); n.type = "text"; n.className = "bav-name"; n.maxLength = 60; n.placeholder = "z. B. VBL"; n.value = (e && e.name) || ""; n.setAttribute("aria-label", "Name der Betriebsrente");
-    const w = document.createElement("div"); w.className = "eingabe mit zahl";
-    const b = document.createElement("input"); b.type = "text"; b.className = "bav-betrag"; b.inputMode = "decimal"; b.placeholder = "0,00"; b.setAttribute("aria-label", "Betrag in € pro Monat, brutto");
-    b.value = e && e.betrag !== "" && e.betrag != null ? Number(e.betrag).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
-    b.addEventListener("change", () => { const v = zahl(b.value); if (v !== "" && !Number.isNaN(v)) b.value = v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
-    const u = document.createElement("span"); u.className = "einheit"; u.setAttribute("aria-hidden", "true"); u.textContent = "€ / Monat";
-    w.append(b, u);
-    const x = document.createElement("button"); x.type = "button"; x.className = "ghost bav-weg"; x.textContent = "Entfernen"; x.setAttribute("aria-label", "Diese Betriebsrente entfernen");
+    const el = (tag, cls, props = {}) => Object.assign(document.createElement(tag), { className: cls }, props);
+    const geld = (x) => Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const z = el("div", "bav-zeile");
+    const n = el("input", "bav-name", { type: "text", maxLength: 60, placeholder: "z. B. VBL", value: (e && e.name) || "" }); n.setAttribute("aria-label", "Name der Betriebsrente");
+    const feldMit = (input, einheit) => { const w = el("div", "eingabe mit zahl"); const u = el("span", "einheit", { textContent: einheit }); u.setAttribute("aria-hidden", "true"); w.append(input, u); return w; };
+    const b = el("input", "bav-betrag", { type: "text", inputMode: "decimal", placeholder: "0,00", value: e && e.betrag !== "" && e.betrag != null ? geld(e.betrag) : "" });
+    b.setAttribute("aria-label", "Betrag ab Regelaltersgrenze in € pro Monat, brutto");
+    b.addEventListener("change", () => { const v = zahl(b.value); if (v !== "" && !Number.isNaN(v)) b.value = geld(v); });
+    const x = el("button", "ghost bav-weg", { type: "button", textContent: "Entfernen" }); x.setAttribute("aria-label", "Diese Betriebsrente entfernen");
     x.addEventListener("click", () => { z.remove(); bavKnopf(); formGeaendert(); });
-    z.append(n, w, x);
+    const auswahl = (cls, label, opts, wert) => { const s = el("select", cls); s.setAttribute("aria-label", label); for (const [v, t] of opts) s.append(el("option", "", { value: v, textContent: t })); s.value = wert; return s; };
+    const art = auswahl("bav-art", "Art der Betriebsrente", [["andere", "Betriebsrente"], ["vbl", "VBL / Zusatzversorgung öff. Dienst"]], (e && e.art) || "andere");
+    const st = auswahl("bav-steuer", "Besteuerung", [["voll", "Steuer: voll"], ["ertrag", "Steuer: nur Ertragsanteil"], ["teil", "Steuer: teils voll, Rest Ertragsanteil"]], (e && e.steuer) || "voll");
+    const anteil = el("input", "bav-anteil", { type: "text", inputMode: "decimal", placeholder: "z. B. 40", value: e && e.anteilVoll !== "" && e.anteilVoll != null ? zahlText(e.anteilVoll) : "" }); anteil.setAttribute("aria-label", "Voll steuerpflichtiger Anteil in Prozent");
+    const kz = el("input", "bav-kuerzung", { type: "text", inputMode: "decimal", placeholder: "unbekannt", value: e && e.kuerzung !== "" && e.kuerzung != null ? zahlText(e.kuerzung) : "" }); kz.setAttribute("aria-label", "Kürzung je Monat früher in Prozent, laut Vertrag");
+    const anteilW = feldMit(anteil, "% voll"), kzW = feldMit(kz, "% je Monat");
+    anteilW.classList.add("bav-extra"); kzW.classList.add("bav-extra");
+    const zeigen = () => { anteilW.hidden = st.value !== "teil"; kzW.hidden = art.value !== "andere"; };
+    art.addEventListener("change", zeigen); st.addEventListener("change", zeigen); zeigen();
+    z.append(n, feldMit(b, "€ / Monat"), x, art, st, anteilW, kzW);
     return z;
   }
   function bavKnopf() { $("bav-neu").hidden = $("bav-liste").children.length >= 10; }
   function bavFuellen(liste) { $("bav-liste").replaceChildren(...(liste || []).map(bavZeile)); bavKnopf(); }
-  function bavLesen() { return [...$("bav-liste").children].map((z) => ({ name: z.querySelector(".bav-name").value, betrag: z.querySelector(".bav-betrag").value })).filter((e) => e.name.trim() || e.betrag.trim()); }
+  function bavLesen() {
+    const w = (z, c) => z.querySelector(c).value;
+    return [...$("bav-liste").children].map((z) => ({ name: w(z, ".bav-name"), betrag: w(z, ".bav-betrag"), art: w(z, ".bav-art"), steuer: w(z, ".bav-steuer"), anteilVoll: w(z, ".bav-anteil"), kuerzung: w(z, ".bav-kuerzung") }))
+      .filter((e) => e.name.trim() || e.betrag.trim());
+  }
 
   function formLesen() {
     const p = { betriebsrenten: bavLesen() };
@@ -322,6 +335,8 @@
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
       ["Betriebsrenten: PV", "ganzer Betrag über 1/20 der Bezugsgröße", P.versorgung.pvGanzUeberGrenze.status, P.versorgung.pvGanzUeberGrenze.quelle],
       ["VBL / Zusatzversorgung öffentlicher Dienst", "zählt wie Betriebsrente", P.versorgung.zusatzversorgungZaehlt.status, P.versorgung.zusatzversorgungZaehlt.quelle],
+      ["VBL: Kürzung bei früherem Beginn", pr(P.versorgung.vblAbschlagJeMonat.wert) + " je Monat, höchstens " + pr(P.versorgung.vblAbschlagHoechstens.wert), P.versorgung.vblAbschlagJeMonat.status, P.versorgung.vblAbschlagJeMonat.quelle],
+      ["Ertragsanteil (§ 22 EStG), Beginn mit 60 / 63 / 67 / 70", [60, 63, 67, 70].map(a => P.steuer.ertragsanteil.tabelle[a] + " %").join(" / "), P.steuer.ertragsanteil.status, P.steuer.ertragsanteil.quelle],
       ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, P.pv.satz.quelle],
       ["PV Zuschlag kinderlos", "+ 0,6 Punkte", P.pv.kinderlosZuschlag.status, P.pv.kinderlosZuschlag.quelle],
       ["PV Zuschlag kinderlos ab 2027", "+ 0,9 Punkte", P.pv.kinderlosZuschlagEntwurf2027.status, P.pv.kinderlosZuschlagEntwurf2027.quelle],

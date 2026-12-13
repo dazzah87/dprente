@@ -176,7 +176,20 @@
 
     // Betriebsrenten / Zusatzversorgung (Versorgungsbezüge): KV voller Satz über dem Freibetrag, PV ganz über der Freigrenze
     const V = P.versorgung;
-    const bav = (Array.isArray(profil.betriebsrenten) ? profil.betriebsrenten : []).reduce((s, e) => s + (Number(e && e.betrag) || 0), 0);
+    const monateGemindert = beste.monateFrueh || 0; // Monate, für die der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist
+    const geb = parse(profil.geburtsdatum);
+    const alterVollendet = Math.floor((beginnMi - mIdx(geb.y, geb.m) - (geb.d > 1 ? 1 : 0)) / 12);
+    const ea = (P.steuer.ertragsanteil.tabelle[Math.min(70, Math.max(60, alterVollendet))] || 0) / 100;
+    const bavListe = (Array.isArray(profil.betriebsrenten) ? profil.betriebsrenten : []).filter((e) => e && Number(e.betrag) > 0).map((e) => {
+      const kz = e.art === "vbl" ? Math.min(V.vblAbschlagJeMonat.wert * monateGemindert, V.vblAbschlagHoechstens.wert)
+        : e.kuerzung !== "" && e.kuerzung != null ? Math.min(1, (Number(e.kuerzung) / 100) * monateGemindert) : 0;
+      const betrag = Number(e.betrag) * (1 - kz);
+      const anteilVoll = e.steuer === "ertrag" ? 0 : e.steuer === "teil" ? Number(e.anteilVoll) / 100 : 1;
+      const steuerpflichtig = betrag * (anteilVoll + (1 - anteilVoll) * ea);
+      return { name: e.name, art: e.art, angegeben: Number(e.betrag), kuerzung: kz, betrag, steuerpflichtig };
+    });
+    const bav = bavListe.reduce((s, e) => s + e.betrag, 0);
+    const bavSteuerpflichtig = bavListe.reduce((s, e) => s + e.steuerpflichtig, 0);
     const pvGrenze = V.bezugsgroesseMonat.wert / V.anteilBezugsgroesse.wert;
     const kvBav = Math.max(0, bav - V.freibetragKV.wert) * (P.kv.allgemein.wert + zus);
     const pvBav = bav > pvGrenze ? bav * pvI.satz : 0;
@@ -185,7 +198,7 @@
     const ba = besteuerungsanteil(jahr);
     const jahresbrutto = brutto * 12;
     const weitere = Number(profil.weitere_einkuenfte) || 0;
-    const zveMit = jahresbrutto * ba + bav * 12 - P.steuer.werbungskostenPauschale.wert - P.steuer.sonderausgabenPauschale.wert - (kv + pv + kvBav + pvBav) * 12 + weitere;
+    const zveMit = jahresbrutto * ba + bavSteuerpflichtig * 12 - P.steuer.werbungskostenPauschale.wert - P.steuer.sonderausgabenPauschale.wert - (kv + pv + kvBav + pvBav) * 12 + weitere;
     const zveOhne = Math.max(0, weitere - P.steuer.sonderausgabenPauschale.wert);
     const estMit = est2026(zveMit), estOhne = est2026(zveOhne);
     const kiSt = (Number(profil.kirchensteuer) || 0) / 100;
@@ -195,7 +208,7 @@
 
     Object.assign(res, {
       brutto: r2(brutto), kv: r2(kv), pv: r2(pv), steuer: r2(steuer),
-      bav: r2(bav), kvBav: r2(kvBav), pvBav: r2(pvBav), pvGrenze: r2(pvGrenze),
+      bav: r2(bav), kvBav: r2(kvBav), pvBav: r2(pvBav), pvGrenze: r2(pvGrenze), bavListe, bavSteuerpflichtig: r2(bavSteuerpflichtig), ertragsanteil: ea, alterVollendet,
       bruttoGesamt: r2(brutto + bav), kvGesamt: r2(kv + kvBav), pvGesamt: r2(pv + pvBav),
       netto: r2(brutto + bav - kv - pv - kvBav - pvBav - steuer),
       kvSatz: kvSatzRentner, kvZusatz: zus, pvSatz: pvI.satz, pvText: pvI.text,
@@ -220,12 +233,13 @@
       { schritt: "Krankenversicherung (Ihr Anteil)", formel: `${eur(r.brutto)} × (14,6 % + ${pct(r.kvZusatz)}) ÷ 2`, ergebnis: "− " + eur(r.kv), quelle: P.kv.anteilRentner.quelle },
       { schritt: "Pflegeversicherung", formel: `${eur(r.brutto)} × ${pct(r.pvSatz)} (${r.pvText})`, ergebnis: "− " + eur(r.pv), quelle: P.pv.satz.quelle },
       ...(r.bav ? [
-        { schritt: "Betriebsrenten (Versorgungsbezüge)", formel: "Summe Ihrer Einträge, brutto", ergebnis: eur(r.bav), quelle: P.versorgung.zusatzversorgungZaehlt.quelle },
+        ...r.bavListe.map((e) => ({ schritt: `Betriebsrente ${e.name || ""}`.trim(), formel: e.kuerzung ? `${eur(e.angegeben)} − ${pct(e.kuerzung, 1)} Kürzung (${e.art === "vbl" ? "VBL-Satzung § 35 Abs. 3" : "laut Ihrer Angabe"})` : `${eur(e.angegeben)}, ungekürzt`, ergebnis: eur(e.betrag), quelle: e.art === "vbl" ? P.versorgung.vblAbschlagJeMonat.quelle : null })),
+        { schritt: "Betriebsrenten zusammen", formel: `davon steuerpflichtig ${eur(r.bavSteuerpflichtig)} (Ertragsanteil mit ${r.alterVollendet} Jahren: ${pct(r.ertragsanteil, 0)})`, ergebnis: eur(r.bav), quelle: P.steuer.ertragsanteil.quelle },
         { schritt: "Krankenversicherung auf Betriebsrenten", formel: `(${eur(r.bav)} − ${eur(P.versorgung.freibetragKV.wert)} Freibetrag) × (14,6 % + ${pct(r.kvZusatz)}), voller Satz`, ergebnis: "− " + eur(r.kvBav), quelle: P.versorgung.freibetragKV.quelle },
         { schritt: "Pflegeversicherung auf Betriebsrenten", formel: r.pvBav ? `${eur(r.bav)} × ${pct(r.pvSatz)} (über ${eur(r.pvGrenze)}: ganzer Betrag)` : `unter ${eur(r.pvGrenze)}: beitragsfrei`, ergebnis: "− " + eur(r.pvBav), quelle: P.versorgung.pvGanzUeberGrenze.quelle },
       ] : []),
       { schritt: "Besteuerungsanteil", formel: `Rentenbeginn ${Math.floor(r.beginnMi / 12)}`, ergebnis: pct(r.besteuerungsanteil, 1), quelle: P.steuer.besteuerungsanteil.quelle },
-      { schritt: "Zu versteuerndes Einkommen", formel: `${eur(r.jahresbrutto)} × ${pct(r.besteuerungsanteil, 1)} ${r.bav ? " + Betriebsrenten × 12 (vereinfachend voll)" : ""} − 102 € − 36 € − KV/PV im Jahr${p.weitere_einkuenfte ? " + weitere Einkünfte" : ""}`, ergebnis: eur(r.zvE), quelle: P.steuer.vorsorgeKvPv.quelle },
+      { schritt: "Zu versteuerndes Einkommen", formel: `${eur(r.jahresbrutto)} × ${pct(r.besteuerungsanteil, 1)} ${r.bav ? " + steuerpflichtiger Teil der Betriebsrenten × 12" : ""} − 102 € − 36 € − KV/PV im Jahr${p.weitere_einkuenfte ? " + weitere Einkünfte" : ""}`, ergebnis: eur(r.zvE), quelle: P.steuer.vorsorgeKvPv.quelle },
       { schritt: "Einkommensteuer durch die Rente", formel: `Tarif § 32a EStG 2026${p.kirchensteuer ? `, plus ${p.kirchensteuer} % Kirchensteuer` : ""}, ÷ 12`, ergebnis: "− " + eur(r.steuer), quelle: P.steuer.tarif2026.quelle },
       { schritt: "Nettorente", formel: r.bav ? "Gesetzliche Rente + Betriebsrenten − KV − PV − Steuer" : "Brutto − KV − PV − Steuer", ergebnis: eur(r.netto), quelle: null },
     ];

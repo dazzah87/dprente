@@ -199,7 +199,7 @@ function quellenIn(o, pfad, out) {
 test("params.js: jede Quelle ist eine https-URL einer amtlichen oder benannten Stelle", () => {
   const q = quellenIn(P, "P", []);
   assert.ok(q.length > 20);
-  for (const [pfad, url] of q) assert.match(url, /^https:\/\/(www\.)?(gesetze-im-internet|deutsche-rentenversicherung|bundesgesundheitsministerium|bundesregierung|tk|aok|rentenuebersicht)\./, pfad);
+  for (const [pfad, url] of q) assert.match(url, /^https:\/\/(www\.)?(gesetze-im-internet|deutsche-rentenversicherung|bundesgesundheitsministerium|bundesregierung|tk|aok|rentenuebersicht|vbl)\./, pfad);
 });
 test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert", () => {
   const walk = (o, pfad) => {
@@ -250,4 +250,30 @@ test("Betriebsrenten: KV voller Satz über Freibetrag 197,75 €, PV ganz über 
   const genau = C.rechne({ ...basis, betriebsrenten: [{ name: "Grenze", betrag: 197.75 }] }, G);
   assert.equal(genau.pvBav, 0, "Freigrenze: genau 197,75 € bleibt frei");
   assert.ok(mit.rechenweg.some((s) => /Betriebsrenten/.test(s.schritt)));
+});
+
+test("Betriebsrenten: VBL-Abschlag 0,3 % je Monat höchstens 10,8 %, Ertragsanteil nach Alter, andere Verträge mit eigener Kürzung", () => {
+  const basis = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [1998, 2001], kv_zusatz: 2.9 };
+  const G = C.grenzen(basis.geburtsdatum);
+  const frueh = G.langjaehrig.fruehMonat; // 48 Monate vor Regelaltersgrenze
+  const br = [{ name: "VBL", betrag: 400, art: "vbl", steuer: "ertrag", anteilVoll: "", kuerzung: "" }, { name: "PK", betrag: 100, art: "andere", steuer: "voll", anteilVoll: "", kuerzung: 0.5 }, { name: "DV", betrag: 100, art: "andere", steuer: "teil", anteilVoll: 50, kuerzung: "" }];
+  const r = C.rechne({ ...basis, betriebsrenten: br }, frueh);
+  assert.equal(r.monateFrueh, 48);
+  assert.ok(Math.abs(r.bavListe[0].kuerzung - 0.108) < 1e-12, "VBL: 48 × 0,3 % = 14,4 %, gedeckelt auf 10,8 %");
+  assert.ok(Math.abs(r.bavListe[1].kuerzung - 0.24) < 1e-12, "eigene Kürzung 0,5 % × 48");
+  assert.equal(r.bavListe[2].kuerzung, 0, "ohne Angabe ungekürzt");
+  assert.equal(r.alterVollendet, 63); assert.equal(r.ertragsanteil, 0.2);
+  const erwartet = 400 * 0.892 * 0.2 + 100 * 0.76 + 100 * (0.5 + 0.5 * 0.2);
+  assert.ok(Math.abs(r.bavSteuerpflichtig - Math.round(erwartet * 100) / 100) < 0.011);
+  const regel = C.rechne({ ...basis, betriebsrenten: br }, G.regel.monat);
+  assert.equal(regel.bavListe[0].kuerzung, 0); assert.equal(regel.alterVollendet, 67); assert.equal(regel.ertragsanteil, 0.17);
+  const spaet = C.rechne({ ...basis, betriebsrenten: br }, G.regel.monat + 12);
+  assert.equal(spaet.bavListe[0].betrag, 400, "VBL: kein Zuschlag bei späterem Beginn");
+  const nurVbl = [{ name: "VBL", betrag: 400, art: "vbl", steuer: "voll", anteilVoll: "", kuerzung: "" }];
+  const kurz = C.rechne({ ...basis, wartezeit_heute: 30, betriebsrenten: nurVbl }, G.regel.monat - 10);
+  assert.ok(Math.abs(kurz.bavListe[0].kuerzung - 0.03) < 1e-12, "10 Monate × 0,3 %");
+  const bl = C.rechne({ ...basis, betriebsrenten: nurVbl }, G.regel.monat - 10);
+  assert.equal(bl.monateFrueh, 0); assert.equal(bl.bavListe[0].kuerzung, 0, "abschlagsfreie Rente (45 Jahre): auch VBL ungekürzt, da Zugangsfaktor nicht herabgesetzt");
+  const geb1 = C.rechne({ ...basis, geburtsdatum: "1968-03-01", betriebsrenten: br }, C.grenzen("1968-03-01").regel.monat);
+  assert.equal(geb1.alterVollendet, 67);
 });
