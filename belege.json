@@ -1,0 +1,679 @@
+{
+ "_hinweis": "Wörtliche Zitate aus geöffneten Quellen (abgerufen 2026-12-13). tests/belege.test.js prüft, dass params.js genau diese Werte enthält und jedes Zitat die Zahl enthält. Wer einen Wert ändert, muss hier zuerst den neuen Beleg mit Zitat und URL eintragen.",
+ "abgerufen": "2026-12-13",
+ "werte": [
+  {
+   "id": "rentenwert_2026",
+   "pfad": "rentenwerte.1.wert",
+   "wert": 42.52,
+   "zahlImZitat": "42,52",
+   "zitat": "Der aktuelle Rentenwert erhöht sich damit von 40,79 Euro auf 42,52 Euro.",
+   "url": "https://www.deutsche-rentenversicherung.de/SharedDocs/FAQ/Gesetzesaenderungen/Rentenanpassung/FAQ-Rentenanpassung-2026/Rentenanpassung-2026.html"
+  },
+  {
+   "id": "rentenwert_2026_verordnung",
+   "pfad": "rentenwerte.1.wert",
+   "wert": 42.52,
+   "zahlImZitat": "42,52",
+   "zitat": "Dieser Wert soll jetzt um 4,24 Prozent steigen – von gegenwärtig 40,79 Euro auf 42,52 Euro.",
+   "url": "https://www.bundesregierung.de/breg-de/aktuelles/rentenanpassung-2026-2337000"
+  },
+  {
+   "id": "rentenwert_2025",
+   "pfad": "rentenwerte.0.wert",
+   "wert": 40.79,
+   "zahlImZitat": "40,79",
+   "zitat": "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2025 40,79 Euro.",
+   "url": "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html"
+  },
+  {
+   "id": "abschlag",
+   "pfad": "zugangsfaktor.proMonatFrueher",
+   "wert": 0.003,
+   "zahlImZitat": "0,003",
+   "zitat": "für jeden Kalendermonat um 0,003 niedriger als 1,0",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__77.html"
+  },
+  {
+   "id": "zuschlag",
+   "pfad": "zugangsfaktor.proMonatSpaeter",
+   "wert": 0.005,
+   "zahlImZitat": "0,005",
+   "zitat": "für jeden Kalendermonat um 0,005 höher als 1,0",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__77.html"
+  },
+  {
+   "id": "rentenartfaktor",
+   "pfad": "rentenartfaktor.wert",
+   "wert": 1.0,
+   "zahlImZitat": "1,0",
+   "zitat": "Renten wegen Alters: 1,0 (Tabelle § 67 SGB VI)",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__67.html"
+  },
+  {
+   "id": "regelalter_ab1964",
+   "pfad": "regelalter.ab1964.0",
+   "wert": 67,
+   "zahlImZitat": "67.",
+   "zitat": "Die Regelaltersgrenze wird mit Vollendung des 67. Lebensjahres erreicht.",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__35.html"
+  },
+  {
+   "id": "langj_grenze",
+   "pfad": "langjaehrig.ab1964.0",
+   "wert": 67,
+   "zahlImZitat": "67.",
+   "zitat": "das 67. Lebensjahr vollendet",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html"
+  },
+  {
+   "id": "langj_frueh",
+   "pfad": "langjaehrig.fruehestens.0",
+   "wert": 63,
+   "zahlImZitat": "63.",
+   "zitat": "Die vorzeitige Inanspruchnahme dieser Altersrente ist nach Vollendung des 63. Lebensjahres möglich.",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html"
+  },
+  {
+   "id": "langj_wartezeit",
+   "pfad": "langjaehrig.wartezeit",
+   "wert": 35,
+   "zahlImZitat": "35",
+   "zitat": "die Wartezeit von 35 Jahren erfüllt",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html"
+  },
+  {
+   "id": "sb_grenze",
+   "pfad": "schwerbehindert.ab1964.grenze.0",
+   "wert": 65,
+   "zahlImZitat": "65.",
+   "zitat": "das 65. Lebensjahr vollendet haben",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html"
+  },
+  {
+   "id": "sb_frueh",
+   "pfad": "schwerbehindert.ab1964.frueh.0",
+   "wert": 62,
+   "zahlImZitat": "62.",
+   "zitat": "nach Vollendung des 62. Lebensjahres möglich.",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html"
+  },
+  {
+   "id": "sb_wartezeit",
+   "pfad": "schwerbehindert.wartezeit",
+   "wert": 35,
+   "zahlImZitat": "35",
+   "zitat": "die Wartezeit von 35 Jahren erfüllt haben",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html"
+  },
+  {
+   "id": "bl_grenze",
+   "pfad": "besondersLangjaehrig.ab1964.0",
+   "wert": 65,
+   "zahlImZitat": "65.",
+   "zitat": "das 65. Lebensjahr vollendet und",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__38.html"
+  },
+  {
+   "id": "bl_wartezeit",
+   "pfad": "besondersLangjaehrig.wartezeit",
+   "wert": 45,
+   "zahlImZitat": "45",
+   "zitat": "die Wartezeit von 45 Jahren erfüllt",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__38.html"
+  },
+  {
+   "id": "allg_wartezeit",
+   "pfad": "allgemeineWartezeit.jahre",
+   "wert": 5,
+   "zahlImZitat": "fünf",
+   "zitat": "allgemeine Wartezeit von fünf Jahren",
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__50.html"
+  },
+  {
+   "id": "kv_allgemein",
+   "pfad": "kv.allgemein.wert",
+   "wert": 0.146,
+   "zahlImZitat": "14,6",
+   "zitat": "Der allgemeine Beitragssatz beträgt 14,6 Prozent der beitragspflichtigen Einnahmen der Mitglieder.",
+   "url": "https://www.gesetze-im-internet.de/sgb_5/__241.html"
+  },
+  {
+   "id": "kv_haelfte",
+   "pfad": "kv.anteilRentner.wert",
+   "wert": 0.5,
+   "zahlImZitat": "Hälfte",
+   "zitat": "Die Beiträge aus der Rente tragen die Rentnerinnen und Rentner sowie der zuständige Rentenversicherungsträger jeweils zur Hälfte.",
+   "url": "https://www.bundesgesundheitsministerium.de/beitraege.html"
+  },
+  {
+   "id": "kv_zusatz_2026",
+   "pfad": "kv.zusatzDurchschnitt.0.wert",
+   "wert": 0.029,
+   "zahlImZitat": "2,9",
+   "zitat": "Für das Jahr 2026 beträgt der durchschnittliche Zusatzbeitragssatz 2,9 Prozent.",
+   "url": "https://www.bundesgesundheitsministerium.de/beitraege.html"
+  },
+  {
+   "id": "kv_zusatz_2027",
+   "pfad": "kv.zusatzDurchschnitt.1.wert",
+   "wert": 0.029,
+   "zahlImZitat": "2,9",
+   "zitat": "auf 2,9 Prozent festgelegt.",
+   "url": "https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt.html"
+  },
+  {
+   "id": "pv_satz",
+   "pfad": "pv.satz.wert",
+   "wert": 0.036,
+   "zahlImZitat": "3,6",
+   "zitat": "Seit dem 1. Januar 2025 beträgt der Beitragssatz 3,6 Prozent der beitragspflichtigen Einnahmen",
+   "url": "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1"
+  },
+  {
+   "id": "pv_kinderlos",
+   "pfad": "pv.kinderlosZuschlag.wert",
+   "wert": 0.006,
+   "zahlImZitat": "0,6",
+   "zitat": "um einen Beitragszuschlag in Höhe von 0,6 Beitragssatzpunkten",
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"
+  },
+  {
+   "id": "pv_kind",
+   "pfad": "pv.abschlagJeKind.wert",
+   "wert": 0.0025,
+   "zahlImZitat": "0,25",
+   "zitat": "für jedes Kind ab dem zweiten Kind bis zum fünften Kind um jeweils einen Abschlag in Höhe von 0,25 Beitragssatzpunkten",
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"
+  },
+  {
+   "id": "pv_kind_alter",
+   "pfad": "pv.abschlagJeKind.unterAlter",
+   "wert": 25,
+   "zahlImZitat": "25.",
+   "zitat": "bis zum Ablauf des Monats, in dem das jeweilige Kind das 25. Lebensjahr vollendet hat",
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"
+  },
+  {
+   "id": "pv_kinderlos_2027_entwurf",
+   "pfad": "pv.kinderlosZuschlagEntwurf2027.wert",
+   "wert": 0.009,
+   "zahlImZitat": "0,9",
+   "zitat": "voraussichtlich von bisher 0,6 Prozent um 0,3 Prozent auf insgesamt 0,9 Prozent",
+   "url": "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/"
+  },
+  {
+   "id": "wk_pausch",
+   "pfad": "steuer.werbungskostenPauschale.wert",
+   "wert": 102,
+   "zahlImZitat": "102",
+   "zitat": "ein Pauschbetrag von insgesamt 102 Euro.",
+   "url": "https://www.gesetze-im-internet.de/estg/__9a.html"
+  },
+  {
+   "id": "sa_pausch",
+   "pfad": "steuer.sonderausgabenPauschale.wert",
+   "wert": 36,
+   "zahlImZitat": "36",
+   "zitat": "ein Pauschbetrag von 36 Euro",
+   "url": "https://www.gesetze-im-internet.de/estg/__10c.html"
+  },
+  {
+   "id": "grundfreibetrag_2026",
+   "pfad": "steuer.tarif2026.grundfreibetrag",
+   "wert": 12348,
+   "zahlImZitat": "12 348",
+   "zitat": "bis 12 348 Euro (Grundfreibetrag): 0;",
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+  },
+  {
+   "id": "zone2_bis",
+   "pfad": "steuer.tarif2026.zone2bis",
+   "wert": 17799,
+   "zahlImZitat": "17 799",
+   "zitat": "von 12 349 Euro bis 17 799 Euro: (914,51 • y + 1 400) • y;",
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+  },
+  {
+   "id": "zone3_bis",
+   "pfad": "steuer.tarif2026.zone3bis",
+   "wert": 69878,
+   "zahlImZitat": "69 878",
+   "zitat": "von 17 800 Euro bis 69 878 Euro: (173,10 • z + 2 397) • z + 1 034,87;",
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+  },
+  {
+   "id": "zone4_bis",
+   "pfad": "steuer.tarif2026.zone4bis",
+   "wert": 277825,
+   "zahlImZitat": "277 825",
+   "zitat": "von 69 879 Euro bis 277 825 Euro: 0,42 • x – 11 135,63;",
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+  },
+  {
+   "id": "grundfreibetrag_2027_entwurf",
+   "pfad": "steuer.grundfreibetrag2027Entwurf.wert",
+   "wert": 12564,
+   "zahlImZitat": "12.564",
+   "zitat": "Der Grundfreibetrag steigt auf 12.564 Euro (2027) und 12.900 Euro (2028).",
+   "url": "https://www.bundesregierung.de/breg-de/aktuelles/einkommensteuerreform-2027-2451192"
+  },
+  {
+   "id": "soli_freigrenze",
+   "pfad": "steuer.soliFreigrenze.wert",
+   "wert": 20350,
+   "zahlImZitat": "20 350",
+   "zitat": "20 350 Euro",
+   "url": "https://www.gesetze-im-internet.de/solzg_1995/__3.html"
+  },
+  {
+   "id": "ba_2023",
+   "pfad": "steuer.besteuerungsanteil.basisWert",
+   "wert": 0.825,
+   "zahlImZitat": "82,5",
+   "zitat": "2023: 82,5",
+   "url": "https://www.gesetze-im-internet.de/estg/__22.html"
+  },
+  {
+   "id": "ba_schritt",
+   "pfad": "steuer.besteuerungsanteil.schritt",
+   "wert": 0.005,
+   "zahlImZitat": "0,5",
+   "zitat": "Mit jedem neuen Rentnerjahrgang sinkt der steuerfreie Anteil um 0,5 Prozentpunkte.",
+   "url": "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/20260216-steueranteil-neurentner.html"
+  },
+  {
+   "id": "ba_voll",
+   "pfad": "steuer.besteuerungsanteil.vollAb",
+   "wert": 2058,
+   "zahlImZitat": "2058",
+   "zitat": "Erst wer 2058 in den Ruhestand geht, muss seine Rente zu 100 Prozent versteuern.",
+   "url": "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/20260216-steueranteil-neurentner.html"
+  },
+  {
+   "id": "rentenwert_2025_ab",
+   "pfad": "rentenwerte.0.ab",
+   "wert": "2025-07-01",
+   "zahlImZitat": "1. Juli 2025",
+   "zitat": "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2025 40,79 Euro.",
+   "url": "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html"
+  },
+  {
+   "id": "rentenwert_2026_ab",
+   "pfad": "rentenwerte.1.ab",
+   "wert": "2026-07-01",
+   "zahlImZitat": "1. Juli 2026",
+   "zitat": "Die Renten steigen zum 1. Juli 2026 um 4,24 Prozent.",
+   "url": "https://www.deutsche-rentenversicherung.de/SharedDocs/FAQ/Gesetzesaenderungen/Rentenanpassung/FAQ-Rentenanpassung-2026/Rentenanpassung-2026.html"
+  },
+  {
+   "id": "pv_kinderlos_gesamt",
+   "pfad": "_berechnet.pvKinderlos",
+   "wert": 0.042,
+   "zahlImZitat": "4,2",
+   "zitat": "In die Pflegeversicherung zahlen Sie 3,6 Prozent bzw. 4,2 Prozent, wenn Sie keine Kinder haben.",
+   "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rente-krankenversicherung-beitraege-hoehe-2007644"
+  }
+ ],
+ "tabellen": {
+  "besteuerungsanteil_22_estg": {
+   "url": "https://www.gesetze-im-internet.de/estg/__22.html",
+   "werte": {
+    "2023": 82.5,
+    "2024": 83.0,
+    "2025": 83.5,
+    "2026": 84.0,
+    "2027": 84.5,
+    "2028": 85.0,
+    "2029": 85.5,
+    "2030": 86.0,
+    "2031": 86.5,
+    "2032": 87.0,
+    "2033": 87.5,
+    "2034": 88.0,
+    "2035": 88.5,
+    "2036": 89.0,
+    "2037": 89.5,
+    "2038": 90.0,
+    "2039": 90.5,
+    "2040": 91.0,
+    "2041": 91.5,
+    "2042": 92.0,
+    "2043": 92.5,
+    "2044": 93.0,
+    "2045": 93.5,
+    "2046": 94.0,
+    "2047": 94.5,
+    "2048": 95.0,
+    "2049": 95.5,
+    "2050": 96.0,
+    "2051": 96.5,
+    "2052": 97.0,
+    "2053": 97.5,
+    "2054": 98.0,
+    "2055": 98.5,
+    "2056": 99.0,
+    "2057": 99.5,
+    "2058": 100.0
+   }
+  },
+  "regelalter_235": {
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__235.html",
+   "werte": {
+    "1947": [
+     65,
+     1
+    ],
+    "1948": [
+     65,
+     2
+    ],
+    "1949": [
+     65,
+     3
+    ],
+    "1950": [
+     65,
+     4
+    ],
+    "1951": [
+     65,
+     5
+    ],
+    "1952": [
+     65,
+     6
+    ],
+    "1953": [
+     65,
+     7
+    ],
+    "1954": [
+     65,
+     8
+    ],
+    "1955": [
+     65,
+     9
+    ],
+    "1956": [
+     65,
+     10
+    ],
+    "1957": [
+     65,
+     11
+    ],
+    "1958": [
+     66,
+     0
+    ],
+    "1959": [
+     66,
+     2
+    ],
+    "1960": [
+     66,
+     4
+    ],
+    "1961": [
+     66,
+     6
+    ],
+    "1962": [
+     66,
+     8
+    ],
+    "1963": [
+     66,
+     10
+    ]
+   }
+  },
+  "langjaehrig_236": {
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__236.html",
+   "werte": {
+    "1950": [
+     65,
+     4
+    ],
+    "1951": [
+     65,
+     5
+    ],
+    "1952": [
+     65,
+     6
+    ],
+    "1953": [
+     65,
+     7
+    ],
+    "1954": [
+     65,
+     8
+    ],
+    "1955": [
+     65,
+     9
+    ],
+    "1956": [
+     65,
+     10
+    ],
+    "1957": [
+     65,
+     11
+    ],
+    "1958": [
+     66,
+     0
+    ],
+    "1959": [
+     66,
+     2
+    ],
+    "1960": [
+     66,
+     4
+    ],
+    "1961": [
+     66,
+     6
+    ],
+    "1962": [
+     66,
+     8
+    ],
+    "1963": [
+     66,
+     10
+    ]
+   },
+   "1949": {
+    "1": [
+     65,
+     1
+    ],
+    "2": [
+     65,
+     2
+    ],
+    "rest": [
+     65,
+     3
+    ]
+   }
+  },
+  "besonders_langjaehrig_236b": {
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__236b.html",
+   "werte": {
+    "1953": [
+     63,
+     2
+    ],
+    "1954": [
+     63,
+     4
+    ],
+    "1955": [
+     63,
+     6
+    ],
+    "1956": [
+     63,
+     8
+    ],
+    "1957": [
+     63,
+     10
+    ],
+    "1958": [
+     64,
+     0
+    ],
+    "1959": [
+     64,
+     2
+    ],
+    "1960": [
+     64,
+     4
+    ],
+    "1961": [
+     64,
+     6
+    ],
+    "1962": [
+     64,
+     8
+    ],
+    "1963": [
+     64,
+     10
+    ]
+   }
+  },
+  "schwerbehindert_236a": {
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__236a.html",
+   "werte": {
+    "1953": [
+     63,
+     7,
+     60,
+     7
+    ],
+    "1954": [
+     63,
+     8,
+     60,
+     8
+    ],
+    "1955": [
+     63,
+     9,
+     60,
+     9
+    ],
+    "1956": [
+     63,
+     10,
+     60,
+     10
+    ],
+    "1957": [
+     63,
+     11,
+     60,
+     11
+    ],
+    "1958": [
+     64,
+     0,
+     61,
+     0
+    ],
+    "1959": [
+     64,
+     2,
+     61,
+     2
+    ],
+    "1960": [
+     64,
+     4,
+     61,
+     4
+    ],
+    "1961": [
+     64,
+     6,
+     61,
+     6
+    ],
+    "1962": [
+     64,
+     8,
+     61,
+     8
+    ],
+    "1963": [
+     64,
+     10,
+     61,
+     10
+    ]
+   },
+   "1952": {
+    "1": [
+     63,
+     1,
+     60,
+     1
+    ],
+    "2": [
+     63,
+     2,
+     60,
+     2
+    ],
+    "3": [
+     63,
+     3,
+     60,
+     3
+    ],
+    "4": [
+     63,
+     4,
+     60,
+     4
+    ],
+    "5": [
+     63,
+     5,
+     60,
+     5
+    ],
+    "rest": [
+     63,
+     6,
+     60,
+     6
+    ]
+   }
+  },
+  "pv_saetze_bmg": {
+   "url": "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1",
+   "zitat": "Es gelten somit seit 1. Januar 2025 folgende Beitragssätze",
+   "werte": {
+    "0": 4.2,
+    "1": 3.6,
+    "2": 3.35,
+    "3": 3.1,
+    "4": 2.85,
+    "5": 2.6
+   }
+  }
+ }
+}

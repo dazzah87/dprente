@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dpRente</title>
+<meta name="claude:search" content="Rentenrechner für die deutsche gesetzliche Rente: Werte aus der Renteninformation eingeben und Brutto- und Nettorente bei Regelaltersgrenze sehen. Ein Regler zeigt, ob ein früherer Rentenbeginn möglich ist, wie hoch Abschlag und entgangene Entgeltpunkte sind. Jeder Rechenschritt mit Gesetzesquelle, dunkelblaue Oberfläche mit hellblauen Balken.">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="dpRente">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;background:#0a2540}
+[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+nav .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:6px max(5vw,16px)}
+nav b{font-weight:700;margin-right:auto;padding-right:16px;white-space:nowrap;flex:none}
+nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--bg3)}
+h1{font-weight:300;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 8px}
+h2{font-weight:600;font-size:clamp(24px,3.4vw,32px);line-height:1.1;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--sky)}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.big{font-weight:300;font-size:clamp(56px,11vw,112px);line-height:1;letter-spacing:-.02em;margin:6px 0}
+.big small{font-size:.35em;color:var(--soft);letter-spacing:0}
+.kv{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px}
+.kv div{display:flex;flex-direction:column}
+.kv span{color:var(--soft);font-size:14px}
+.kv strong{font-size:22px;font-weight:600}
+.flow{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:15px}
+.row .bar{height:26px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--sky)}
+.row.cut .bar i{background:var(--pink)}
+.row.net .bar i{background:#fff}
+.row b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.s2{background:var(--bg2)}
+.s3{background:#06192d}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:14px 0 6px}
+input[type=range]{width:100%;height:44px;accent-color:var(--pink)}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:600;font-size:15px}
+.ok{background:var(--sky);color:#0a2540}.no{background:var(--pink);color:#0a2540}
+#chart{width:100%;height:220px;display:block;margin:8px 0 4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px 28px;margin-top:16px}
+.stat span{display:block;color:var(--soft);font-size:14px}
+.stat strong{display:block;font-size:clamp(24px,3.5vw,34px);font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat em{font-style:normal;color:var(--pink)}
+.arten{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.arten li{display:grid;grid-template-columns:1.5em minmax(0,1fr);gap:6px;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:400}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+form{margin-top:12px}
+.banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--bg3);border-radius:10px;padding:10px 14px;margin:0 0 18px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--pink);color:#0a2540;font-weight:700;text-decoration:none}
+.steps{padding-left:1.3em;max-width:75ch;display:grid;gap:8px;margin:8px 0 18px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:700;font-size:17px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 24px}
+.unit{display:flex;align-items:center;gap:8px}.unit input{flex:1}.unit i{font-style:normal;color:var(--soft);font-size:14px;white-space:nowrap}
+details.opt{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:0 14px}
+details.opt[open]{padding-bottom:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0}
+.seg label{flex-direction:row;align-items:center;gap:8px}
+.seg input{min-height:0;width:20px;height:20px}
+#csv-tab td{padding:4px 8px}
+#csv-tab button{min-height:36px;padding:4px 10px;background:var(--bg3);color:var(--ink);font-weight:600}
+#csv-tab button:hover{background:var(--sky);color:#0a2540}
+
+.wiz{min-height:100%}
+body.wizmode>nav,body.wizmode>section:not(#wiz){display:none}
+.prog{height:6px;background:var(--bg3);border-radius:3px;margin:0 0 22px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pink);width:25%}
+.need{padding-left:1.2em;display:grid;gap:6px;margin:0 0 14px}
+.wege{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:12px 0}
+.weg{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.weg ol{padding-left:1.4em;margin:8px 0 0;display:grid;gap:8px}
+.weg p{font-size:14px;color:var(--soft);margin:10px 0 0}
+button.link{background:transparent;color:var(--soft);text-decoration:underline}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{font-size:17px;padding:8px 0}
+.faq .a{padding:0 0 14px;max-width:75ch}
+.faq .q{font-size:14px;color:var(--soft)}
+
+label{display:flex;flex-direction:column;gap:4px;font-size:15px}
+label small{color:var(--soft);font-size:13px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#06192d;color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.chk{flex-direction:row;align-items:center;gap:10px}
+.chk input{width:22px;height:22px;min-height:0}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--sky);color:#0a2540;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--sky);border:1px solid var(--line)}
+.note{border-left:3px solid var(--pink);padding:6px 12px;margin:12px 0;color:var(--soft);font-size:14px;max-width:80ch}
+.err{color:var(--pink);font-weight:600}
+footer{color:var(--soft);font-size:14px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:7.5em minmax(0,1fr) 6em;font-size:14px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:400}.stack td:empty{display:none}.stack td.n{text-align:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band wiz" id="wiz" hidden aria-labelledby="wiz-h"><div class="wrap">
+  <p class="soft" id="wiz-pos">Schritt 1 von 4</p>
+  <div class="prog" aria-hidden="true"><i id="wiz-bar"></i></div>
+  <div class="pane" data-step="1">
+    <h1 id="wiz-h">Ihre Rente, verständlich</h1>
+    <p>dpRente zeigt, was Sie bei Rentenbeginn brutto und netto bekommen, und was ein früherer Beginn kostet. Jede Zahl ist mit Gesetz oder amtlicher Quelle belegt.</p>
+    <p><b>Sie brauchen eins von beiden:</b></p>
+    <ul class="need"><li>Ihre letzte <b>Renteninformation</b> (Brief der Rentenversicherung), oder</li><li><b>Online-Ausweis und Steuer-ID</b> für die Digitale Rentenübersicht.</li></ul>
+    <p class="soft">Dauer mit Brief: etwa 2 Minuten. Ihre Angaben bleiben auf diesem Gerät.</p>
+  </div>
+  <div class="pane" data-step="2" hidden>
+    <h2>Daten besorgen</h2>
+    <p>Wählen Sie einen Weg. Die Links öffnen die offiziellen Seiten.</p>
+    <div class="wege" id="wiz-wege"></div>
+  </div>
+  <div class="pane" data-step="3" hidden>
+    <h2>Vier Werte eintragen</h2>
+    <p>Tippen Sie die Werte ab oder laden Sie die CSV und tippen Sie die Beträge an.</p>
+    <div id="wiz-slot3"></div>
+  </div>
+  <div class="pane" data-step="4" hidden>
+    <h2>Optional verfeinern</h2>
+    <p>Alles hier ist freiwillig. Ohne Angabe rechnet dpRente mit Durchschnittswerten und kinderlos.</p>
+    <div id="wiz-slot4"></div>
+  </div>
+  <p class="err" id="wiz-err" role="alert" hidden></p>
+  <div class="actions"><button type="button" id="wiz-back" class="ghost" hidden>Zurück</button><button type="button" id="wiz-next">Los geht’s</button><button type="button" id="wiz-skip" class="link">Überspringen, Beispiel ansehen</button></div>
+</div></section>
+
+<nav><div class="wrap"><b>dpRente</b><a href="#blick">Ergebnis</a><a href="#daten">Meine Daten</a><a href="#frueher">Früher in Rente</a><a href="#faq">Fragen</a><a href="#rechenweg">Rechenweg</a><a href="#quellen">Quellen</a></div></nav>
+
+<section class="band" id="blick"><div class="wrap">
+  <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <a class="btn" href="#daten">Eigene Werte eintragen</a></p>
+  <div class="hero">
+    <div>
+      <h1 id="h-titel">Ihre Rente bei Regelaltersgrenze</h1>
+      <div class="big" id="h-netto">–</div>
+      <p class="soft" id="h-sub">netto im Monat, in heutigen Werten</p>
+      <div class="kv">
+        <div><span>Brutto</span><strong id="h-brutto">–</strong></div>
+        <div><span>Rentenbeginn</span><strong id="h-beginn">–</strong></div>
+        <div><span>Alter</span><strong id="h-alter">–</strong></div>
+        <div><span>Rentenpunkte</span><strong id="h-ep">–</strong></div>
+      </div>
+    </div>
+    <div class="flow" id="h-flow" role="list" aria-label="Von Brutto zu Netto"></div>
+  </div>
+  <p class="note">Orientierung, keine Rentenauskunft. Gerechnet wird mit dem heutigen Rentenwert, heutigen Beitragssätzen und dem Steuertarif 2026. Künftige Rentenerhöhungen sind nicht eingerechnet.</p>
+</div></section>
+
+<section class="band s2" id="daten"><div class="wrap">
+  <h2>Meine Daten</h2>
+  <p>Sie brauchen nur <b>vier Angaben</b>. Drei davon stehen in Ihrer Renteninformation.</p>
+  <details class="opt" id="wege-box"><summary>So kommen Sie an Ihre Daten, Schritt für Schritt</summary><div class="wege" id="wege"></div></details>
+  <form id="form" autocomplete="off" novalidate>
+    <fieldset id="pflicht"><legend>Pflichtangaben</legend>
+    <div class="grid">
+    <label for="geburtsdatum">Geburtsdatum<input type="date" id="geburtsdatum" required></label>
+    <label for="ri_anwartschaft">Bisher erreichte Rentenanwartschaft<span class="unit"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="z. B. 1.250,00"><i>€ / Monat</i></span><small>Renteninformation: Rente, wenn ab heute keine Beiträge mehr gezahlt würden.</small></label>
+    <label for="ri_prognose">Hochgerechnete Regelaltersrente<span class="unit"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="z. B. 1.780,00"><i>€ / Monat</i></span><small>Renteninformation: Hochrechnung bis zur Regelaltersgrenze, wenn Sie weiter wie im Schnitt der letzten fünf Jahre einzahlen.</small></label>
+    <label for="wartezeit_heute">Versicherungsjahre bis heute<span class="unit"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="z. B. 38"><i>Jahre</i></span><small>Grob reicht: Jahre mit Beiträgen, Kindererziehung, Pflege. Genau steht es im Versicherungsverlauf. Entscheidet, ob 35 oder 45 Jahre erfüllt sind.</small></label>
+    </div></fieldset>
+    <details class="opt" id="optional"><summary>Optionale Angaben für ein genaueres Netto</summary>
+    <div class="grid">
+    <label for="ri_datum">Datum der Renteninformation<input type="date" id="ri_datum"><small>Bestimmt den Rentenwert, mit dem die Rentenversicherung gerechnet hat. Leer: heute.</small></label>
+    <label for="ri_rentenwert">Rentenwert laut Schreiben<span class="unit"><input type="text" id="ri_rentenwert" inputmode="decimal"><i>€</i></span><small id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</small></label>
+    <label for="kinder">Geburtsjahre Ihrer Kinder<input type="text" id="kinder" placeholder="z. B. 2004, 2008" inputmode="numeric"><small>Leer = kinderlos, Pflegeversicherung dann 4,2 %.</small></label>
+    <label for="kv_zusatz">Zusatzbeitrag Ihrer Krankenkasse<span class="unit"><input type="text" id="kv_zusatz" inputmode="decimal" placeholder="2,9"><i>%</i></span><small>Leer: Durchschnitt 2,9 %. Ihr Satz steht auf der Website Ihrer Kasse.</small></label>
+    <label for="kirchensteuer">Kirchensteuer<span class="unit"><input type="text" id="kirchensteuer" inputmode="numeric" placeholder="0"><i>%</i></span><small>Leer oder 0, wenn Sie keine zahlen.</small></label>
+    <label for="weitere_einkuenfte">Weitere steuerpflichtige Einkünfte im Rentenalter<span class="unit"><input type="text" id="weitere_einkuenfte" inputmode="numeric" placeholder="0"><i>€ / Jahr</i></span><small>Zum Beispiel Betriebsrente. Erhöht den Steuersatz.</small></label>
+    <label class="chk" for="schwerbehindert"><input type="checkbox" id="schwerbehindert">Als schwerbehinderter Mensch anerkannt (GdB ab 50)</label>
+    </div></details>
+    <details class="opt" id="csv-box"><summary>Werte aus CSV-Export der Digitalen Rentenübersicht übernehmen</summary>
+      <p class="small soft">Der Aufbau der CSV ist nicht öffentlich beschrieben. Deshalb zeigt dpRente die Datei an, und Sie tippen die zwei Beträge selbst an. Die Datei bleibt auf Ihrem Gerät.</p>
+      <label for="csv">CSV-Datei wählen<input type="file" id="csv" accept=".csv,text/csv,text/plain"></label>
+      <div id="csv-ziel" class="seg" role="radiogroup" aria-label="Angetippten Betrag übernehmen als" hidden>
+        <label><input type="radio" name="ziel" value="ri_anwartschaft" checked> als bisher erreichte Anwartschaft</label>
+        <label><input type="radio" name="ziel" value="ri_prognose"> als Hochrechnung</label>
+      </div>
+      <p class="small" id="csv-msg" aria-live="polite"></p>
+      <div class="scroll"><table id="csv-tab"></table></div>
+    </details>
+    <p class="err" id="fehler" role="alert" hidden></p>
+    <div class="actions"><a class="btn" href="#blick">Ergebnis ansehen</a><button type="button" id="wiz-start" class="ghost">Assistent starten</button><button type="button" id="reset" class="ghost">Beispielwerte laden</button></div>
+  </form>
+</div></section>
+
+<section class="band" id="frueher"><div class="wrap">
+  <h2 id="f-titel">Früher in Rente?</h2>
+  <p class="soft">Schieben Sie den Rentenbeginn. Graue Säulen: mit Ihren Angaben nicht möglich. Weiß: Regelaltersgrenze.</p>
+  <div class="ctrl"><input type="range" id="f-slider" min="0" max="0" value="0" aria-label="Rentenbeginn wählen"><span class="pill" id="f-status" aria-live="polite">–</span></div>
+  <svg id="chart" role="img" aria-label="Nettorente je möglichem Rentenbeginn"></svg>
+  <div class="cols">
+    <div class="stat"><span>Rentenbeginn</span><strong id="f-beginn">–</strong><span id="f-art"></span></div>
+    <div class="stat"><span>Netto im Monat</span><strong id="f-netto">–</strong><span id="f-netto-d"></span></div>
+    <div class="stat"><span>Abschlag, lebenslang</span><strong id="f-abschlag">–</strong><span id="f-abschlag-d"></span></div>
+    <div class="stat"><span>Fehlende Rentenpunkte</span><strong id="f-ep">–</strong><span id="f-ep-d"></span></div>
+  </div>
+  <div class="cols">
+    <div class="stat"><span>Brutto im Monat</span><strong id="f-brutto">–</strong><span id="f-brutto-d"></span></div>
+    <div class="stat"><span>Weniger netto über 20 Jahre</span><strong id="f-20">–</strong><span>Monatliche Differenz × 240, ohne Rentenerhöhungen</span></div>
+    <div class="stat"><span>Gleichstand erreicht mit</span><strong id="f-be">–</strong><span>Ab diesem Alter hat der spätere Beginn insgesamt mehr ausgezahlt</span></div>
+  </div>
+  <h3 style="margin-top:22px">Welche Altersrente ginge zu diesem Beginn?</h3>
+  <ul class="arten" id="f-arten"></ul>
+</div></section>
+
+<section class="band s2" id="faq"><div class="wrap">
+  <h2>Häufige Fragen</h2>
+  <div id="faq-list"></div>
+</div></section>
+
+<section class="band" id="rechenweg"><div class="wrap">
+  <h2>Rechenweg</h2>
+  <p class="soft" id="r-sub">Für den gewählten Rentenbeginn. Jede Zeile mit Gesetz oder amtlicher Quelle.</p>
+  <div class="scroll"><table class="stack" id="r-tab"><thead><tr><th>Schritt</th><th>Rechnung</th><th>Ergebnis</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="r-soli" hidden></p>
+</div></section>
+
+<section class="band s3" id="quellen"><div class="wrap">
+  <h2>Rechenwerte und Quellen</h2>
+  <p class="soft" id="q-stand"></p>
+  <details class="opt"><summary>Alle Rechenwerte anzeigen</summary>
+  <div class="scroll"><table class="stack" id="q-tab"><thead><tr><th>Wert</th><th>Höhe</th><th>Status</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <p class="note">Nicht berechnet: Hinzuverdienst, Erwerbsminderungsrente, Ausgleichszahlungen für Abschläge, Betriebs- und Privatrenten (außer als weitere Einkünfte), private Krankenversicherung, Zusammenveranlagung, Solidaritätszuschlag über der Freigrenze. Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
+  <footer>dpRente · Ihre Daten bleiben auf diesem Gerät.</footer>
+</div></section>
+
+<script src="params.js"></script>
+<script src="util.js"></script>
+<script src="faq.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

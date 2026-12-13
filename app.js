@@ -1,0 +1,304 @@
+/* dpRente – Oberfläche. Rechnet nichts selbst: alle Zahlen kommen aus calc.js. */
+{
+  const C = window.DP_CALC, P = window.DP_PARAMS;
+  const $ = (id) => document.getElementById(id);
+  const { esc, zahl, zahlText, csvParse } = window.DP_UTIL;
+  const KEY = "dprente.profil.v1";
+
+  const heute = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+
+  // Beispielwerte (erfunden, als solche markiert)
+  const BEISPIEL = {
+    geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, ri_rentenwert: "",
+    wartezeit_heute: 38, kinder: "1998, 2001", kv_zusatz: 2.9, kirchensteuer: 0, weitere_einkuenfte: 0, schwerbehindert: false,
+  };
+  const FELDER = Object.keys(BEISPIEL);
+  const ZAHLEN = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte"];
+
+  let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
+
+  function laden() {
+    try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) { /* kein Speicher verfügbar */ }
+    return null;
+  }
+  function speichern() { try { localStorage.setItem(KEY, JSON.stringify(profil)); } catch (e) { /* ignorieren */ } }
+
+  function formFuellen() {
+    for (const f of FELDER) {
+      const el = $(f);
+      if (el.type === "checkbox") el.checked = !!profil[f]; else el.value = ZAHLEN.includes(f) ? zahlText(profil[f]) : profil[f] ?? "";
+    }
+  }
+  function formLesen() {
+    const p = {};
+    for (const f of FELDER) {
+      const el = $(f);
+      p[f] = el.type === "checkbox" ? el.checked : ZAHLEN.includes(f) ? zahl(el.value) : el.value;
+    }
+    return p;
+  }
+  function fuerRechnung(p) {
+    return { ...p, heute, ri_datum: p.ri_datum || heute, kv_zusatz: p.kv_zusatz === "" ? 2.9 : p.kv_zusatz, kinder: String(p.kinder || "").split(/[^0-9]+/).filter(Boolean).map(Number) };
+  }
+
+  const eur = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 0 }) + " €";
+  const eur2 = C.eur;
+  const alterText = ([j, m]) => (m ? `${j} J. ${m} M.` : `${j} Jahre`);
+  const alterBei = (geb, mi) => { const g = C.parse(geb); const mon = mi - C.mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1); return [Math.floor(mon / 12), mon % 12]; };
+
+  function render() {
+    const p = fuerRechnung(profil);
+    $("fehler").hidden = true;
+    $("beispiel").hidden = !istBeispiel;
+    const fehlt = [];
+    if (!p.geburtsdatum) fehlt.push("Geburtsdatum");
+    if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
+    if (!(p.ri_prognose > 0)) fehlt.push("hochgerechnete Regelaltersrente");
+    if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
+    if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
+    if (p.ri_prognose < p.ri_anwartschaft) { fehler("Die Hochrechnung ist kleiner als die bisher erreichte Anwartschaft. Bitte die beiden Werte prüfen."); return; }
+    const rw = C.rentenwertAm(p.ri_datum);
+    $("rw-hint").textContent = rw ? `Leer lassen: ${eur2(rw.wert)} (gültig ab ${rw.ab.split("-").reverse().join(".")}).` : "Für dieses Datum ist kein Rentenwert hinterlegt: bitte aus dem Schreiben eintragen.";
+    liste = C.szenarien(p);
+    if (liste[0] && liste[0].fehler) { fehler(liste[0].fehler); return; }
+    const G = C.grenzen(p.geburtsdatum);
+    regelIdx = liste.findIndex((r) => r.beginnMi === G.regel.monat);
+    if (regelIdx < 0) { fehler("Die Regelaltersgrenze liegt in der Vergangenheit. dpRente rechnet für künftige Rentenbeginne."); return; }
+    const sl = $("f-slider");
+    sl.max = liste.length - 1;
+    if (idx > liste.length - 1 || idx === 0) idx = firstPossible();
+    sl.value = idx;
+    hero(liste[regelIdx], p);
+    frueher();
+  }
+  function firstPossible() { const i = liste.findIndex((r) => r.moeglich); return i < 0 ? regelIdx : i; }
+  function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; }
+
+  function hero(r, p) {
+    $("h-netto").innerHTML = `${esc(eur(r.netto))}<small> netto</small>`;
+    $("h-brutto").textContent = eur2(r.brutto);
+    $("h-beginn").textContent = r.beginn.split("-").reverse().join(".");
+    $("h-alter").textContent = alterText(r.grenzen.regel.alter);
+    $("h-ep").textContent = C.num(r.ep, 2);
+    const rows = [
+      ["Brutto", r.brutto, ""],
+      ["Krankenvers.", r.kv, "cut"],
+      ["Pflegevers.", r.pv, "cut"],
+      ["Steuer", r.steuer, "cut"],
+      ["Netto", r.netto, "net"],
+    ];
+    $("h-flow").innerHTML = rows.map(([l, v, c]) => `<div class="row ${c}" role="listitem"><span>${esc(l)}</span><div class="bar"><i style="width:${Math.max(0.5, (v / r.brutto) * 100).toFixed(2)}%"></i></div><b>${c === "cut" ? "− " : ""}${esc(eur(v))}</b></div>`).join("");
+  }
+
+  function frueher() {
+    const r = liste[idx], reg = liste[regelIdx];
+    const st = $("f-status");
+    st.textContent = r.moeglich ? "möglich" : "nicht möglich";
+    st.className = "pill " + (r.moeglich ? "ok" : "no");
+    const alter = alterBei(profil.geburtsdatum, r.beginnMi);
+    $("f-beginn").textContent = r.beginn.split("-").reverse().join(".");
+    $("f-art").textContent = r.moeglich ? `${r.rentenart}, mit ${alterText(alter)}` : `mit ${alterText(alter)}`;
+    const diff = (a, b) => (a - b >= 0 ? "+" : "−") + " " + eur(Math.abs(a - b)) + " zur Regelaltersrente";
+    if (r.moeglich) {
+      $("f-netto").textContent = eur(r.netto);
+      $("f-netto-d").textContent = diff(r.netto, reg.netto);
+      $("f-brutto").textContent = eur(r.brutto);
+      $("f-brutto-d").textContent = diff(r.brutto, reg.brutto);
+      $("f-abschlag").innerHTML = r.monateFrueh ? `<em>${esc(C.pct(1 - r.zugangsfaktor, 1))}</em>` : r.zuschlagMonate ? `+ ${esc(C.pct(r.zugangsfaktor - 1, 1))}` : "keiner";
+      $("f-abschlag-d").textContent = r.monateFrueh ? `${r.monateFrueh} Monate × 0,3 %` : r.zuschlagMonate ? `Zuschlag: ${r.zuschlagMonate} Monate × 0,5 %` : "abschlagsfrei";
+      const minus20 = (reg.netto - r.netto) * 240;
+      $("f-20").textContent = minus20 > 0 ? eur(minus20) : "–";
+      const be = C.breakEven(r, reg);
+      $("f-be").textContent = be ? alterText(alterBei(profil.geburtsdatum, be.mi)) : "–";
+    } else {
+      for (const id of ["f-netto", "f-brutto", "f-abschlag", "f-20", "f-be"]) $(id).textContent = "–";
+      for (const id of ["f-netto-d", "f-brutto-d", "f-abschlag-d"]) $(id).textContent = "";
+    }
+    $("f-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
+    $("f-ep-d").textContent = r.epEntgangen ? `≈ ${eur2(r.epEntgangen * r.rwAkt)} brutto im Monat weniger, wenn Sie bis dahin weiter wie bisher einzahlen würden` : "keine";
+    $("f-slider").setAttribute("aria-valuetext", `${r.beginnText}, ${r.moeglich ? eur(r.netto) + " netto" : "nicht möglich"}`);
+    $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✗"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · <a href="${esc([].concat(a.quelle)[0].url)}">${esc([].concat(a.quelle).map((q) => q.titel).join(", "))}</a></span></li>`).join("");
+    rechenweg(r.moeglich ? r : reg);
+    draw();
+  }
+
+  function rechenweg(r) {
+    $("r-sub").textContent = `Für Rentenbeginn ${r.beginn.split("-").reverse().join(".")} (${r.rentenart}). Jede Zeile mit der Norm oder amtlichen Quelle.`;
+    $("r-tab").tBodies[0].innerHTML = r.rechenweg.map((s) => `<tr><td>${esc(s.schritt)}</td><td>${esc(s.formel)}</td><td class="n">${esc(s.ergebnis)}</td><td>${s.quelle ? `<a href="${esc(s.quelle.url)}">${esc(s.quelle.titel)}</a>` : ""}</td></tr>`).join("");
+    const soli = $("r-soli"); soli.hidden = !r.soliHinweis; soli.textContent = r.soliHinweis || "";
+  }
+
+  // Säulen: Netto je Beginnmonat. Regelbeginn weiß, Auswahl pink, unmöglich grau.
+  const svg = $("chart");
+  function draw() {
+    if (!liste.length) return;
+    const w = svg.clientWidth || 600, h = svg.clientHeight || 220, pad = 22;
+    const max = Math.max(...liste.filter((r) => r.moeglich).map((r) => r.netto), 1);
+    const bw = w / liste.length;
+    const bars = liste.map((r, i) => {
+      const v = r.moeglich ? r.netto : max * 0.08;
+      const bh = (v / max) * (h - pad * 2);
+      const fill = i === idx ? "var(--pink)" : !r.moeglich ? "#3a5577" : i === regelIdx ? "#ffffff" : "var(--sky)";
+      return `<rect x="${(i * bw + bw * 0.12).toFixed(1)}" y="${(h - pad - bh).toFixed(1)}" width="${Math.max(1, bw * 0.76).toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}" data-i="${i}"/>`;
+    }).join("");
+    const lbl = (i, t, anchor) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h - 4}" fill="#b9cbe0" font-size="13" text-anchor="${anchor}">${esc(t)}</text>`;
+    const first = liste[0], last = liste[liste.length - 1];
+    const regAnchor = regelIdx / liste.length > 0.8 ? "end" : regelIdx / liste.length < 0.2 ? "start" : "middle";
+    const sel = liste[idx];
+    const top = sel.moeglich ? `<text x="${Math.min(w - 4, Math.max(4, idx * bw + bw / 2)).toFixed(1)}" y="14" fill="#ffffff" font-size="14" font-weight="600" text-anchor="${idx / liste.length > 0.7 ? "end" : idx / liste.length < 0.3 ? "start" : "middle"}">${esc(eur(sel.netto))} netto</text>` : "";
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = bars + top +
+      (regelIdx > 6 ? lbl(0, first.beginnText, "start") : "") +
+      lbl(regelIdx, "Regelaltersgrenze " + liste[regelIdx].beginnText, regAnchor) +
+      (liste.length - regelIdx > 8 ? lbl(liste.length - 1, last.beginnText, "end") : "");
+  }
+  const ro = new ResizeObserver(draw); ro.observe(svg);
+  svg.addEventListener("click", (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) { idx = Number(i); $("f-slider").value = idx; frueher(); } });
+  $("f-slider").addEventListener("input", (e) => { idx = Number(e.target.value); frueher(); });
+
+  // ---- CSV-Import: Format nicht öffentlich dokumentiert, daher wählt der Nutzer die Werte selbst ----
+  $("csv").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    const msg = $("csv-msg"), tab = $("csv-tab");
+    tab.innerHTML = "";
+    if (!f) return;
+    let text;
+    try { text = await f.text(); } catch (err) { msg.textContent = "Die Datei konnte nicht gelesen werden."; return; }
+    const rows = csvParse(text).slice(0, 200);
+    if (!rows.length) { msg.textContent = "In der Datei wurden keine Zeilen gefunden."; return; }
+    $("csv-ziel").hidden = false;
+    msg.textContent = `${rows.length} Zeilen gelesen. Wählen Sie oben das Ziel und tippen Sie dann den passenden Betrag an.`;
+    tab.innerHTML = rows.map((r, ri) => `<tr>${r.map((c) => {
+      const n = zahl(c);
+      return ri > 0 && n !== "" && n > 0 ? `<td><button type="button" data-v="${n}">${esc(c.trim())}</button></td>` : `<td>${esc(c.trim())}</td>`;
+    }).join("")}</tr>`).join("");
+  });
+  $("csv-tab").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    const ziel = (document.querySelector('input[name="ziel"]:checked') || {}).value || "ri_anwartschaft";
+    $(ziel).value = zahlText(Number(b.dataset.v));
+    $("csv-msg").textContent = `${b.textContent} übernommen als ${ziel === "ri_anwartschaft" ? "bisher erreichte Anwartschaft" : "Hochrechnung"}.`;
+    if (ziel === "ri_anwartschaft") { const r = document.querySelector('input[name="ziel"][value="ri_prognose"]'); if (r) r.checked = true; }
+    $("form").dispatchEvent(new Event("input"));
+  });
+
+  // ---- FAQ: jede Antwort mit Quelle ----
+  function faq() {
+    const L = (q) => `<a href="${esc(q.url)}">${esc(q.titel)}</a>`;
+    $("faq-list").className = "faq";
+    $("faq-list").innerHTML = (window.DP_FAQ || []).map((f) => `<details><summary>${esc(f.frage)}</summary><div class="a"><p>${f.antwort}</p><p class="q">Quelle: ${f.quellen.map(L).join(", ")}</p></div></details>`).join("");
+  }
+
+  function quellen() {
+    $("q-stand").textContent = `Stand der Werte: ${P.stand.split("-").reverse().join(".")}. Entwürfe werden angezeigt, aber nicht verrechnet.`;
+    const pr = (x) => C.pct(x, 2);
+    const z = [
+      ...P.rentenwerte.map((r) => ["Aktueller Rentenwert ab " + r.ab.split("-").reverse().join("."), eur2(r.wert), r.status, r.quelle]),
+      ["Rentenartfaktor Altersrente", "1,0", P.rentenartfaktor.status, P.rentenartfaktor.quelle],
+      ["Zugangsfaktor je Monat früher / später", "− 0,003 / + 0,005", P.zugangsfaktor.status, P.zugangsfaktor.quelle],
+      ["Rentenbeginn", "Monat, zu dessen Beginn das Alter erreicht ist", P.rentenbeginn.status, P.rentenbeginn.quelle],
+      ["Regelaltersgrenze ab Jahrgang 1964", "67 Jahre", P.regelalter.status, P.regelalter.quelle[0]],
+      ["Langjährig Versicherte (35 J.)", "abschlagsfrei 67, frühestens 63", P.langjaehrig.status, P.langjaehrig.quelle[0]],
+      ["Schwerbehinderte (35 J.)", "abschlagsfrei 65, frühestens 62", P.schwerbehindert.status, P.schwerbehindert.quelle[0]],
+      ["Besonders langjährig (45 J.)", "abschlagsfrei 65, nicht früher", P.besondersLangjaehrig.status, P.besondersLangjaehrig.quelle[0]],
+      ["KV allgemeiner Beitragssatz", pr(P.kv.allgemein.wert), P.kv.allgemein.status, P.kv.allgemein.quelle],
+      ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
+      ...P.kv.zusatzDurchschnitt.map((z) => [`KV durchschnittlicher Zusatzbeitrag ${z.jahr}`, pr(z.wert), z.status, z.quelle]),
+      ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, P.pv.satz.quelle],
+      ["PV Zuschlag kinderlos", "+ 0,6 Punkte", P.pv.kinderlosZuschlag.status, P.pv.kinderlosZuschlag.quelle],
+      ["PV Zuschlag kinderlos ab 2027", "+ 0,9 Punkte", P.pv.kinderlosZuschlagEntwurf2027.status, P.pv.kinderlosZuschlagEntwurf2027.quelle],
+      ["PV Abschlag je Kind (2.–5., unter 25)", "− 0,25 Punkte", P.pv.abschlagJeKind.status, P.pv.abschlagJeKind.quelle],
+      ["Besteuerungsanteil", "84 % (2026), + 0,5 Punkte je Jahr, 100 % ab 2058", P.steuer.besteuerungsanteil.status, P.steuer.besteuerungsanteil.quelle],
+      ["Werbungskosten-Pauschbetrag", "102 €", P.steuer.werbungskostenPauschale.status, P.steuer.werbungskostenPauschale.quelle],
+      ["Sonderausgaben-Pauschbetrag", "36 €", P.steuer.sonderausgabenPauschale.status, P.steuer.sonderausgabenPauschale.quelle],
+      ["KV/PV als Sonderausgaben", "voll", P.steuer.vorsorgeKvPv.status, P.steuer.vorsorgeKvPv.quelle],
+      ["Grundfreibetrag 2026", "12.348 €", P.steuer.tarif2026.status, P.steuer.tarif2026.quelle],
+      ["Grundfreibetrag 2027", "12.564 €", P.steuer.grundfreibetrag2027Entwurf.status, P.steuer.grundfreibetrag2027Entwurf.quelle],
+      ["Soli-Freigrenze", "20.350 € Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
+    ];
+    const label = { gesetz: "Gesetz", festgelegt: "festgelegt", entwurf: "Entwurf, nicht verrechnet" };
+    $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td><a href="${esc(q.url)}">${esc(q.titel)}</a></td></tr>`).join("");
+  }
+
+  $("form").addEventListener("input", () => { profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); });
+  $("form").addEventListener("submit", (e) => e.preventDefault());
+  $("reset").addEventListener("click", () => { profil = { ...BEISPIEL }; istBeispiel = true; try { localStorage.removeItem(KEY); } catch (e) { /* */ } formFuellen(); idx = 0; render(); });
+
+  const gespeichert = laden();
+  profil = gespeichert || { ...BEISPIEL };
+  istBeispiel = !gespeichert;
+  formFuellen();
+  // ---- Schritt-für-Schritt-Wege (feste HTML-Texte aus faq.js) ----
+  const wegeHtml = () => (window.DP_WEGE || []).map((w) => `<div class="weg"><h3>${esc(w.titel)}</h3><ol>${w.schritte.map((t) => `<li>${t}</li>`).join("")}</ol>${w.fuss ? `<p>${w.fuss}</p>` : ""}</div>`).join("");
+
+  // ---- Geführter Einstieg ----
+  const WKEY = "dprente.assistent.fertig";
+  let wStep = 1;
+  const pflicht = $("pflicht"), csvBox = $("csv-box"), optional = $("optional");
+  const heim = { pflicht: [pflicht.parentNode, pflicht.nextSibling], csv: [csvBox.parentNode, csvBox.nextSibling], opt: [optional.parentNode, optional.nextSibling] };
+  function wizShow(n) {
+    wStep = n;
+    document.querySelectorAll("#wiz .pane").forEach((p) => (p.hidden = Number(p.dataset.step) !== n));
+    $("wiz-pos").textContent = `Schritt ${n} von 4`;
+    $("wiz-bar").style.width = `${n * 25}%`;
+    $("wiz-back").hidden = n === 1;
+    $("wiz-next").textContent = n === 1 ? "Los geht’s" : n === 2 ? "Ich habe meine Werte" : n === 3 ? "Weiter" : "Ergebnis anzeigen";
+    $("wiz-err").hidden = true;
+    const h = document.querySelector(`#wiz .pane[data-step="${n}"] h1, #wiz .pane[data-step="${n}"] h2`);
+    if (h) { h.tabIndex = -1; h.focus(); }
+    window.scrollTo(0, 0);
+  }
+  function wizStart() {
+    $("wiz-slot3").append(pflicht, csvBox);
+    $("wiz-slot4").append(optional);
+    optional.open = true;
+    if (istBeispiel) { for (const f of ["geburtsdatum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute", "ri_datum", "kinder"]) $(f).value = ""; }
+    document.body.classList.add("wizmode");
+    $("wiz").hidden = false;
+    wizShow(1);
+  }
+  function wizEnde(beispiel) {
+    heim.pflicht[0].insertBefore(pflicht, heim.pflicht[1]);
+    heim.csv[0].insertBefore(csvBox, heim.csv[1]);
+    heim.opt[0].insertBefore(optional, heim.opt[1]);
+    optional.open = false;
+    document.body.classList.remove("wizmode");
+    $("wiz").hidden = true;
+    try { localStorage.setItem(WKEY, "1"); } catch (e) { /* */ }
+    if (beispiel) { profil = { ...BEISPIEL }; istBeispiel = true; formFuellen(); }
+    idx = 0; render();
+    location.hash = "blick";
+    $("h-titel").tabIndex = -1; $("h-titel").focus();
+  }
+  $("wiz-next").addEventListener("click", () => {
+    if (wStep === 3) {
+      const p = formLesen();
+      const fehlt = [];
+      if (!p.geburtsdatum) fehlt.push("Geburtsdatum");
+      if (p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
+      if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
+      if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
+      if (fehlt.length) { const e = $("wiz-err"); e.textContent = "Bitte noch eintragen: " + fehlt.join(", ") + "."; e.hidden = false; return; }
+      if (p.ri_prognose < p.ri_anwartschaft) { const e = $("wiz-err"); e.textContent = "Die Hochrechnung ist kleiner als die bisherige Anwartschaft. Bitte die Werte tauschen oder prüfen."; e.hidden = false; return; }
+      profil = p; istBeispiel = false; speichern();
+    }
+    if (wStep === 4) { profil = formLesen(); istBeispiel = false; speichern(); wizEnde(false); return; }
+    wizShow(wStep + 1);
+  });
+  $("wiz-back").addEventListener("click", () => wizShow(Math.max(1, wStep - 1)));
+  $("wiz-skip").addEventListener("click", () => wizEnde(!laden()));
+  $("wiz-start").addEventListener("click", wizStart);
+
+  $("wege").innerHTML = wegeHtml();
+  $("wiz-wege").innerHTML = wegeHtml();
+  quellen();
+  faq();
+  render();
+  let fertig = false; try { fertig = !!localStorage.getItem(WKEY); } catch (e) { /* */ }
+  if (!gespeichert && !fertig) wizStart();
+
+  // Offline-Fähigkeit, wenn selbst gehostet (im Artefakt-Viewer nicht erlaubt)
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* nicht erlaubt */ }
+  }
+}

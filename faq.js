@@ -1,0 +1,86 @@
+/*
+ * dpRente – FAQ und Schritt-für-Schritt-Anleitungen.
+ * REGEL: jede Antwort mit geöffneter Quelle. Antworten dürfen festes HTML (Links) enthalten,
+ * aber keine Nutzerdaten. Stand der Quellen: 2026-12-13.
+ */
+(function (root) {
+  const Q = {
+    rueStart: { titel: "rentenuebersicht.de", url: "https://www.rentenuebersicht.de/" },
+    rueApp: { titel: "Anmeldung Digitale Rentenübersicht", url: "https://app.rentenuebersicht.de" },
+    rueFaq: { titel: "Digitale Rentenübersicht: Häufige Fragen", url: "https://www.rentenuebersicht.de/DE/05_haeufig_gestellte_fragen/haeufig_gestellte_fragen_node" },
+    rueWie: { titel: "Digitale Rentenübersicht: So funktioniert es", url: "https://www.rentenuebersicht.de/DE/02_funktionsweise/wie_funktioniert_es_node" },
+    pa: { titel: "Personalausweisportal: Online ausweisen", url: "https://www.personalausweisportal.de/Webs/PA/DE/buergerinnen-und-buerger/online-ausweisen/online-ausweisen-node.html" },
+    pin: { titel: "PIN-Rücksetzbrief bestellen", url: "https://www.pin-ruecksetzbrief-bestellen.de/" },
+    drvPost: { titel: "DRV: Meine Post von der Rente", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Allgemeine-Informationen/Meine-Post-von-der-Rente/Meine_Post_von_der_Rente" },
+    drvOd: { titel: "DRV: Online-Services", url: "https://kundenportal.deutsche-rentenversicherung.de/od/" },
+    drvAnp: { titel: "DRV: FAQ Rentenanpassung 2026", url: "https://www.deutsche-rentenversicherung.de/SharedDocs/FAQ/Gesetzesaenderungen/Rentenanpassung/FAQ-Rentenanpassung-2026/Rentenanpassung-2026.html" },
+    rentUeG: { titel: "Rentenübersichtsgesetz", url: "https://www.gesetze-im-internet.de/rent_g/BJNR015410021.html" },
+    s64: { titel: "§ 64 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__64.html" },
+    s77: { titel: "§ 77 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__77.html" },
+    s36: { titel: "§ 36 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__36.html" },
+    s37: { titel: "§ 37 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__37.html" },
+    s38: { titel: "§ 38 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__38.html" },
+    s50: { titel: "§ 50 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__50.html" },
+    s99: { titel: "§ 99 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__99.html" },
+    bmg: { titel: "BMG: Beiträge", url: "https://www.bundesgesundheitsministerium.de/beitraege.html" },
+    tk: { titel: "TK: Beiträge für Rentner", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rente-krankenversicherung-beitraege-hoehe-2007644" },
+    e22: { titel: "§ 22 EStG", url: "https://www.gesetze-im-internet.de/estg/__22.html" },
+  };
+  const a = (q, text) => `<a href="${q.url}">${text || q.titel}</a>`;
+
+  // Schritt-für-Schritt: Daten besorgen (im Assistenten und unter „Meine Daten“)
+  const WEGE = [
+    {
+      titel: "Weg A: Renteninformation (Brief, am schnellsten)",
+      schritte: [
+        `Suchen Sie Ihre letzte Renteninformation. Die Rentenversicherung schickt sie ab dem 27. Geburtstag jedes Jahr automatisch (${a(Q.drvPost, "Quelle")}).`,
+        "Notieren Sie die bisher erreichte Rentenanwartschaft und die Hochrechnung der Regelaltersrente, beide in Euro im Monat.",
+        "Notieren Sie das Datum des Schreibens.",
+        "Tragen Sie die Werte im nächsten Schritt ein.",
+      ],
+    },
+    {
+      titel: "Weg B: Digitale Rentenübersicht (online, mit CSV-Export)",
+      schritte: [
+        `Online-Ausweis bereithalten: Personalausweis mit freigeschalteter Online-Funktion und PIN (${a(Q.pa, "Personalausweisportal")}). PIN vergessen? ${a(Q.pin, "PIN-Rücksetzbrief bestellen")}, kostenfrei.`,
+        "Steuer-ID bereitlegen. Sie steht ganz oben auf Ihrem Einkommensteuerbescheid.",
+        `${a(Q.rueApp, "app.rentenuebersicht.de öffnen")} und anmelden.`,
+        "Anbieter in der Liste auswählen oder alle mit einem Klick anfragen, dann die Anfrage starten.",
+        "Warten: Die Ansprüche liegen nach höchstens 5 Tagen vor.",
+        "In der Gesamtübersicht nach unten scrollen und „Gesamtübersicht als CSV-Datei herunterladen“ wählen.",
+        "Die CSV im nächsten Schritt laden und die zwei Beträge antippen.",
+      ],
+      fuss: `Hilfe der Digitalen Rentenübersicht: 0800 1000 787, digitalerentenuebersicht@drv-bund.de (${a(Q.rueFaq, "Quelle")}).`,
+    },
+    {
+      titel: "Für die Versicherungsjahre: Versicherungsverlauf",
+      schritte: [
+        `Der Versicherungsverlauf listet Ihre Beitragszeiten. Sie können ihn bei der Rentenversicherung anfordern (${a(Q.drvPost, "Quelle")}).`,
+        `Online geht das über die ${a(Q.drvOd, "Online-Services der DRV")}.`,
+        "Zählen Sie die Jahre grob zusammen. Für die App reicht eine halbjährliche Genauigkeit.",
+      ],
+    },
+  ];
+
+  const FAQ = [
+    { frage: "Woher bekomme ich meine Rentendaten?", antwort: `Am einfachsten aus der Renteninformation, die die Rentenversicherung ab dem 27. Geburtstag jedes Jahr schickt. Online zeigt die Digitale Rentenübersicht dieselben Werte und dazu angebundene Betriebs- und Privatrenten. Anleitung unter „Meine Daten“.`, quellen: [Q.drvPost, Q.rueStart] },
+    { frage: "Kann die App meine Daten automatisch abrufen?", antwort: "Nein. Es gibt keine öffentliche Schnittstelle, über die eine App Ihre Rentendaten abrufen darf. Das Rentenübersichtsgesetz regelt den Datenaustausch nur zwischen der Zentralen Stelle und den Vorsorgeeinrichtungen. Der kürzeste Weg ist der CSV-Export der Digitalen Rentenübersicht.", quellen: [Q.rentUeG, Q.rueFaq] },
+    { frage: "Was brauche ich für die Digitale Rentenübersicht?", antwort: "Einen Personalausweis mit freigeschalteter Online-Ausweisfunktion (alternativ eID-Karte, eIDAS oder BundID) und Ihre Steuer-ID. Ohne Online-Ausweis ist keine Anmeldung möglich.", quellen: [Q.rueFaq, Q.rueWie] },
+    { frage: "Ich habe meine PIN für den Online-Ausweis vergessen. Was nun?", antwort: `Über den ${a(Q.pin, "PIN-Rücksetzbrief")} bekommen Sie kostenfrei eine neue PIN per Post.`, quellen: [Q.rueFaq, Q.pin] },
+    { frage: "Wie bekomme ich die CSV-Datei?", antwort: "Nach der Anfrage liegen die Daten nach höchstens 5 Tagen vor. In der Gesamtübersicht ganz nach unten scrollen. Dort gibt es PDF, ZIP und „Gesamtübersicht als CSV-Datei herunterladen“.", quellen: [Q.rueFaq] },
+    { frage: "Aktualisiert sich die Rentenübersicht von selbst?", antwort: "Nicht bei jedem Login. Sie können auf der Seite „Meine Anfragen“ eine automatische jährliche Aktualisierung einschalten.", quellen: [Q.rueFaq] },
+    { frage: "Was bedeutet „bisher erreichte Rentenanwartschaft“?", antwort: "Die monatliche Rente, die Sie bekämen, wenn ab heute keine Beiträge mehr gezahlt würden. Es ist ein Bruttobetrag.", quellen: [Q.drvPost] },
+    { frage: "Was bedeutet die Hochrechnung der Regelaltersrente?", antwort: "Die voraussichtliche Rente bei Regelaltersgrenze, wenn Sie weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre. Auch das ist ein Bruttobetrag, Krankenversicherung, Pflegeversicherung und Steuern gehen noch ab.", quellen: [Q.drvPost] },
+    { frage: "Was sind Rentenpunkte (Entgeltpunkte)?", antwort: "Die Rente ist Entgeltpunkte × Zugangsfaktor × Rentenartfaktor × aktueller Rentenwert. Ein Entgeltpunkt ist seit 1. Juli 2026 42,52 € Monatsrente wert. Wer ein Jahr lang genau den Durchschnittsverdienst hat, bekommt einen Punkt.", quellen: [Q.s64, Q.drvAnp] },
+    { frage: "Wie viel kostet es, früher in Rente zu gehen?", antwort: "Für jeden Monat vor der Altersgrenze sinkt die Rente um 0,3 %, lebenslang. Mit 63 statt 67 sind das 48 Monate, also 14,4 %. Dazu kommen die Rentenpunkte, die Sie in den fehlenden Jahren nicht mehr sammeln.", quellen: [Q.s77] },
+    { frage: "Wann kann ich frühestens in Rente gehen?", antwort: "Ab Jahrgang 1964: mit 35 Versicherungsjahren ab 63 mit Abschlag, mit 45 Jahren ab 65 ohne Abschlag, bei Schwerbehinderung und 35 Jahren ab 62 mit Abschlag oder ab 65 ohne. Ältere Jahrgänge haben Übergangswerte, die App berücksichtigt sie.", quellen: [Q.s36, Q.s38, Q.s37, Q.s50] },
+    { frage: "Ab wann wird die Rente gezahlt?", antwort: "Ab dem Kalendermonat, zu dessen Beginn alle Voraussetzungen erfüllt sind, wenn Sie innerhalb von drei Monaten den Antrag stellen. Später beantragt, beginnt die Rente erst im Antragsmonat.", quellen: [Q.s99] },
+    { frage: "Was geht von der Bruttorente ab?", antwort: "Die Hälfte des Krankenkassenbeitrags (14,6 % plus Zusatzbeitrag), die andere Hälfte zahlt die Rentenversicherung. Die Pflegeversicherung (3,6 %, kinderlos 4,2 %) zahlen Rentner allein. Dazu kommt gegebenenfalls Einkommensteuer.", quellen: [Q.bmg, Q.tk] },
+    { frage: "Muss ich auf die Rente Steuern zahlen?", antwort: "Ein Teil der Rente ist steuerpflichtig. Bei Rentenbeginn 2026 sind es 84 %, für jeden späteren Jahrgang 0,5 Punkte mehr, ab 2058 100 %. Der steuerfreie Betrag bleibt danach in Euro fest. Steuer fällt nur an, wenn das zu versteuernde Einkommen über dem Grundfreibetrag liegt.", quellen: [Q.e22] },
+    { frage: "Wie genau ist das Ergebnis?", antwort: "Es ist eine Orientierung mit heutigen Werten. Künftige Rentenerhöhungen, Beitrags- und Steueränderungen sind nicht eingerechnet. Verbindlich ist nur die Rentenauskunft der Deutschen Rentenversicherung.", quellen: [Q.drvPost] },
+  ];
+
+  root.DP_FAQ = FAQ;
+  root.DP_WEGE = WEGE;
+  if (typeof module !== "undefined") module.exports = { FAQ, WEGE };
+})(typeof globalThis !== "undefined" ? globalThis : this);

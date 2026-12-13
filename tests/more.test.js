@@ -1,0 +1,219 @@
+// Ausführen: node --test tests/*.test.js
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const P = require("../params.js");
+const C = require("../calc.js");
+const U = require("../util.js");
+const { FAQ, WEGE } = require("../faq.js");
+
+const basis = {
+  geburtsdatum: "1966-04-12", heute: "2026-12-13", ri_datum: "2026-08-01",
+  ri_anwartschaft: 1200, ri_prognose: 1800, wartezeit_heute: 39, schwerbehindert: false,
+  kinder: [1995], kv_zusatz: 2.9, kirchensteuer: 0, weitere_einkuenfte: 0,
+};
+const regel = (p) => C.grenzen(p.geburtsdatum).regel.monat;
+
+// ---------- Altersgrenzen (§§ 35–38, 235–236b SGB VI) ----------
+test("vor 1947 geboren: Regelalter 65", () => assert.deepEqual(C.grenzen("1946-05-05").regel.alter, [65, 0]));
+test("Jahrgang 1947: 65/1, Jahrgang 1958: 66/0, Jahrgang 1963: 66/10", () => {
+  assert.deepEqual(C.grenzen("1947-05-05").regel.alter, [65, 1]);
+  assert.deepEqual(C.grenzen("1958-05-05").regel.alter, [66, 0]);
+  assert.deepEqual(C.grenzen("1963-12-31").regel.alter, [66, 10]);
+});
+test("Langjährig: vor 1949 = 65, 1949 monatsgenau, 1950–1963 Tabelle, ab 1964 = 67", () => {
+  assert.deepEqual(C.grenzen("1948-03-03").langjaehrig.alter, [65, 0]);
+  assert.deepEqual(C.grenzen("1949-01-10").langjaehrig.alter, [65, 1]);
+  assert.deepEqual(C.grenzen("1949-02-10").langjaehrig.alter, [65, 2]);
+  assert.deepEqual(C.grenzen("1949-07-10").langjaehrig.alter, [65, 3]);
+  assert.deepEqual(C.grenzen("1955-07-10").langjaehrig.alter, [65, 9]);
+  assert.deepEqual(C.grenzen("1970-07-10").langjaehrig.alter, [67, 0]);
+  assert.deepEqual(C.grenzen("1970-07-10").langjaehrig.frueh, [63, 0]);
+});
+test("Schwerbehindert: vor 1952 = 63/60, 1952 monatsgenau, 1953–1963 Tabelle, ab 1964 = 65/62", () => {
+  const g = (d) => C.grenzen(d).schwerbehindert;
+  assert.deepEqual([g("1951-02-02").alter, g("1951-02-02").frueh], [[63, 0], [60, 0]]);
+  assert.deepEqual([g("1952-03-02").alter, g("1952-03-02").frueh], [[63, 3], [60, 3]]);
+  assert.deepEqual([g("1952-09-02").alter, g("1952-09-02").frueh], [[63, 6], [60, 6]]);
+  assert.deepEqual([g("1960-09-02").alter, g("1960-09-02").frueh], [[64, 4], [61, 4]]);
+  assert.deepEqual([g("1980-09-02").alter, g("1980-09-02").frueh], [[65, 0], [62, 0]]);
+});
+test("Besonders langjährig: vor 1953 = 63, 1957 = 63/10, ab 1964 = 65", () => {
+  assert.deepEqual(C.grenzen("1952-01-05").besondersLangjaehrig.alter, [63, 0]);
+  assert.deepEqual(C.grenzen("1957-01-05").besondersLangjaehrig.alter, [63, 10]);
+  assert.deepEqual(C.grenzen("1975-01-05").besondersLangjaehrig.alter, [65, 0]);
+});
+test("§ 99: Beginn Monat nach Geburtstag, bei Geburt am 1. im Geburtsmonat", () => {
+  const g = C.parse("1970-07-01");
+  assert.equal(C.mStr(C.beginnMonat(g, [67, 0])), "07.2037");
+  assert.equal(C.mStr(C.beginnMonat(C.parse("1970-07-02"), [67, 0])), "08.2037");
+  assert.equal(C.mStr(C.beginnMonat(C.parse("1970-11-20"), [66, 2])), "02.2037");
+});
+
+// ---------- Rentenwert, Besteuerungsanteil, Tarif ----------
+test("Rentenwert nach Datum: 40,79 bis 30.06.2026, 42,52 ab 01.07.2026, vorher keiner", () => {
+  assert.equal(C.rentenwertAm("2026-06-30").wert, 40.79);
+  assert.equal(C.rentenwertAm("2026-07-01").wert, 42.52);
+  assert.equal(C.rentenwertAm("2024-01-01"), null);
+});
+test("Besteuerungsanteil vor 2023 nicht hinterlegt, 2023 = 82,5 %", () => {
+  assert.equal(C.besteuerungsanteil(2022), null);
+  assert.equal(C.besteuerungsanteil(2023), 0.825);
+});
+test("§ 32a EStG 2026: alle fünf Zonen", () => {
+  assert.equal(C.est2026(-5), 0);
+  assert.equal(C.est2026(15000), Math.floor((914.51 * 0.2652 + 1400) * 0.2652));
+  assert.equal(C.est2026(40000), Math.floor((173.10 * 2.2201 + 2397) * 2.2201 + 1034.87));
+  assert.equal(C.est2026(100000), Math.floor(0.42 * 100000 - 11135.63));
+  assert.equal(C.est2026(300000), Math.floor(0.45 * 300000 - 19470.38));
+  assert.ok(Math.abs(C.est2026(277825) - C.est2026(277826)) <= 1);
+});
+
+// ---------- Hauptrechnung ----------
+test("Fehler, wenn für das Datum der Renteninformation kein Rentenwert vorliegt", () => {
+  const r = C.rechne({ ...basis, ri_datum: "2024-05-01" }, regel(basis));
+  assert.match(r.fehler, /Rentenwert/);
+});
+test("Rentenwert aus dem Schreiben überschreibt die Tabelle", () => {
+  const r = C.rechne({ ...basis, ri_datum: "2024-05-01", ri_rentenwert: 39.32 }, regel(basis));
+  assert.equal(r.rwRi, 39.32);
+  assert.ok(r.brutto > 0);
+});
+test("Renteninformation mit Rentenwert 40,79 wird auf 42,52 hochgerechnet", () => {
+  const r = C.rechne({ ...basis, ri_datum: "2026-03-01" }, regel(basis));
+  assert.equal(r.brutto, Math.round((1800 / 40.79) * 42.52 * 100) / 100);
+});
+test("Später als Regelalter: Zuschlag 0,5 % je Monat", () => {
+  const r = C.rechne(basis, regel(basis) + 12);
+  assert.equal(r.zuschlagMonate, 12);
+  assert.equal(r.zugangsfaktor, 1.06);
+  assert.match(r.rentenart, /später/);
+});
+test("Besonders langjährig: 45 Jahre → mit 65 abschlagsfrei", () => {
+  const p = { ...basis, wartezeit_heute: 44 };
+  const r = C.rechne(p, C.grenzen(p.geburtsdatum).besondersLangjaehrig.monat);
+  assert.equal(r.rentenart, "Besonders langjährig Versicherte");
+  assert.equal(r.zugangsfaktor, 1);
+  assert.ok(r.epEntgangen > 0);
+});
+test("Schwerbehindert: ab 62 mit 36 Monaten Abschlag (10,8 %)", () => {
+  const p = { ...basis, schwerbehindert: true };
+  const G = C.grenzen(p.geburtsdatum);
+  const r = C.rechne(p, G.schwerbehindert.fruehMonat);
+  assert.equal(r.rentenart, "Schwerbehinderte Menschen");
+  assert.equal(r.monateFrueh, 36);
+  assert.equal(r.zugangsfaktor, 0.892);
+  const vorher = C.rechne(p, G.schwerbehindert.fruehMonat - 1);
+  assert.equal(vorher.moeglich, false);
+});
+test("Allgemeine Wartezeit 5 Jahre nicht erfüllt → keine Regelaltersrente", () => {
+  const r = C.rechne({ ...basis, wartezeit_heute: 0, geburtsdatum: "1960-12-12", heute: "2026-12-13" }, C.grenzen("1960-12-12").regel.monat);
+  assert.equal(r.moeglich, false);
+  assert.match(r.arten[0].grund, /5 Jahren/);
+});
+test("PV-Abschlag für 2. bis 5. Kind unter 25, ab dem 6. Kind kein weiterer", () => {
+  const p = { ...basis, geburtsdatum: "1990-01-15", heute: "2026-12-13", ri_datum: "2026-08-01" };
+  const G = C.grenzen(p.geburtsdatum);
+  const r = C.rechne({ ...p, kinder: [2020, 2022, 2024, 2026, 2028, 2030] }, G.regel.monat);
+  // Rentenbeginn 2057: alle Kinder über 25 → kein Abschlag
+  assert.equal(r.pvSatz, 0.036);
+  const r2 = C.rechne({ ...p, kinder: [2035, 2036, 2037, 2038, 2039, 2040] }, G.regel.monat);
+  assert.equal(Math.round(r2.pvSatz * 10000) / 10000, 0.026);
+  assert.match(r2.pvText, /4 × 0,25/);
+});
+test("Kirchensteuer und weitere Einkünfte erhöhen die Steuer, Soli-Hinweis bei hoher Steuer", () => {
+  const G = regel(basis);
+  const ohne = C.rechne(basis, G);
+  const ki = C.rechne({ ...basis, kirchensteuer: 9 }, G);
+  assert.ok(ki.steuer > ohne.steuer);
+  const mehr = C.rechne({ ...basis, weitere_einkuenfte: 30000 }, G);
+  assert.ok(mehr.steuer > ohne.steuer);
+  const reich = C.rechne({ ...basis, weitere_einkuenfte: 120000 }, G);
+  assert.match(reich.soliHinweis, /Solidaritätszuschlag/);
+  assert.equal(ohne.soliHinweis, null);
+});
+test("Zusatzbeitrag leer → 2,9 %", () => {
+  const r = C.rechne({ ...basis, kv_zusatz: "" }, regel(basis));
+  assert.equal(r.kvZusatz, 0.029);
+});
+test("Rechenweg hat 11 Schritte, jeder mit Formel und Ergebnis", () => {
+  const r = C.rechne({ ...basis, kirchensteuer: 8, weitere_einkuenfte: 1000 }, regel(basis) - 10);
+  assert.equal(r.rechenweg.length, 11);
+  for (const s of r.rechenweg) { assert.ok(s.formel); assert.ok(s.ergebnis); }
+  assert.match(r.rechenweg[9].formel, /Kirchensteuer/);
+  const z = C.rechne(basis, regel(basis) + 3);
+  assert.match(z.rechenweg[3].formel, /0,005/);
+});
+test("Szenarien: von frühestens bis Regelalter + 36 Monate, Netto steigt mit späterem Beginn", () => {
+  const s = C.szenarien(basis);
+  assert.equal(s[s.length - 1].beginnMi, regel(basis) + 36);
+  const moegl = s.filter((r) => r.moeglich);
+  for (let i = 1; i < moegl.length; i++) assert.ok(moegl[i].netto >= moegl[i - 1].netto);
+});
+test("Break-even: früher Beginn holt der Regelbeginn nach endlicher Zeit ein; Sonderfälle null", () => {
+  const s = C.szenarien(basis);
+  const reg = s.find((r) => r.beginnMi === regel(basis));
+  const frueh = s.find((r) => r.moeglich && r.beginnMi < reg.beginnMi);
+  const be = C.breakEven(frueh, reg);
+  assert.ok(be.monateNachRegel > 0);
+  // Prüfung: bis zum Break-even ist die Summe gleich oder größer
+  const n = reg.beginnMi - frueh.beginnMi;
+  assert.ok(reg.netto * be.monateNachRegel >= frueh.netto * (n + be.monateNachRegel) - 1e-6);
+  assert.equal(C.breakEven(reg, reg), null);
+  assert.equal(C.breakEven({ moeglich: false }, reg), null);
+});
+
+// ---------- Hilfsfunktionen ----------
+test("zahl(): deutsche und englische Schreibweisen", () => {
+  assert.equal(U.zahl("1.234,56"), 1234.56);
+  assert.equal(U.zahl("1234,5"), 1234.5);
+  assert.equal(U.zahl("1234.56"), 1234.56);
+  assert.equal(U.zahl("1.250"), 1250);
+  assert.equal(U.zahl(" 2,9 % "), 2.9);
+  assert.equal(U.zahl("1.780,00 €"), 1780);
+  assert.equal(U.zahl(""), "");
+  assert.equal(U.zahl(null), "");
+  assert.equal(U.zahl("abc"), "");
+});
+test("zahlText(): deutsch formatiert, leer bleibt leer", () => {
+  assert.equal(U.zahlText(1234.5), "1.234,5");
+  assert.equal(U.zahlText(""), "");
+  assert.equal(U.zahlText(null), "");
+});
+test("esc(): HTML-Sonderzeichen", () => assert.equal(U.esc(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;"));
+test("csvParse(): Semikolon, Anführungszeichen, CRLF, leere Zeilen", () => {
+  const t = 'Anbieter;Betrag\r\n"DRV; gesetzlich";"1.250,00"\r\n\r\n"Mit ""Zitat""";12\n';
+  assert.deepEqual(U.csvParse(t), [["Anbieter", "Betrag"], ["DRV; gesetzlich", "1.250,00"], ['Mit "Zitat"', "12"]]);
+});
+test("csvParse(): Komma als Trenner, letzte Zeile ohne Umbruch", () => {
+  assert.deepEqual(U.csvParse("a,b\n1,2"), [["a", "b"], ["1", "2"]]);
+});
+
+// ---------- Belegpflicht: jeder Wert und jede FAQ-Antwort hat eine Quelle ----------
+function quellenIn(o, pfad, out) {
+  if (o && typeof o === "object") {
+    if (o.url && o.titel) out.push([pfad, o.url]);
+    for (const [k, v] of Object.entries(o)) quellenIn(v, pfad + "." + k, out);
+  }
+  return out;
+}
+test("params.js: jede Quelle ist eine https-URL einer amtlichen oder benannten Stelle", () => {
+  const q = quellenIn(P, "P", []);
+  assert.ok(q.length > 20);
+  for (const [pfad, url] of q) assert.match(url, /^https:\/\/(www\.)?(gesetze-im-internet|deutsche-rentenversicherung|bundesgesundheitsministerium|bundesregierung|tk|aok|rentenuebersicht)\./, pfad);
+});
+test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert", () => {
+  const walk = (o, pfad) => {
+    if (!o || typeof o !== "object") return;
+    if (o.status) { assert.ok(["gesetz", "festgelegt", "entwurf"].includes(o.status), pfad); assert.ok(o.quelle, pfad + " ohne Quelle"); }
+    for (const [k, v] of Object.entries(o)) if (k !== "quelle") walk(v, pfad + "." + k);
+  };
+  walk(P, "P");
+  assert.equal(P.pv.kinderlosZuschlagEntwurf2027.status, "entwurf");
+  assert.equal(P.steuer.grundfreibetrag2027Entwurf.status, "entwurf");
+});
+test("faq.js: jede Antwort hat mindestens eine Quelle, Wege haben nummerierte Schritte mit Links", () => {
+  assert.ok(FAQ.length >= 10);
+  for (const f of FAQ) { assert.ok(f.frage.endsWith("?"), f.frage); assert.ok(f.quellen.length >= 1, f.frage); for (const q of f.quellen) assert.match(q.url, /^https:\/\//); }
+  assert.ok(WEGE.every((w) => w.schritte.length >= 3));
+  assert.ok(WEGE.flatMap((w) => w.schritte).some((s) => s.includes("https://app.rentenuebersicht.de")));
+});

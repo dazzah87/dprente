@@ -1,0 +1,49 @@
+// Browser-Test (Playwright, Chromium): node tests/e2e.js  (startet einen lokalen Server)
+const { chromium, devices } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const root = path.join(__dirname, "..");
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0]) === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(d); } }); });
+const ok = (c, m) => { if (!c) { throw new Error("FEHLER: " + m); } console.log("ok -", m); };
+srv.listen(0, async () => {
+  const url = `http://localhost:${srv.address().port}/index.html`;
+  const b = await chromium.launch();
+  try {
+    for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1200, height: 900 } }]]) {
+      const ctx = await b.newContext(opts); const p = await ctx.newPage();
+      const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+      await p.goto(url);
+      ok(await p.isVisible("#wiz"), `${name}: Assistent startet beim ersten Aufruf`);
+      ok(!(await p.isVisible("#blick")), `${name}: keine Zahlen vor Abschluss des Assistenten`);
+      await p.click("#wiz-next");
+      ok((await p.locator('#wiz-wege a[href="https://app.rentenuebersicht.de"]').count()) === 1, `${name}: Schritt 2 enthält Direktlink zur Rentenübersicht`);
+      await p.click("#wiz-next");
+      await p.click("#wiz-next");
+      ok(await p.isVisible("#wiz-err"), `${name}: Pflichtfelder werden geprüft`);
+      await p.fill("#geburtsdatum", "1968-03-15");
+      await p.click("#csv-box summary");
+      await p.setInputFiles("#csv", { name: "export.csv", mimeType: "text/csv", buffer: Buffer.from("Anbieter;Art;Betrag\nDeutsche Rentenversicherung;erreicht;\"1.250,00\"\nDeutsche Rentenversicherung;Hochrechnung;\"1.780,00\"\n") });
+      await p.click('#csv-tab button:has-text("1.250,00")');
+      await p.click('#csv-tab button:has-text("1.780,00")');
+      ok((await p.inputValue("#ri_anwartschaft")) === "1.250" && (await p.inputValue("#ri_prognose")) === "1.780", `${name}: CSV-Werte übernommen`);
+      await p.fill("#wartezeit_heute", "38");
+      await p.click("#wiz-next");
+      await p.fill("#kinder", "1998, 2001");
+      await p.click("#wiz-next");
+      ok(await p.isVisible("#blick"), `${name}: Ergebnis nach Assistent sichtbar`);
+      const netto = await p.textContent("#h-netto");
+      ok(/\d/.test(netto), `${name}: Nettorente angezeigt (${netto.trim()})`);
+      ok((await p.textContent("#h-brutto")).includes("1.780,00"), `${name}: Brutto = Hochrechnung bei Regelalter`);
+      ok((await p.locator("#faq-list details").count()) >= 10, `${name}: FAQ vorhanden`);
+      ok((await p.locator("#faq-list .q a").count()) >= 15, `${name}: FAQ-Antworten mit Quellen`);
+      ok((await p.locator("#r-tab tbody tr").count()) === 11, `${name}: Rechenweg mit 11 Schritten`);
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name}: kein seitliches Scrollen`);
+      await p.reload();
+      ok(!(await p.isVisible("#wiz")) && (await p.textContent("#h-brutto")).includes("1.780,00"), `${name}: nach Neuladen direkt Übersicht mit gespeicherten Werten`);
+      await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
+      ok(errs.length === 0, `${name}: keine Skriptfehler ${errs.join(" | ")}`);
+      await ctx.close();
+    }
+  } catch (e) { console.error(e.message); process.exitCode = 1; }
+  await b.close(); srv.close();
+});
