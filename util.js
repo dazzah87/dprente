@@ -134,7 +134,8 @@
 
   // ---- Renteninformation einlesen: Text (aus PDF oder Texterkennung) nach bekannten Stellen durchsuchen ----
   // Liefert nur Vorschläge; die Oberfläche zeigt sie zur Bestätigung. Nichts wird geraten, wenn das Stichwort fehlt.
-  const BETRAG = /(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
+  // Tausender-Trenner: Punkt, Leerzeichen, geschütztes oder schmales Leerzeichen; nie ein Zeilenumbruch (sonst klebt „Anlage 3“ an den Betrag)
+  const BETRAG = /(?<![\d.,])(\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
   const DATUM_T = /\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\b/g;
   function riLesen(roh) {
     const text = String(roh || "").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").slice(0, 200000);

@@ -80,10 +80,13 @@
     return { text: await erkennen(bilder), art: "Texterkennung (gescanntes PDF)" };
   }
 
+  // Rentenwert, der zum Datum des Schreibens gilt; null, wenn für dieses Datum keiner hinterlegt ist (vor Juli 2025)
+  const rwZumDatum = (d) => (d && C && C.rentenwertAm ? C.rentenwertAm(d) : null);
+  // Vorab anhaken, wenn der Wert zum Datum passt, oder wenn für das Datum keiner hinterlegt ist (dann braucht die App ihn)
   function rentenwertPasst(w) {
-    if (w.ri_rentenwert === "" || !w.ri_datum || !C || !C.rentenwertAm) return false;
-    const r = C.rentenwertAm(w.ri_datum);
-    return !!r && Math.abs(r.wert - w.ri_rentenwert) <= 0.005;
+    if (w.ri_rentenwert === "" || !w.ri_datum) return false;
+    const r = rwZumDatum(w.ri_datum);
+    return !r || Math.abs(r.wert - w.ri_rentenwert) <= 0.005;
   }
 
   function vorschlagZeigen(erg, art) {
@@ -109,14 +112,14 @@
     }
     const hinweise = [...erg.hinweise];
     const rw = erg.werte.ri_rentenwert, d = erg.werte.ri_datum;
-    if (rw !== "" && d && C && C.rentenwertAm) {
-      const soll = C.rentenwertAm(d).wert;
-      if (Math.abs(soll - rw) > 0.005) hinweise.push(`Der gefundene Rentenwert (${geld(rw)} €) passt nicht zum Datum (laut Verordnung ${geld(soll)} €). Bitte prüfen.`);
-    }
+    const rwSoll = rwZumDatum(d);
+    if (d && !rwSoll) hinweise.push(rw !== "" ? `Für dieses Datum ist in der App kein Rentenwert hinterlegt. Sie rechnet mit dem Wert aus dem Schreiben (${geld(rw)} €).` : "Für dieses Datum ist in der App kein Rentenwert hinterlegt. Bitte den aktuellen Rentenwert aus dem Schreiben eintragen.");
+    else if (rw !== "" && rwSoll && Math.abs(rwSoll.wert - rw) > 0.005) hinweise.push(`Der gefundene Rentenwert (${geld(rw)} €) passt nicht zum Datum (laut Verordnung ${geld(rwSoll.wert)} €). Bitte prüfen.`);
     const k = erg.kontrolle || {};
     const extra = [];
     if (k.entgeltpunkte !== "" && k.entgeltpunkte != null) {
-      const ok = erg.werte.ri_anwartschaft !== "" && erg.werte.ri_datum && C ? Math.abs(k.entgeltpunkte * C.rentenwertAm(erg.werte.ri_datum).wert - erg.werte.ri_anwartschaft) <= 1 : null;
+      const rwEp = erg.werte.ri_rentenwert !== "" ? erg.werte.ri_rentenwert : (rwSoll || {}).wert;
+      const ok = erg.werte.ri_anwartschaft !== "" && rwEp ? Math.abs(k.entgeltpunkte * rwEp - erg.werte.ri_anwartschaft) <= 1 : null;
       extra.push(`Entgeltpunkte bisher: ${k.entgeltpunkte.toLocaleString("de-DE", { minimumFractionDigits: 4 })}${ok === true ? " (passt zur Rentenanwartschaft ✓)" : ok === false ? " (passt nicht zur Rentenanwartschaft, bitte prüfen)" : ""}`);
     }
     if (k.erwerbsminderung !== "" && k.erwerbsminderung != null) extra.push(`Rente wegen voller Erwerbsminderung: ${geld(k.erwerbsminderung)} € (nur zur Information, die App rechnet damit nicht)`);

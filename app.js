@@ -111,6 +111,7 @@
     $("beispiel").hidden = !istBeispiel;
     const fehlt = [];
     if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
+    if (!profil.ri_datum) fehlt.push("Datum der Renteninformation");
     if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
     if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
     if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
@@ -231,7 +232,8 @@
     const d = Math.round(r.netto - reg.netto);
     if (idx === regelIdx) return `Das ist Ihre Regelaltersgrenze: ohne Abschlag.`;
     if (d < 0) return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang. ${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag, ${esc(C.num(r.epEntgangen, 2))} Entgeltpunkte weniger.`;
-    return d > 0 ? `<b>${esc(eur(d))} mehr</b> im Monat als mit der Regelaltersgrenze${r.zuschlagMonate ? `, ${esc(C.pct(r.zugangsfaktor - 1, 1))} Zuschlag` : ""}.` : "Genauso viel wie mit der Regelaltersgrenze.";
+    // Annahme offen sagen: nach der Regelaltersgrenze wird weiter gearbeitet und eingezahlt (wie beim früheren Beginn bis dahin)
+    return d > 0 ? `<b>${esc(eur(d))} mehr</b> im Monat als mit der Regelaltersgrenze${r.zuschlagMonate ? `, ${esc(C.pct(r.zugangsfaktor - 1, 1))} Zuschlag` : ""}. Gerechnet ist, dass Sie bis dahin weiter arbeiten und Beiträge zahlen.` : "Genauso viel wie mit der Regelaltersgrenze.";
   }
 
   // Schnellauswahl: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
@@ -350,7 +352,8 @@
       ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
       [`Bezugsgröße ${P.versorgung.bezugsgroesseMonat.jahr} je Monat`, eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
       ["Bezugsgröße 2027 je Monat (gilt erst nach Verkündung)", eur2(P.versorgung.bezugsgroesse2027.wert), P.versorgung.bezugsgroesse2027.status, P.versorgung.bezugsgroesse2027.quelle],
-      ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(P.versorgung.freibetragKV.wert), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
+      // Wert wie in der Rechnung (Anteil der Bezugsgröße des Jahres), damit Tabelle und Rechnung nie auseinanderlaufen
+      ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(Math.round(C.bezugsgroesse(Number(heute.slice(0, 4))) / P.versorgung.anteilBezugsgroesse.wert * 100) / 100), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
       ["Betriebsrenten: PV", "ganzer Betrag über 1/20 der Bezugsgröße", P.versorgung.pvGanzUeberGrenze.status, P.versorgung.pvGanzUeberGrenze.quelle],
       ["VBL / Zusatzversorgung öffentlicher Dienst", "zählt wie Betriebsrente", P.versorgung.zusatzversorgungZaehlt.status, P.versorgung.zusatzversorgungZaehlt.quelle],
@@ -456,6 +459,7 @@
       if (letzteFehler.length) { const e = $("wiz-err"); e.textContent = letzteFehler.join(" "); e.hidden = false; return; }
       const fehlt = [];
       if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
+      if (!p.ri_datum) fehlt.push("Datum der Renteninformation");
       if (p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
       if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
       if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");

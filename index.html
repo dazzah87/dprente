@@ -43,7 +43,7 @@
     <div class="wege" id="wiz-wege"></div>
   </div>
   <div class="pane" data-step="3" hidden>
-    <h2>Vier Werte eintragen</h2>
+    <h2>Fünf Werte eintragen</h2>
     <p>Tippen Sie die Werte ab oder laden Sie die CSV und tippen Sie die Beträge an.</p>
     <div id="wiz-slot3"></div>
   </div>
@@ -131,6 +131,11 @@
       <p class="hinweis">Nur die Ziffern tippen, zum Beispiel 15031968. Die Punkte setzt die App.</p>
       <details class="info"><summary>Wo steht das?</summary><p>In Ihrem Personalausweis. Die App braucht es, um Ihre Altersgrenzen zu bestimmen: wann Sie ohne Abschlag und wann frühestens in Rente gehen können.</p></details>
     </div>
+    <div class="feld"><label for="ri_datum">Datum der Renteninformation</label>
+      <div class="eingabe"><input type="text" id="ri_datum" inputmode="numeric" placeholder="TT.MM.JJJJ" required></div>
+      <p class="hinweis">Steht oben im Schreiben. Wichtig für die Rentenerhöhung seit dem Brief.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Oben rechts im Schreiben der Renteninformation, hinter „Datum“. Die App weiß damit, mit welchem Rentenwert die Rentenversicherung gerechnet hat, und rechnet die Rentenerhöhungen seit dem Brief dazu.</p></details>
+    </div>
     <div class="feld"><label for="ri_anwartschaft">Rentenanwartschaft<span class="sr"> in € / Monat</span></label>
       <div class="eingabe mit zahl"><input type="text" id="ri_anwartschaft" inputmode="decimal" required><span class="einheit" aria-hidden="true">€ / Monat</span></div>
       <p class="hinweis">Renteninformation: der kleinere Betrag.</p>
@@ -161,11 +166,6 @@
     </fieldset>
     <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto</span></summary>
     <div class="grid">
-    <div class="feld"><label for="ri_datum">Datum der Renteninformation</label>
-      <div class="eingabe"><input type="text" id="ri_datum" inputmode="numeric" placeholder="TT.MM.JJJJ"></div>
-      <p class="hinweis">Leer: heute.</p>
-      <details class="info"><summary>Wo steht das?</summary><p>Oben im Schreiben der Renteninformation. Die App weiß damit, mit welchem Rentenwert die Rentenversicherung gerechnet hat.</p></details>
-    </div>
     <div class="feld"><label for="ri_rentenwert">Aktueller Rentenwert<span class="sr"> in €</span></label>
       <div class="eingabe mit kurz zahl"><input type="text" id="ri_rentenwert" inputmode="decimal"><span class="einheit" aria-hidden="true">€</span></div>
       <p class="hinweis" id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</p>

@@ -12,6 +12,8 @@ jobs:
           node-version: 22
       - name: Unit- und Beleg-Tests mit Abdeckung
         run: node --test --experimental-test-coverage tests/*.test.js
+      - name: Abdeckung erzwingen (calc.js, util.js; 100 % Zeilen, mindestens 95 % Zweige)
+        run: node --test --experimental-test-coverage --test-coverage-include=calc.js --test-coverage-include=util.js --test-coverage-lines=100 --test-coverage-branches=95 tests/*.test.js
   browser:
     runs-on: ubuntu-latest
     steps:

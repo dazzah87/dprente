@@ -33,6 +33,9 @@ srv.listen(0, async () => {
       ok((await p.inputValue("#ri_anwartschaft")) === "1.250,00" && (await p.inputValue("#ri_prognose")) === "1.780,00", `${name}: CSV-Werte übernommen`);
       await p.fill("#wartezeit_heute", "38");
       await p.click("#wiz-next");
+      ok(/Datum der Renteninformation/.test(await p.textContent("#wiz-err")), `${name}: Datum der Renteninformation ist Pflicht`);
+      await p.fill("#ri_datum", "01.08.2026");
+      await p.click("#wiz-next");
       await p.fill("#kinder", "1998, 2001");
       await p.click("#wiz-next");
       ok(await p.isVisible("#blick"), `${name}: Ergebnis nach Assistent sichtbar`);
@@ -141,6 +144,15 @@ srv.listen(0, async () => {
       ok(await p.isChecked("#ri-cb-ri_rentenwert"), "Einlesen: Rentenwert passend zum Datum ist angehakt");
       const kt = await p.textContent("#ri-kontrolle");
       ok(/Beginn der Regelaltersrente laut Schreiben: 01\.04\.2035 \(stimmt/.test(kt) && /Bisher eingezahlte Beiträge: 201\.111,10/.test(kt), "Einlesen: Beginn mit eigener Rechnung verglichen, Beiträge angezeigt");
+      await p.click("#ri-verwerfen");
+      // Renteninformation von vor Juli 2025: kein Rentenwert hinterlegt, Einlesen darf nicht abbrechen
+      const alt = brief2.replace("Datum 03.06.2026", "Datum 15.03.2025").replace("40,79 EUR", "39,32 EUR");
+      const hilf3 = await b.newPage(); await hilf3.setContent(alt);
+      const pdf3 = await hilf3.pdf({ format: "A4" }); await hilf3.close();
+      await p.setInputFiles("#ri-datei", { name: "alt.pdf", mimeType: "application/pdf", buffer: pdf3 });
+      await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 30000 });
+      ok((await p.inputValue("#ri-w-ri_anwartschaft")) === "1.223,73" && (await p.inputValue("#ri-w-ri_datum")) === "15.03.2025", "Einlesen: Renteninformation von vor Juli 2025 wird gelesen");
+      ok(await p.isChecked("#ri-cb-ri_rentenwert") && /kein Rentenwert hinterlegt/.test(await p.textContent("#ri-hinweise")), "Einlesen: ohne hinterlegten Rentenwert wird der aus dem Schreiben angehakt, mit Hinweis");
       await p.click("#ri-verwerfen");
       ok(fremd.length === 0, "Einlesen: keine Anfrage an fremde Hosts " + fremd.join(" "));
       ok(errs.length === 0, "Einlesen: keine Skriptfehler " + errs.join(" | "));
