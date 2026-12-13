@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>dpRente</title>
 <meta name="claude:search" content="Rentenrechner für die deutsche gesetzliche Rente: Werte aus der Renteninformation eingeben und Brutto- und Nettorente bei Regelaltersgrenze sehen. Ein Regler zeigt, ob ein früherer Rentenbeginn möglich ist, wie hoch Abschlag und entgangene Entgeltpunkte sind. Jeder Rechenschritt mit Gesetzesquelle, dunkelblaue Oberfläche mit hellblauen Balken.">
-<meta name="theme-color" content="#0a2540">
+<meta name="theme-color" content="#0a2540" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f8fc" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="dpRente">
@@ -22,6 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <section class="band wiz" id="wiz" hidden aria-labelledby="wiz-h"><div class="wrap">
@@ -54,10 +56,10 @@
   <div class="actions"><button type="button" id="wiz-back" class="ghost" hidden>Zurück</button><button type="button" id="wiz-next">Los geht’s</button><button type="button" id="wiz-skip" class="link">Überspringen, Beispiel ansehen</button></div>
 </div></section>
 
-<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo"><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#mehr">Hilfe</a></div></nav>
+<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo"><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#mehr">Hilfe</a><button type="button" class="thema" aria-label="Farbschema wechseln">Hell</button></div></nav>
 
 <section class="band start"><div class="wrap">
-  <p class="kopf"><span class="logo"><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span></p>
+  <p class="kopf"><span class="logo"><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span><button type="button" class="thema" aria-label="Farbschema wechseln">Hell</button></p>
   <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <button type="button" class="btn" id="b-eigene">Eigene Werte eintragen</button></p>
   <div class="dash">
   <div id="blick" class="held">
@@ -154,7 +156,7 @@
 </details>
   <details class="opt" id="ds-box"><summary><span>Datenschutz, Sicherheit und KI<span class="tip">Tippen zum Aufklappen</span></span></summary>
     <ul class="need">
-      <li><b>Ihre Eingaben bleiben auf diesem Gerät.</b> Sie werden nur im Browser gespeichert und nie übertragen. Keine Cookies, kein Tracking, keine Werbung, keine Fremdanbieter.</li>
+      <li><b>Ihre Eingaben bleiben auf diesem Gerät.</b> Sie werden nur im Browser gespeichert und nie übertragen, ebenso Ihre Wahl hell/dunkel. Keine Cookies, kein Tracking, keine Werbung, keine Fremdanbieter.</li>
       <li><b>Hosting:</b> GitHub Pages. GitHub speichert beim Aufruf technische Daten wie die IP-Adresse zu Sicherheitszwecken.</li>
       <li><b>Löschen:</b> „Beispielwerte laden“ antippen oder die Website-Daten im Browser löschen.</li>
       <li><b>Entwickelt mit KI:</b> Code und Texte sind mit Claude (Anthropic) entstanden. Jeder Rechenwert ist trotzdem wörtlich aus einer amtlichen Quelle belegt und wird automatisch getestet. Im Betrieb nutzt die App keine KI.</li>

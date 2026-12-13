@@ -13,7 +13,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - `params.js` – belegte Parameter (Rentenwert, Altersgrenzen-Tabellen §§ 35–38, 235–236b SGB VI, § 77, KV/PV, § 22/§ 32a EStG).
 - `calc.js` – reine Rechenfunktionen, kein DOM. Monatsindex `Jahr*12+Monat-1`, keine `Date`-Zeitzonen.
 - `app.js` – Oberfläche, rechnet nichts selbst. Dynamische Werte immer über `esc()` oder `textContent`.
-- `index.html` – nur Markup. CSS in `styles.css` (Farben: #0a2540, #8fd3ff, #ff5c8a), Schrift Hanken Grotesk lokal in `fonts/` (OFL).
+- `index.html` – nur Markup. CSS in `styles.css` (Farben: #0a2540, #8fd3ff, #ff5c8a; nur über CSS-Variablen, Hell- und Dunkel-Schema: folgt `prefers-color-scheme`, Umschalter speichert `dprente.thema` = hell|dunkel, gesetzt vor dem Zeichnen in `theme.js`), Schrift Hanken Grotesk lokal in `fonts/` (OFL).
 - `sw.js`, `manifest.webmanifest`, Icons – PWA. Bei Dateiänderungen `nummer` und `datum` in `version.js` erhöhen (Cache-Name des Service Workers, Anzeige unten in der App mit Abgleich gegen GitHub Pages) und neue Dateien in `FILES` eintragen (Test prüft das).
 - `scripts/quellen-waechter.js` + `.github/workflows/quellen-waechter.yml` – wöchentlich: Zitate aus `belege.json` an der Quelle prüfen, neue RWBestV suchen, bei Fund Issue (Label `quellen-waechter`). Ändert nie Werte.
 - `util.js` – reine Hilfsfunktionen (Zahlen mit Komma, CSV-Parser, Escaping).
@@ -39,6 +39,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 ## Oberfläche
 - Erster Start: Assistent in 4 Schritten (Bedarf, Daten besorgen mit Direktlinks, 4 Pflichtwerte/CSV, optional). Überspringbar, unter „Meine Daten“ neu startbar. Flag `dprente.assistent.fertig` in localStorage.
 - Grundsatz: auf einen Blick nur das Hauptziel (Netto, Brutto, Beginn; früher in Rente: möglich?, Netto, Abschlag, Rentenpunkte weniger, Differenz). Alles andere aufklappbar dahinter. Nicht wieder mehr auf die Startansicht packen.
+- Alle Abschnitte (Navigation, Start, Meine Daten, Hilfe) haben dieselbe Breite (`.wrap` max. 760 px) und denselben Hintergrund; Trennung nur durch Linie.
 - Aufbau: Start = eine Spalte (max. 760 px), klare Lesereihenfolge: oben `#blick` mit einer großen Hauptzahl (Netto), darunter Brutto, Zusammensetzung (Stapel) eingeklappt in `#h-box`. Darunter Karte `#frueher`: Schnellwahl (am Handy als Segment-Leiste in einer Zeile), Regler, Zeile `#f-wann`, große Zahl `#f-gross`, ein Satz `#f-satz`; Diagramm und alle Zahlen eingeklappt in `#f-box`. Keine zweite Spalte, keine konkurrierenden Kennzahlen. Dann `#daten` (Kurzfassung `#d-kurz`, Formular in `#d-box` eingeklappt), dann `#mehr` (Wege, FAQ nach Themen, Rechenweg, Quellen, Datenschutz, Version). Navigation: Ergebnis, Früher in Rente, Meine Daten, Hilfe; am Handy (≤ 760 px) unten.
 - Früher in Rente: Schnellwahl (frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze), ± 1 Monat, Klartext-Satz `#f-satz`.
 - FAQ in `faq.js` mit Feld `thema`; Anzeige gruppiert und kompakt.

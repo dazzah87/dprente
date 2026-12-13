@@ -138,3 +138,14 @@ test("Transparenz: Datenschutz-, Sicherheits- und KI-Hinweis liegen im Repo und 
   }
   assert.match(html, /id="ds-box"/);
 });
+
+test("theme.js übernimmt nur „hell“ oder „dunkel“ aus localStorage", () => {
+  const vm = require("vm"), fs = require("fs"), path = require("path");
+  const code = fs.readFileSync(path.join(__dirname, "..", "theme.js"), "utf8");
+  for (const [wert, erwartet] of [["hell", "hell"], ["dunkel", "dunkel"], ["<img onerror=x>", null], [null, null]]) {
+    let gesetzt = null;
+    const ctx = { localStorage: { getItem: () => wert }, document: { documentElement: { setAttribute: (k, v) => { gesetzt = v; } } } };
+    vm.runInNewContext(code, ctx);
+    assert.strictEqual(gesetzt, erwartet);
+  }
+});

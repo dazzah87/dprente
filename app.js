@@ -231,14 +231,14 @@
     const bars = liste.map((r, i) => {
       const v = r.moeglich ? r.netto : max * 0.08;
       const bh = (v / max) * (h - pad * 2);
-      const fill = i === idx ? "var(--pink)" : !r.moeglich ? "#3a5577" : i === regelIdx ? "#ffffff" : "var(--sky)";
+      const fill = i === idx ? "var(--pink)" : !r.moeglich ? "var(--grau)" : i === regelIdx ? "var(--stark)" : "var(--sky)";
       return `<rect x="${(i * bw + bw * 0.12).toFixed(1)}" y="${(h - pad - bh).toFixed(1)}" width="${Math.max(1, bw * 0.76).toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}" data-i="${i}"/>`;
     }).join("");
-    const lbl = (i, t, anchor) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h - 4}" fill="#b9cbe0" font-size="13" text-anchor="${anchor}">${esc(t)}</text>`;
+    const lbl = (i, t, anchor) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h - 4}" fill="var(--soft)" font-size="13" text-anchor="${anchor}">${esc(t)}</text>`;
     const first = liste[0], last = liste[liste.length - 1];
     const regAnchor = regelIdx / liste.length > 0.8 ? "end" : regelIdx / liste.length < 0.2 ? "start" : "middle";
     const sel = liste[idx];
-    const top = sel.moeglich ? `<text x="${Math.min(w - 4, Math.max(4, idx * bw + bw / 2)).toFixed(1)}" y="14" fill="#ffffff" font-size="14" font-weight="600" text-anchor="${idx / liste.length > 0.7 ? "end" : idx / liste.length < 0.3 ? "start" : "middle"}">${esc(eur(sel.netto))} netto</text>` : "";
+    const top = sel.moeglich ? `<text x="${Math.min(w - 4, Math.max(4, idx * bw + bw / 2)).toFixed(1)}" y="14" fill="var(--ink)" font-size="14" font-weight="600" text-anchor="${idx / liste.length > 0.7 ? "end" : idx / liste.length < 0.3 ? "start" : "middle"}">${esc(eur(sel.netto))} netto</text>` : "";
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     if (!svg.dataset.gezeigt && svg.getBoundingClientRect().top < window.innerHeight) { svg.dataset.gezeigt = "1"; svg.classList.add("wachsen"); setTimeout(() => svg.classList.remove("wachsen"), 900); }
     svg.innerHTML = bars + top +
@@ -434,6 +434,27 @@
     for (const s of document.querySelectorAll("#daten, #mehr")) { s.classList.add("einblenden"); io.observe(s); }
   }
 
+  // Farbschema: Umschalter Hell/Dunkel. Entspricht die Wahl dem System, wird nichts gespeichert (folgt dann wieder dem System).
+  const TKEY = "dprente.thema";
+  const sysHell = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  const istHell = () => { const t = document.documentElement.getAttribute("data-thema"); return t ? t === "hell" : !!(sysHell && sysHell.matches); };
+  function themaKnopf() {
+    const hell = istHell();
+    for (const b of document.querySelectorAll("button.thema")) {
+      b.textContent = hell ? "☾ Dunkel" : "☀ Hell";
+      b.setAttribute("aria-label", hell ? "Dunkles Farbschema verwenden" : "Helles Farbschema verwenden");
+    }
+    draw();
+  }
+  for (const b of document.querySelectorAll("button.thema")) b.addEventListener("click", () => {
+    const ziel = istHell() ? "dunkel" : "hell";
+    const sys = sysHell && sysHell.matches ? "hell" : "dunkel";
+    try { if (ziel === sys) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, ziel); } catch (e) { /* */ }
+    if (ziel === sys) document.documentElement.removeAttribute("data-thema"); else document.documentElement.setAttribute("data-thema", ziel);
+    themaKnopf();
+  });
+  if (sysHell && sysHell.addEventListener) sysHell.addEventListener("change", themaKnopf);
+
   extLinks();
   $("wege").innerHTML = wegeHtml();
   $("wiz-wege").innerHTML = wegeHtml();
@@ -441,6 +462,7 @@
   faq();
   kvHinweis();
   render();
+  themaKnopf();
   let fertig = false; try { fertig = !!localStorage.getItem(WKEY); } catch (e) { /* */ }
   if (!gespeichert && !fertig) wizStart();
 

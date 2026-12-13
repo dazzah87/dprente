@@ -65,6 +65,16 @@ srv.listen(0, async () => {
       await p.waitForSelector("#v-update", { state: "visible" });
       ok(/Version 99 ist verfügbar/.test(await p.textContent("#v-status")), `${name}: neue Version auf GitHub wird erkannt, Knopf zum Aktualisieren erscheint`);
       await p.unroute("**/version.js?pruefen=*");
+      // Farbschema: Umschalter wechselt hell/dunkel, Wahl bleibt nach Neuladen erhalten
+      const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      const vorher = await bg();
+      await p.locator("button.thema:visible").first().click();
+      const nachher = await bg();
+      ok(vorher !== nachher, `${name}: Umschalter ändert das Farbschema (${vorher} → ${nachher})`);
+      await p.reload(); await p.waitForTimeout(300);
+      ok((await bg()) === nachher, `${name}: Farbschema bleibt nach Neuladen`);
+      await p.locator("button.thema:visible").first().click();
+      ok((await bg()) === vorher, `${name}: zurück zum System-Schema`);
       ok(errs.length === 0, `${name}: keine Skriptfehler ${errs.join(" | ")}`);
       await ctx.close();
     }
