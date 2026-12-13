@@ -74,5 +74,6 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 
 ## Arbeitsweise
 - Repository: https://github.com/dazzah87/dprente (öffentlich), App: https://dazzah87.github.io/dprente/ (GitHub Pages, Branch main). Vor Push, PR oder Merge Daryl fragen, wenn es nicht schon freigegeben ist.
+- Nach jedem Push prüfen, dass der Lauf „pages build and deployment“ erfolgreich war (`gh api repos/dazzah87/dprente/actions/runs`). Schlägt das Deployment fehl („Deployment failed, try again later“, Störung bei GitHub), bleibt die alte Version live und die App meldet zu Recht „aktuell“; dann den Lauf neu starten (`…/runs/{id}/rerun`) oder neu pushen.
 - Claude-Artifact (Vorschau): ohne CSP-Meta veröffentlichen, der Viewer erlaubt keinen Service Worker.
 - Konzept, Rechenregeln, Datenmodell: Claude Doc „dpRente: Konzept, Rechenregeln und Datenmodell“.
