@@ -22,13 +22,15 @@ test("lauf(): meldet geänderte Werte, HTTP-Fehler, neue Verordnung; Bericht ist
     { id: "rw", url: "https://www.gesetze-im-internet.de/rwbestv_2026/", zitat: "x", zahlImZitat: "x" },
   ] };
   const seiten = { "https://x/a": [200, "Wert ist 1,0"], "https://x/b": [200, "Neuer Wert ist 2,5"], "https://x/c": [404, ""], "https://x/d": [200, "Wert: 4,0"], "https://www.gesetze-im-internet.de/rwbestv_2026/": [200, "x"], "https://www.gesetze-im-internet.de/rwbestv_2027/": [200, "neu"] };
-  const fetchFn = async (url) => { if (url.includes("kaputt")) throw new Error("offline"); const [status, body] = seiten[url] || [404, ""]; return { status, ok: status === 200, text: async () => body }; };
+  const signale = [];
+  const fetchFn = async (url, opt) => { signale.push(opt.signal); if (url.includes("kaputt")) throw new Error("offline"); const [status, body] = seiten[url] || [404, ""]; return { status, ok: status === 200, text: async () => body }; };
   const erg = await W.lauf({ belege, jahr: 2026, fetchFn });
-  assert.equal(erg.funde.length, 3, erg.funde.join("\n"));
+  assert.equal(erg.funde.length, 4, erg.funde.join("\n"));
+  assert.ok(erg.funde.some((f) => f.includes("**d**") && f.includes("Wortlaut geändert")), "geänderter Wortlaut ist ein Fund, kein Hinweis");
+  assert.ok(signale.every((s) => s instanceof AbortSignal), "jeder Abruf hat ein Zeitlimit");
   assert.ok(erg.funde.some((f) => f.includes("**b**")));
   assert.ok(erg.funde.some((f) => f.includes("HTTP 404")));
   assert.ok(erg.funde.some((f) => f.includes("Rentenwertbestimmungsverordnung 2027")));
-  assert.ok(erg.hinweise.some((h) => h.startsWith("d:")));
   const md = W.bericht(erg, "2026-12-14");
   assert.match(md, /^# Quellen-Wächter 2026-12-14/);
   assert.match(md, /- \[ \] /);

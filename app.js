@@ -42,13 +42,21 @@
     return sauber;
   }
   function fuerRechnung(p) {
-    return { ...p, heute, ri_datum: p.ri_datum || heute, kv_zusatz: p.kv_zusatz === "" ? 2.9 : p.kv_zusatz, kinder: String(p.kinder || "").split(/[^0-9]+/).filter(Boolean).map(Number) };
+    return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[^0-9]+/).filter(Boolean).map(Number) };
   }
 
   const eur = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 0 }) + " €";
   const eur2 = C.eur;
   const alterText = ([j, m]) => (m ? `${j} J. ${m} M.` : `${j} Jahre`);
   const alterBei = (geb, mi) => { const g = C.parse(geb); const mon = mi - C.mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1); return [Math.floor(mon / 12), mon % 12]; };
+
+  // Durchschnittlicher Zusatzbeitrag aus params.js (BMG), nicht fest im Markup
+  function kvHinweis() {
+    const z = C.zusatzDurchschnitt(Number(heute.slice(0, 4)));
+    const t = C.num(z.wert * 100, 1);
+    $("kv_zusatz").placeholder = t;
+    $("kv-hint").textContent = `Leer: Durchschnitt ${t} % (${z.jahr}). Ihr Satz steht auf der Website Ihrer Kasse.`;
+  }
 
   function render() {
     const p = fuerRechnung(profil);
@@ -69,6 +77,7 @@
     const G = C.grenzen(p.geburtsdatum);
     regelIdx = liste.findIndex((r) => r.beginnMi === G.regel.monat);
     if (regelIdx < 0) { fehler("Die Regelaltersgrenze liegt in der Vergangenheit. dpRente rechnet für künftige Rentenbeginne."); return; }
+    if (!liste[regelIdx].moeglich) { fehler(`Eine Altersrente ist nicht möglich: ${liste[regelIdx].arten[0].grund}. Bitte die Versicherungsjahre prüfen.`); return; }
     const sl = $("f-slider");
     sl.max = liste.length - 1;
     if (idx > liste.length - 1 || idx === 0) idx = firstPossible();
@@ -309,6 +318,7 @@
   $("wiz-wege").innerHTML = wegeHtml();
   quellen();
   faq();
+  kvHinweis();
   render();
   let fertig = false; try { fertig = !!localStorage.getItem(WKEY); } catch (e) { /* */ }
   if (!gespeichert && !fertig) wizStart();

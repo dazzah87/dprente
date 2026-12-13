@@ -9,6 +9,7 @@ permissions:
 jobs:
   pruefen:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +29,13 @@ jobs:
         run: |
           nr=$(gh issue list --label quellen-waechter --state open --json number --jq '.[0].number')
           if [ -n "$nr" ]; then
-            gh issue comment "$nr" --body-file bericht.md
+            # nur kommentieren, wenn sich der Befund seit dem letzten Eintrag geändert hat (Zeile 1 = Datum)
+            letzt=$(gh issue view "$nr" --json body,comments --jq '([.body] + [.comments[].body]) | last')
+            if [ "$(printf '%s\n' "$letzt" | tail -n +2)" = "$(tail -n +2 bericht.md)" ]; then
+              echo "Befund unverändert, Issue #$nr bleibt offen." >> "$GITHUB_STEP_SUMMARY"
+            else
+              gh issue comment "$nr" --body-file bericht.md
+            fi
           else
             gh label create quellen-waechter --color ff5c8a --description "Quelle geändert, Werte prüfen" 2>/dev/null || true
             gh issue create --title "Quellen-Wächter: Rechenwerte prüfen" --label quellen-waechter --body-file bericht.md

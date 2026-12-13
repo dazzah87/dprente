@@ -99,6 +99,8 @@
       tarif2026: {
         status: "gesetz", quelle: Q.estg("32a"),
         grundfreibetrag: 12348, zone2bis: 17799, zone3bis: 69878, zone4bis: 277825,
+        // Formeln § 32a Abs. 1 Satz 2 Nr. 2–5, wörtlich in belege.json (zone2_bis … zone5_ab)
+        zone2: [914.51, 1400], zone3: [173.10, 2397, 1034.87], zone4: [0.42, 11135.63], zone5: [0.45, 19470.38],
       },
       grundfreibetrag2027Entwurf: { wert: 12564, status: "entwurf", quelle: Q.breg },
       soliFreigrenze: { wert: 20350, status: "gesetz", quelle: Q.solz },

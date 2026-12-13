@@ -251,6 +251,14 @@
    "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
   },
   {
+   "id": "zone5_ab",
+   "pfad": "steuer.tarif2026.zone5.1",
+   "wert": 19470.38,
+   "zahlImZitat": "19 470,38",
+   "zitat": "von 277 826 Euro an: 0,45 • x – 19 470,38.",
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+  },
+  {
    "id": "grundfreibetrag_2027_entwurf",
    "pfad": "steuer.grundfreibetrag2027Entwurf.wert",
    "wert": 12564,

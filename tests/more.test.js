@@ -217,3 +217,18 @@ test("faq.js: jede Antwort hat mindestens eine Quelle, Wege haben nummerierte Sc
   assert.ok(WEGE.every((w) => w.schritte.length >= 3));
   assert.ok(WEGE.flatMap((w) => w.schritte).some((s) => s.includes("https://app.rentenuebersicht.de")));
 });
+
+test("Wartezeit unter 5 Jahren bei Regelalter: Regelaltersrente nicht möglich, keine Beträge", () => {
+  const r = C.rechne({ geburtsdatum: "1962-01-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 50, ri_prognose: 80, wartezeit_heute: 1, kinder: [] }, C.grenzen("1962-01-15").regel.monat);
+  assert.equal(r.moeglich, false);
+  assert.equal(r.netto, undefined);
+  assert.match(r.arten[0].grund, /5 Jahren nicht erfüllt/);
+});
+test("Zusatzbeitrag leer: Durchschnitt aus params.js (BMG) für das Beginnjahr", () => {
+  assert.equal(C.zusatzDurchschnitt(2027).wert, P.kv.zusatzDurchschnitt.find((z) => z.jahr === 2027).wert);
+  assert.equal(C.zusatzDurchschnitt(2040).jahr, 2027);
+  assert.equal(C.zusatzDurchschnitt(2020).jahr, 2026);
+  const basis = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [] };
+  const mi = C.grenzen("1968-03-15").regel.monat;
+  assert.equal(C.rechne({ ...basis, kv_zusatz: "" }, mi).kv, C.rechne({ ...basis, kv_zusatz: 2.9 }, mi).kv);
+});

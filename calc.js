@@ -69,11 +69,17 @@
     const x = Math.floor(Math.max(0, zvE));
     let s;
     if (x <= t.grundfreibetrag) s = 0;
-    else if (x <= t.zone2bis) { const y = (x - t.grundfreibetrag) / 10000; s = (914.51 * y + 1400) * y; }
-    else if (x <= t.zone3bis) { const z = (x - t.zone2bis) / 10000; s = (173.10 * z + 2397) * z + 1034.87; }
-    else if (x <= t.zone4bis) s = 0.42 * x - 11135.63;
-    else s = 0.45 * x - 19470.38;
+    else if (x <= t.zone2bis) { const y = (x - t.grundfreibetrag) / 10000; s = (t.zone2[0] * y + t.zone2[1]) * y; }
+    else if (x <= t.zone3bis) { const z = (x - t.zone2bis) / 10000; s = (t.zone3[0] * z + t.zone3[1]) * z + t.zone3[2]; }
+    else if (x <= t.zone4bis) s = t.zone4[0] * x - t.zone4[1];
+    else s = t.zone5[0] * x - t.zone5[1];
     return Math.floor(s);
+  }
+
+  /** Durchschnittlicher KV-Zusatzbeitrag (BMG) für das Jahr, sonst der letzte bekannte. */
+  function zusatzDurchschnitt(jahr) {
+    const l = P.kv.zusatzDurchschnitt;
+    return l.filter((z) => z.jahr <= jahr).pop() || l[0];
   }
 
   function pvSatz(profil, beginnJahr) {
@@ -123,17 +129,18 @@
       arten.push({ name, moeglich: ok, grund, faktor: r2(faktor * 1000) / 1000, monateFrueh, quelle });
     };
     const reg = beginnMi >= G.regel.monat;
+    const WZ5 = P.allgemeineWartezeit.jahre, WZ35L = P.langjaehrig.wartezeit, WZ35S = P.schwerbehindert.wartezeit, WZ45 = P.besondersLangjaehrig.wartezeit;
     add("Regelaltersrente", reg && wz >= P.allgemeineWartezeit.jahre,
-      reg ? (wz >= 5 ? "Regelaltersgrenze erreicht, 5 Jahre Wartezeit erfüllt" : "allgemeine Wartezeit von 5 Jahren nicht erfüllt") : `erst ab ${mStr(G.regel.monat)}`,
+      reg ? (wz >= WZ5 ? `Regelaltersgrenze erreicht, ${WZ5} Jahre Wartezeit erfüllt` : `allgemeine Wartezeit von ${WZ5} Jahren nicht erfüllt`) : `erst ab ${mStr(G.regel.monat)}`,
       G.regel.monat, P.regelalter.quelle);
-    add("Besonders langjährig Versicherte", beginnMi >= G.besondersLangjaehrig.monat && wz >= 45,
-      wz < 45 ? `nur ${wz.toFixed(1).replace(".", ",")} von 45 Jahren Wartezeit` : beginnMi < G.besondersLangjaehrig.monat ? `erst ab ${mStr(G.besondersLangjaehrig.monat)}, keine vorzeitige Inanspruchnahme` : "45 Jahre erfüllt, abschlagsfrei",
+    add("Besonders langjährig Versicherte", beginnMi >= G.besondersLangjaehrig.monat && wz >= WZ45,
+      wz < WZ45 ? `nur ${wz.toFixed(1).replace(".", ",")} von ${WZ45} Jahren Wartezeit` : beginnMi < G.besondersLangjaehrig.monat ? `erst ab ${mStr(G.besondersLangjaehrig.monat)}, keine vorzeitige Inanspruchnahme` : `${WZ45} Jahre erfüllt, abschlagsfrei`,
       G.besondersLangjaehrig.monat, P.besondersLangjaehrig.quelle);
-    add("Langjährig Versicherte", beginnMi >= G.langjaehrig.fruehMonat && wz >= 35,
-      wz < 35 ? `nur ${wz.toFixed(1).replace(".", ",")} von 35 Jahren Wartezeit` : beginnMi < G.langjaehrig.fruehMonat ? `frühestens ab ${mStr(G.langjaehrig.fruehMonat)}` : "35 Jahre erfüllt",
+    add("Langjährig Versicherte", beginnMi >= G.langjaehrig.fruehMonat && wz >= WZ35L,
+      wz < WZ35L ? `nur ${wz.toFixed(1).replace(".", ",")} von ${WZ35L} Jahren Wartezeit` : beginnMi < G.langjaehrig.fruehMonat ? `frühestens ab ${mStr(G.langjaehrig.fruehMonat)}` : `${WZ35L} Jahre erfüllt`,
       G.langjaehrig.monat, P.langjaehrig.quelle);
-    add("Schwerbehinderte Menschen", !!profil.schwerbehindert && beginnMi >= G.schwerbehindert.fruehMonat && wz >= 35,
-      !profil.schwerbehindert ? "keine Schwerbehinderung angegeben" : wz < 35 ? "35 Jahre Wartezeit nicht erfüllt" : beginnMi < G.schwerbehindert.fruehMonat ? `frühestens ab ${mStr(G.schwerbehindert.fruehMonat)}` : "Schwerbehinderung und 35 Jahre",
+    add("Schwerbehinderte Menschen", !!profil.schwerbehindert && beginnMi >= G.schwerbehindert.fruehMonat && wz >= WZ35S,
+      !profil.schwerbehindert ? "keine Schwerbehinderung angegeben" : wz < WZ35S ? `${WZ35S} Jahre Wartezeit nicht erfüllt` : beginnMi < G.schwerbehindert.fruehMonat ? `frühestens ab ${mStr(G.schwerbehindert.fruehMonat)}` : `Schwerbehinderung und ${WZ35S} Jahre`,
       G.schwerbehindert.monat, P.schwerbehindert.quelle);
 
     const moegliche = arten.filter((a) => a.moeglich);
@@ -158,7 +165,7 @@
     const brutto = ep * beste.faktor * P.rentenartfaktor.wert * rwAkt.wert;
 
     // KV/PV (Regel 5)
-    const zus = Math.round((profil.kv_zusatz != null && profil.kv_zusatz !== "" ? Number(profil.kv_zusatz) : 2.9) * 1e4) / 1e6;
+    const zus = profil.kv_zusatz != null && profil.kv_zusatz !== "" ? Math.round(Number(profil.kv_zusatz) * 1e4) / 1e6 : zusatzDurchschnitt(Math.floor(beginnMi / 12)).wert;
     const kvSatzRentner = (P.kv.allgemein.wert + zus) * P.kv.anteilRentner.wert;
     const kv = brutto * kvSatzRentner;
     const jahr = Math.floor(beginnMi / 12);
@@ -226,7 +233,7 @@
     return { monateNachRegel: monate, mi: regel.beginnMi + monate };
   }
 
-  const api = { grenzen, rechne, szenarien, breakEven, est2026, besteuerungsanteil, rentenwertAm, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  const api = { grenzen, rechne, szenarien, breakEven, est2026, besteuerungsanteil, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

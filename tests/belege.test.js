@@ -65,3 +65,12 @@ test("Beleg BMG: PV-Sätze seit 1.1.2025 je Kinderzahl (alle Kinder unter 25) st
     assert.equal(Math.round(r.pvSatz * 10000) / 100, satz, `${n} Kinder`);
   }
 });
+
+test("Beleg § 32a EStG: jede Tarif-Formelzahl in params.js steht wörtlich im zitierten Gesetzestext", () => {
+  const de = (x) => { const [g, k] = String(x).split("."); return g.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (k ? "," + k.padEnd(2, "0") : ""); };
+  const zitat = (id) => B.werte.find((b) => b.id === id).zitat;
+  const t = P.steuer.tarif2026;
+  for (const [zone, id] of [["zone2", "zone2_bis"], ["zone3", "zone3_bis"], ["zone4", "zone4_bis"], ["zone5", "zone5_ab"]]) {
+    for (const k of t[zone]) assert.ok(zitat(id).includes(de(k)), `${zone}: ${de(k)} fehlt im Zitat „${zitat(id)}“`);
+  }
+});

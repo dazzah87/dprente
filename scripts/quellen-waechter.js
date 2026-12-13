@@ -6,6 +6,7 @@
  * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] > bericht.md ; Exit-Code 1 bei Funden.
  */
 const fs = require("fs"), path = require("path");
+const TIMEOUT_MS = 20000; // eine hängende Quelle darf den Lauf nicht blockieren
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", bdquo: "„", ldquo: "“", rdquo: "”", sect: "§", euro: "€", bull: "•", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß" };
 /** HTML → reiner, normalisierter Text (Leerzeichen, Anführungszeichen, Bindestriche vereinheitlicht). */
@@ -29,7 +30,7 @@ function pruefe(beleg, seitentext) {
 }
 
 async function holen(url, fetchFn) {
-  const res = await fetchFn(url, { headers: { "user-agent": "dpRente-Quellenwaechter (+https://github.com/dazzah87/dprente)", accept: "text/html" }, redirect: "follow" });
+  const res = await fetchFn(url, { headers: { "user-agent": "dpRente-Quellenwaechter (+https://github.com/dazzah87/dprente)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
   return { status: res.status, body: res.ok ? await res.text() : "" };
 }
 
@@ -45,7 +46,8 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
     for (const b of liste) {
       const r = pruefe(b, t);
       if (r === "fehlt") funde.push(`**${b.id}**: Wert „${b.zahlImZitat}“ nicht mehr auf der Seite gefunden. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
-      else if (r === "zahl") hinweise.push(`${b.id}: Zahl „${b.zahlImZitat}“ gefunden, Wortlaut des Zitats aber geändert – ${url}`);
+      // Kurze Zahlen („35“, „1,0“) stehen fast immer irgendwo auf der Seite: geänderter Wortlaut ist deshalb immer ein Fund.
+      else if (r === "zahl") funde.push(`**${b.id}**: Wortlaut geändert, „${b.zahlImZitat}“ steht noch auf der Seite. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
     }
   }
   // Neue Rentenwertbestimmungsverordnung (erscheint jährlich vor dem 1. Juli)

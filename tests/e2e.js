@@ -41,6 +41,11 @@ srv.listen(0, async () => {
       await p.reload();
       ok(!(await p.isVisible("#wiz")) && (await p.textContent("#h-brutto")).includes("1.780,00"), `${name}: nach Neuladen direkt Übersicht mit gespeicherten Werten`);
       await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
+      await p.fill("#geburtsdatum", "1962-01-15");
+      await p.fill("#wartezeit_heute", "1");
+      const fe = (await p.isVisible("#fehler")) ? await p.textContent("#fehler") : "";
+      ok(fe.includes("nicht möglich"), `${name}: Wartezeit unter 5 Jahren zeigt Hinweis statt Absturz (${fe.trim().slice(0, 60)})`);
+      ok((await p.getAttribute("#kv_zusatz", "placeholder")) === "2,9", `${name}: Zusatzbeitrag-Vorgabe aus params.js`);
       ok(errs.length === 0, `${name}: keine Skriptfehler ${errs.join(" | ")}`);
       await ctx.close();
     }
