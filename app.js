@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const { esc, zahl, zahlText, csvParse, profilPruefen, link, datumLesen, datumText, datumLang, datumMaske } = window.DP_UTIL;
   const CSV_MAX_BYTES = 2 * 1024 * 1024, CSV_MAX_ROWS = 200, CSV_MAX_COLS = 30;
-  const KEY = "dprente.profil.v1";
+  const KEY = "dprente.profil.v1", KEY2 = "dprente.profil2.v1";
 
   const heute = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
 
@@ -21,12 +21,18 @@
 
   let letzteFehler = [];
   let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
+  // Paare: personen[0] = Sie, personen[1] = Partner/in (oder null). „profil“ ist immer die gerade gezeigte Person.
+  const personen = [null, null];
+  let aktiv = 0;
 
-  function laden() {
-    try { const s = localStorage.getItem(KEY); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch { /* kein Speicher oder ungültig */ }
+  function laden(k = KEY) {
+    try { const s = localStorage.getItem(k); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch { /* kein Speicher oder ungültig */ }
     return null;
   }
-  function speichern() { try { localStorage.setItem(KEY, JSON.stringify(profil)); } catch { /* ignorieren */ } }
+  function speichern() {
+    personen[aktiv] = profil;
+    try { localStorage.setItem(aktiv ? KEY2 : KEY, JSON.stringify(profil)); } catch { /* ignorieren */ }
+  }
 
   function formFuellen() {
     bavFuellen(profil.betriebsrenten);
@@ -108,7 +114,9 @@
     const p = fuerRechnung(profil);
     $("fehler").hidden = true;
     kurz(profil);
-    $("beispiel").hidden = !istBeispiel;
+    $("beispiel").hidden = !istBeispiel || aktiv !== 0;
+    personWahl();
+    paar();
     const fehlt = [];
     if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
     if (!profil.ri_datum) fehlt.push("Datum der Renteninformation");
@@ -147,7 +155,7 @@
     const bavN = (p.betriebsrenten || []).filter((e) => e.betrag !== "").length;
     if (bavN) teile.push(`${bavN} weitere Rente${bavN > 1 ? "n" : ""}`);
     if (p.kv_art === "pkv") teile.push("privat krankenversichert");
-    $("d-kurz").textContent = istBeispiel ? "Beispielwerte. Tragen Sie Ihre eigenen Werte ein." : teile.length ? `Ihre Angaben: ${teile.join(" · ")}` : "Noch keine Angaben.";
+    $("d-kurz").textContent = istBeispiel && aktiv === 0 ? "Beispielwerte. Tragen Sie Ihre eigenen Werte ein." : teile.length ? `${aktiv ? "Angaben Partner/in" : "Ihre Angaben"}: ${teile.join(" · ")}` : aktiv ? "Noch keine Angaben für Partner/in." : "Noch keine Angaben.";
   }
 
   // Zahl weich hochzählen (nur Anzeige; ohne Animation sofort der Endwert)
@@ -376,7 +384,7 @@
     $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${link(q.url, q.titel)}</td></tr>`).join("");
   }
 
-  function formGeaendert() { kvArtZeigen(); profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); }
+  function formGeaendert() { kvArtZeigen(); profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); idx = 0; render(); }
   // Datumsfelder: Punkte beim Tippen automatisch setzen (iPhone-Zifferntastatur hat keinen Punkt).
   // Läuft vor der Berechnung (capture); beim Löschen und beim Ändern mitten im Text bleibt die Eingabe, wie sie ist.
   document.addEventListener("input", (e) => {
@@ -395,11 +403,17 @@
     if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = feldText(el.id, n); }
     if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
   });
-  $("reset").addEventListener("click", () => { profil = { ...BEISPIEL }; istBeispiel = true; try { localStorage.removeItem(KEY); } catch { /* */ } formFuellen(); idx = 0; render(); });
+  $("reset").addEventListener("click", () => {
+    personen[1] = null; aktiv = 0; profil = { ...BEISPIEL }; personen[0] = profil; istBeispiel = true;
+    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY2); } catch { /* */ }
+    formFuellen(); idx = 0; render(); erinnerungen();
+  });
 
   const gespeichert = laden();
   profil = gespeichert || { ...BEISPIEL };
   istBeispiel = !gespeichert;
+  personen[0] = profil;
+  personen[1] = laden(KEY2);
   formFuellen();
   // Tabellen-Beschriftung für Handy-Ansicht (.stack) und sichere externe Links im statischen HTML
   const tabLabels = () => { for (const c of document.querySelectorAll(".stack td:not([data-l])")) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest("table").rows[0].cells[i]?.textContent || ""; } };
@@ -465,15 +479,156 @@
       if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
       if (fehlt.length) { const e = $("wiz-err"); e.textContent = "Bitte noch eintragen: " + fehlt.join(", ") + "."; e.hidden = false; return; }
       if (p.ri_prognose < p.ri_anwartschaft) { const e = $("wiz-err"); e.textContent = "Die Hochrechnung ist kleiner als die bisherige Anwartschaft. Bitte die Werte tauschen oder prüfen."; e.hidden = false; return; }
-      profil = p; istBeispiel = false; speichern();
+      profil = p; if (aktiv === 0) istBeispiel = false; speichern();
     }
-    if (wStep === 4) { profil = formLesen(); istBeispiel = false; speichern(); wizEnde(false); return; }
+    if (wStep === 4) { profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); wizEnde(false); return; }
     wizShow(wStep + 1);
   });
   $("wiz-back").addEventListener("click", () => wizShow(Math.max(1, wStep - 1)));
   $("wiz-skip").addEventListener("click", () => wizEnde(!laden()));
   $("wiz-start").addEventListener("click", wizStart);
   $("b-eigene").addEventListener("click", wizStart);
+  // Einlesen als Startpunkt: im Assistenten direkt zu Schritt 3 mit Dateiauswahl, auf der Startseite ins Formular
+  $("wiz-einlesen").addEventListener("click", () => { wizShow(3); $("ri-datei").click(); });
+  function einlesenStarten() { $("d-box").open = true; $("ri-box").scrollIntoView({ block: "start", behavior: ruhig() ? "auto" : "smooth" }); $("ri-datei").click(); }
+  $("b-einlesen").addEventListener("click", einlesenStarten);
+
+  // ---- Paare: zwei Renten nebeneinander, gemeinsames Netto ----
+  function personWahl() {
+    const hat = !!personen[1];
+    for (const id of ["p-wahl-blick", "p-wahl-daten"]) {
+      const box = $(id);
+      box.hidden = !hat;
+      box.innerHTML = hat ? ["Sie", "Partner/in"].map((t, i) => `<button type="button" data-p="${i}" aria-pressed="${i === aktiv}">${t}</button>`).join("") : "";
+    }
+    $("partner-neu").hidden = hat;
+    $("partner-weg").hidden = !hat || aktiv !== 1;
+    $("h-wer").textContent = aktiv ? "Rente Partner/in" : "Ihre Rente";
+  }
+  function wechseln(i) {
+    if (i === aktiv || !personen[i]) return;
+    personen[aktiv] = profil; aktiv = i; profil = personen[i];
+    formFuellen(); idx = 0; render();
+  }
+  for (const id of ["p-wahl-blick", "p-wahl-daten"]) $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-p]");
+    if (!b) return;
+    const i = Number(b.dataset.p);
+    wechseln(i);
+    $(id).querySelector(`[data-p="${i}"]`).focus();
+  });
+  $("partner-neu").addEventListener("click", () => {
+    personen[aktiv] = profil;
+    personen[1] = profilPruefen({}, heute).profil;
+    wechseln(1); speichern();
+    $("d-box").open = true; $("geburtsdatum").focus();
+  });
+  $("partner-weg").addEventListener("click", () => {
+    personen[1] = null; try { localStorage.removeItem(KEY2); } catch { /* */ }
+    aktiv = 0; profil = personen[0]; formFuellen(); idx = 0; render(); $("partner-neu").focus();
+  });
+  // Ergebnis zur Regelaltersgrenze für eine Person, oder null, wenn Angaben fehlen
+  function regelErgebnis(p0) {
+    if (!p0 || !p0.geburtsdatum || !p0.ri_datum || p0.ri_anwartschaft === "" || !(p0.ri_prognose > 0) || p0.wartezeit_heute === "" || p0.ri_prognose < p0.ri_anwartschaft) return null;
+    const q = fuerRechnung(p0), l = C.szenarien(q);
+    if (!l.length || l[0].fehler) return null;
+    const r = l.find((x) => x.beginnMi === C.grenzen(q.geburtsdatum).regel.monat);
+    return r && r.moeglich ? r : null;
+  }
+  function paar() {
+    const hat = !!personen[1];
+    $("paar").hidden = !hat;
+    if (!hat) return;
+    personen[aktiv] = profil;
+    const [a, b] = personen.map(regelErgebnis);
+    const teil = (r, wer) => (r ? `${wer} ${eur(r.netto)} ab ${datumLang(r.beginn)}` : `${wer}: Angaben fehlen noch`);
+    $("paar-netto").textContent = a && b ? eur(a.netto + b.netto) : "–";
+    $("paar-teile").textContent = `${teil(a, "Sie")} · ${teil(b, "Partner/in")}`;
+  }
+
+  // ---- Erinnerungen, nur auf diesem Gerät ----
+  const RWKEY = "dprente.rentenwert.gesehen", RIKEY = "dprente.erinnerung.ri";
+  const lies = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const setze = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
+  function erinnerungen() {
+    const box = $("erinnerungen"), liste2 = [];
+    // Neuer aktueller Rentenwert seit dem letzten Besuch (kommt mit einem Update der App)
+    const rw = C.rentenwertAm(heute), gesehen = lies(RWKEY);
+    if (rw && !gesehen) setze(RWKEY, rw.ab);
+    else if (rw && gesehen < rw.ab) liste2.push({ text: `Seit ${datumLang(rw.ab)} gilt ein neuer aktueller Rentenwert: ${eur2(rw.wert)}. Ihr Ergebnis ist damit schon neu gerechnet.`, ok: ["Verstanden", () => setze(RWKEY, rw.ab)] });
+    // Renteninformation älter als ein Jahr: in der Regel kommt jedes Jahr eine neue
+    const vorEinemJahr = `${Number(heute.slice(0, 4)) - 1}${heute.slice(4)}`;
+    if (!istBeispiel) personen.forEach((p, i) => {
+      if (!p || !p.ri_datum || p.ri_datum > vorEinemJahr || lies(RIKEY + i) === p.ri_datum) return;
+      liste2.push({
+        text: `${i ? "Die Renteninformation Ihrer Partnerin oder Ihres Partners" : "Ihre Renteninformation"} ist vom ${datumText(p.ri_datum)}. In der Regel kommt jedes Jahr eine neue. Mit dem neuen Brief wird die Rechnung genauer.`,
+        los: ["Neue einlesen", () => { wechseln(i); einlesenStarten(); }],
+        ok: ["Später", () => setze(RIKEY + i, p.ri_datum)],
+      });
+    });
+    box.replaceChildren(...liste2.map((e) => {
+      const z = document.createElement("p"); z.className = "banner erinnerung"; z.setAttribute("role", "status");
+      const t = document.createElement("span"); t.textContent = e.text; z.append(t);
+      for (const [k, cls] of [["los", "btn"], ["ok", "ghost"]]) {
+        if (!e[k]) continue;
+        const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = e[k][0];
+        b.addEventListener("click", () => { e[k][1](); z.remove(); });
+        z.append(b);
+      }
+      return z;
+    }));
+  }
+  // Kalenderdatei (.ics) mit jährlichen Erinnerungen: wird auf dem Gerät erzeugt und nur heruntergeladen
+  function kalender() {
+    personen[aktiv] = profil;
+    const ymd = (d) => d.replace(/-/g, "");
+    const naechster = (mmdd) => `${heute.slice(5) < mmdd ? heute.slice(0, 4) : Number(heute.slice(0, 4)) + 1}-${mmdd}`;
+    const tx = (s) => s.replace(/[\\,;]/g, (c) => "\\" + c);
+    const adresse = location.href.split(/[?#]/)[0];
+    const z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//dpRente//Erinnerungen//DE", "CALSCALE:GREGORIAN"];
+    const termin = (uid, datum, titel, text) => z.push("BEGIN:VEVENT", `UID:${uid}@dprente`, `DTSTAMP:${ymd(heute)}T000000Z`, `DTSTART;VALUE=DATE:${ymd(datum)}`, `SUMMARY:${tx(titel)}`, `DESCRIPTION:${tx(text)}`, "RRULE:FREQ=YEARLY", "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${tx(titel)}`, "TRIGGER:PT9H", "END:VALARM", "END:VEVENT");
+    termin("rentenwert", naechster("07-01"), "dpRente: neuer Rentenwert", `Zum 1. Juli wird der aktuelle Rentenwert neu festgesetzt. dpRente öffnen und unter Hilfe auf eine neue Version prüfen: ${adresse}`);
+    personen.forEach((p, i) => { if (p && p.ri_datum && !(istBeispiel && i === 0)) termin(`renteninformation-${i}`, naechster(p.ri_datum.slice(5)), i ? "dpRente: neue Renteninformation (Partner/in)?" : "dpRente: neue Renteninformation?", `Ist eine neue Renteninformation gekommen? In dpRente einlesen: ${adresse}`); });
+    z.push("END:VCALENDAR");
+    const url = URL.createObjectURL(new Blob([z.join("\r\n") + "\r\n"], { type: "text/calendar" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "dprente-erinnerungen.ics" });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  $("kalender").addEventListener("click", kalender);
+
+  // ---- Zusammenfassung zum Drucken oder als PDF (eine Seite, nur im Druck sichtbar) ----
+  function druckFuellen() {
+    personen[aktiv] = profil;
+    const zeile = (k, v) => `<tr><th>${esc(k)}</th><td class="n">${esc(v)}</td></tr>`;
+    const block = (p, wer, gewaehlt) => {
+      if (!p) return "";
+      const r = regelErgebnis(p);
+      if (!r) return `<div class="person"><h2>${esc(wer)}</h2><p>Angaben unvollständig.</p></div>`;
+      let h = `<div class="person"><h2>${esc(wer)}</h2><table>` +
+        zeile("Regelaltersrente ab", datumLang(r.beginn)) + zeile("Beginn mit", alterMit(r.grenzen.regel.alter)) +
+        (r.bav ? zeile("Gesetzliche Rente", eur2(r.brutto)) + zeile("Weitere Renten", eur2(r.bav)) : "") + zeile("Brutto im Monat", eur2(r.bruttoGesamt)) +
+        zeile("Krankenversicherung", "− " + eur2(r.kvGesamt)) + zeile("Pflegeversicherung", "− " + eur2(r.pvGesamt)) + zeile("Steuer", "− " + eur2(r.steuer)) +
+        zeile("Netto im Monat", eur2(r.netto)) + "</table>";
+      if (gewaehlt && gewaehlt.moeglich && gewaehlt.beginnMi !== r.beginnMi) {
+        h += `<h3>Gewählter Beginn: ${esc(artText(gewaehlt.rentenart))}</h3><table>` + zeile("Beginn", datumLang(gewaehlt.beginn)) + zeile("Netto im Monat", eur2(gewaehlt.netto)) +
+          zeile(gewaehlt.monateFrueh ? "Abschlag, lebenslang" : "Zuschlag", gewaehlt.monateFrueh ? C.pct(1 - gewaehlt.zugangsfaktor, 1) : C.pct(gewaehlt.zugangsfaktor - 1, 1)) +
+          zeile("Unterschied netto", (gewaehlt.netto >= r.netto ? "+ " : "− ") + eur2(Math.abs(gewaehlt.netto - r.netto))) + "</table>";
+      }
+      h += `<h3>Angaben</h3><table>` + zeile("Geburtsdatum", datumText(p.geburtsdatum)) + zeile("Renteninformation vom", datumText(p.ri_datum)) +
+        zeile("Rentenanwartschaft", eur2(Number(p.ri_anwartschaft))) + zeile("Hochrechnung", eur2(Number(p.ri_prognose))) + zeile("Versicherungsjahre", zahlText(p.wartezeit_heute)) +
+        zeile("Krankenversicherung", p.kv_art === "pkv" ? "privat" : "gesetzlich") + "</table></div>";
+      return h;
+    };
+    const sel = liste[idx];
+    const [a, b] = personen.map(regelErgebnis);
+    $("druck").innerHTML = `<h1>dpRente: Zusammenfassung</h1><p>Erstellt am ${esc(datumText(heute))} · Version ${esc(vText(V.version, V.commit))}${istBeispiel ? " · <b>Beispielwerte</b>" : ""}</p>` +
+      (personen[1] ? `<p class="gemeinsam">Gemeinsam: <b>${a && b ? esc(eur2(a.netto + b.netto)) : "–"}</b> netto im Monat, jede Rente zur eigenen Regelaltersgrenze, Steuer je Person einzeln.</p>` : "") +
+      `<div class="personen${personen[1] ? " zwei" : ""}">` + block(personen[0], personen[1] ? "Sie" : "Ihre Rente", aktiv === 0 ? sel : null) + block(personen[1], "Partner/in", aktiv === 1 ? sel : null) + "</div>" +
+      `<p class="klein">Orientierung, keine Rentenauskunft: heutige Werte und Beitragssätze, ohne künftige Rentenerhöhungen. Verbindlich ist allein die Rentenauskunft der Deutschen Rentenversicherung. Rechenweg und Quellen: ${esc(location.href.split(/[?#]/)[0])}</p>`;
+  }
+  $("drucken").addEventListener("click", () => { druckFuellen(); window.print(); });
+  window.addEventListener("beforeprint", druckFuellen);
 
   // ---- Version: installierte Nummer anzeigen und mit GitHub Pages vergleichen ----
   const V = window.DP_VERSION || { nummer: 0, datum: "" };
@@ -532,10 +687,10 @@
   function navMarkieren() {
     navPlan = 0;
     const grenze = window.innerHeight * 0.35;
-    let aktiv = navZiele[0];
-    for (const a of navZiele) { const s = document.querySelector(a.getAttribute("href")); if (s && s.getBoundingClientRect().top <= grenze) aktiv = a; }
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) aktiv = navZiele[navZiele.length - 1];
-    for (const a of navZiele) if (a === aktiv) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    let aktuell = navZiele[0];
+    for (const a of navZiele) { const s = document.querySelector(a.getAttribute("href")); if (s && s.getBoundingClientRect().top <= grenze) aktuell = a; }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) aktuell = navZiele[navZiele.length - 1];
+    for (const a of navZiele) if (a === aktuell) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
   }
   window.addEventListener("scroll", () => { if (!navPlan) navPlan = requestAnimationFrame(navMarkieren); }, { passive: true });
   navMarkieren();
@@ -588,6 +743,7 @@
   kvHinweis();
   render();
   themaKnopf();
+  erinnerungen();
   let fertig = false; try { fertig = !!localStorage.getItem(WKEY); } catch { /* */ }
   if (!gespeichert && !fertig) wizStart();
 

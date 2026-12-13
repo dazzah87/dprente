@@ -36,6 +36,8 @@
     <p><b>Sie brauchen eins von beiden:</b></p>
     <ul class="need"><li>Ihre letzte <b>Renteninformation</b> (Brief der Rentenversicherung), oder</li><li><b>Online-Ausweis und Steuer-ID</b> für die Digitale Rentenübersicht.</li></ul>
     <p class="soft">Dauer mit Brief: etwa 2 Minuten. Ihre Angaben bleiben auf diesem Gerät.</p>
+    <p class="actions"><button type="button" id="wiz-einlesen">Renteninformation einlesen</button></p>
+    <p class="small soft">PDF oder Foto des Briefs. Die App liest die Werte und zeigt sie Ihnen zur Kontrolle.</p>
   </div>
   <div class="pane" data-step="2" hidden>
     <h2>Daten besorgen</h2>
@@ -60,18 +62,22 @@
 
 <section class="band start"><div class="wrap">
   <p class="kopf"><span class="logo"><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span><button type="button" class="thema" aria-label="Hell: zum hellen Farbschema wechseln">Hell</button></p>
-  <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <button type="button" class="btn" id="b-eigene">Eigene Werte eintragen</button></p>
+  <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <button type="button" class="btn" id="b-einlesen">Renteninformation einlesen</button> <button type="button" class="ghost" id="b-eigene">Selbst eintragen</button></p>
+  <div id="erinnerungen"></div>
   <div class="dash">
   <div id="blick" class="held">
-    <h1 id="h-titel">Ihre Rente ab <span id="h-beginn">–</span></h1>
+    <div class="schnell person-wahl" id="p-wahl-blick" role="group" aria-label="Wessen Rente anzeigen?" hidden></div>
+    <h1 id="h-titel"><span id="h-wer">Ihre Rente</span> ab <span id="h-beginn">–</span></h1>
     <p class="eyebrow">mit <span id="h-alter">–</span>, Regelaltersgrenze</p>
     <div class="big" id="h-netto">–</div>
     <p class="sub">netto im Monat · brutto <b id="h-brutto">–</b></p>
     <p class="fuss small soft">Orientierung, keine Rentenauskunft: heutige Werte und Beitragssätze, ohne künftige Rentenerhöhungen.</p>
+    <div class="paar" id="paar" hidden><h3>Gemeinsam</h3><p class="paar-zahl"><b id="paar-netto">–</b> netto im Monat</p><p class="small" id="paar-teile"></p><p class="small soft">Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln gerechnet, ohne Zusammenveranlagung.</p></div>
     <div class="zusammen" id="h-box"><h3>So setzt sich das Netto zusammen</h3>
   <div class="stapel" id="h-stapel" aria-hidden="true"></div>
   <ul class="legende" id="h-leg" aria-label="So setzt sich Ihre Bruttorente zusammen"></ul>
 </div>
+    <p class="actions aktionen"><button type="button" class="ghost" id="drucken">Drucken oder als PDF</button><button type="button" class="ghost" id="kalender">Erinnerung in den Kalender</button></p>
   </div>
   <div class="karte" id="frueher">
     <h2 id="f-titel">Früher in Rente?</h2>
@@ -106,7 +112,9 @@
 
 <section class="band s2" id="daten"><div class="wrap">
   <h2>Meine Daten</h2>
+  <div class="schnell person-wahl" id="p-wahl-daten" role="group" aria-label="Wessen Angaben bearbeiten?" hidden></div>
   <p id="d-kurz" class="soft"></p>
+  <p class="actions"><button type="button" class="ghost" id="partner-neu">+ Partner/in hinzufügen</button><button type="button" class="ghost" id="partner-weg" hidden>Partner/in entfernen</button></p>
   <p class="err" id="fehler" role="alert" hidden></p>
   <form id="form" autocomplete="off" novalidate>
   <details class="opt" id="d-box"><summary><span>Angaben ansehen und ändern</span></summary>
@@ -248,7 +256,8 @@
       <li><b>Ihre Eingaben bleiben auf diesem Gerät.</b> Sie werden nur im Browser gespeichert und nie übertragen, ebenso Ihre Wahl hell/dunkel. Keine Cookies, kein Tracking, keine Werbung, keine Fremdanbieter.</li>
       <li><b>Renteninformation einlesen:</b> PDF oder Foto wird nur in Ihrem Browser gelesen, mit Bibliotheken aus dieser App (pdf.js, Tesseract.js). Die Datei wird weder gespeichert noch übertragen; nur Werte, die Sie übernehmen.</li>
       <li><b>Hosting:</b> GitHub Pages. GitHub speichert beim Aufruf technische Daten wie die IP-Adresse zu Sicherheitszwecken.</li>
-      <li><b>Löschen:</b> „Beispielwerte laden“ löscht Ihre eingegebenen Werte (Farbschema und „Assistent erledigt“ bleiben). Alles löschen: Website-Daten im Browser löschen.</li>
+      <li><b>Partner/in, Drucken, Kalender:</b> Auch die Angaben einer Partnerin oder eines Partners bleiben nur in diesem Browser. Zusammenfassung und Kalenderdatei (.ics) entstehen auf Ihrem Gerät; die Kalenderdatei enthält keine Beträge.</li>
+      <li><b>Löschen:</b> „Beispielwerte laden“ löscht Ihre eingegebenen Werte und die der Partnerin oder des Partners (Farbschema und „Assistent erledigt“ bleiben). Alles löschen: Website-Daten im Browser löschen.</li>
       <li><b>Entwickelt mit KI:</b> Code und Texte sind mit Claude (Anthropic) entstanden. Jeder Rechenwert ist trotzdem wörtlich aus einer amtlichen Quelle belegt und wird automatisch getestet. Im Betrieb nutzt die App keine KI.</li>
     </ul>
     <p class="small"><a href="https://github.com/dazzah87/dprente/blob/main/DATENSCHUTZ.md">Datenschutzhinweise</a> · <a href="https://github.com/dazzah87/dprente/blob/main/SECURITY.md">Sicherheit</a> · <a href="https://github.com/dazzah87/dprente/blob/main/KI-HINWEIS.md">Entwicklung mit KI</a> · <a href="https://github.com/dazzah87/dprente">Quellcode auf GitHub</a> (MIT-Lizenz)</p>
@@ -259,6 +268,8 @@
     <p>Ihre Daten bleiben auf diesem Gerät.</p>
   </footer>
 </div></section>
+
+<section id="druck" aria-hidden="true"></section>
 
 <script src="version.js"></script>
 <script src="params.js"></script>

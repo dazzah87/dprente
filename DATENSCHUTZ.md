@@ -3,7 +3,7 @@
 Stand: 13.12.2026
 
 ## Kurz gesagt
-- dpRente hat **keinen eigenen Server**. Ihre Eingaben (Geburtsdatum, Rentenwerte, Kinder, Betriebsrenten mit den von Ihnen vergebenen Namen usw.) werden **nur in Ihrem Browser** gespeichert (`localStorage`) und **nie übertragen**. Ebenfalls nur lokal gespeichert: ob der Einrichtungs-Assistent erledigt ist und, falls Sie umschalten, Ihr Farbschema (hell/dunkel).
+- dpRente hat **keinen eigenen Server**. Ihre Eingaben (Geburtsdatum, Rentenwerte, Kinder, Betriebsrenten mit den von Ihnen vergebenen Namen usw.) werden **nur in Ihrem Browser** gespeichert (`localStorage`) und **nie übertragen**. Ebenfalls nur lokal gespeichert: ob der Einrichtungs-Assistent erledigt ist, falls Sie umschalten Ihr Farbschema (hell/dunkel), welchen Rentenwert Sie zuletzt gesehen haben und welche Erinnerung Sie mit „Später“ ausgeblendet haben. Tragen Sie eine Partnerin oder einen Partner ein, werden auch deren Angaben nur in Ihrem Browser gespeichert; bitte nur mit deren Einverständnis.
 - Es gibt **keine Cookies, kein Tracking, keine Analyse, keine Werbung** und keine Inhalte von Fremdanbietern (Schrift und Icons liegen in der App selbst).
 - Gehostet wird die App bei **GitHub Pages**. GitHub verarbeitet beim Aufruf technische Daten (siehe unten).
 
@@ -29,7 +29,10 @@ Wenn Sie eine Renteninformation als PDF oder Foto wählen, liest die App die Dat
 ### 5. Offline-Speicher
 Ein Service Worker speichert die Dateien der App auf Ihrem Gerät, damit sie offline startet. Er speichert keine Eingaben und lädt nichts von Fremd-Hosts. Die Bibliotheken zum Einlesen werden erst beim ersten Einlesen geladen und dann ebenfalls auf dem Gerät gespeichert.
 
-### 6. Links zu anderen Seiten
+### 6. Drucken und Kalender-Erinnerung
+„Drucken oder als PDF“ öffnet den Druckdialog Ihres Browsers mit einer Zusammenfassung. „Erinnerung in den Kalender“ erzeugt auf Ihrem Gerät eine Kalenderdatei (.ics) mit jährlichen Terminen (neuer Rentenwert zum 1. Juli, neue Renteninformation) und lädt sie herunter. Beides geschieht nur auf Ihrem Gerät; was Sie mit der PDF- oder Kalenderdatei tun (z. B. in einen Cloud-Kalender importieren), liegt bei Ihnen. Die Kalenderdatei enthält keine Rentenbeträge und kein Geburtsdatum.
+
+### 7. Links zu anderen Seiten
 Links zu Gesetzen, zur Deutschen Rentenversicherung, zur Digitalen Rentenübersicht usw. öffnen die jeweilige Seite. Dort gelten deren Datenschutzhinweise. dpRente gibt dabei keinen Referrer weiter (`no-referrer`).
 
 ## Ihre Rechte

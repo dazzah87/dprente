@@ -12,7 +12,7 @@ Gesetzliche Rente auf einen Blick: Brutto und Netto bei Regelaltersgrenze, früh
 - Tests: `node --test --experimental-test-coverage tests/*.test.js` und `node tests/e2e.js` (Browser). Beide laufen bei jedem Push automatisch (GitHub Actions, Browser-Test mit Chromium und Barrierefreiheits-Prüfung mit axe-core für WCAG 2.1 AA, hell und dunkel). Lokal braucht der Browser-Test `playwright` und `axe-core`. Die Actions sind auf Commit-SHAs festgelegt.
 
 ## Daten
-Eingaben aus der Renteninformation der DRV (von Hand oder per „Renteninformation einlesen“: PDF-Text oder Foto mit Texterkennung, beides nur im Browser, Werte erst nach Bestätigung) oder dem CSV-Export der Digitalen Rentenübersicht (rentenuebersicht.de, Login mit Online-Ausweis + Steuer-ID). Gespeichert wird nur im Browser (localStorage). Es gibt keinen Server und keine Weitergabe.
+Eingaben aus der Renteninformation der DRV (von Hand oder per „Renteninformation einlesen“: PDF-Text oder Foto mit Texterkennung, beides nur im Browser, Werte erst nach Bestätigung) oder dem CSV-Export der Digitalen Rentenübersicht (rentenuebersicht.de, Login mit Online-Ausweis + Steuer-ID). Gespeichert wird nur im Browser (localStorage), auch die Angaben einer Partnerin oder eines Partners. Zusammenfassung zum Drucken/als PDF und Kalender-Erinnerung (.ics) entstehen auf dem Gerät. Es gibt keinen Server und keine Weitergabe.
 
 ## Datenschutz
 Keine Server-Seite, keine Cookies, kein Tracking, keine Fremdanbieter. Eingaben bleiben im Browser. Gehostet bei GitHub Pages, das beim Aufruf technische Daten (u. a. IP-Adresse) zu Sicherheitszwecken speichert. Details: [DATENSCHUTZ.md](DATENSCHUTZ.md).

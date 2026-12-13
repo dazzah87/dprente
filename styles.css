@@ -311,3 +311,34 @@ summary:focus{outline:none}
 .ri-zeile label{font-weight:600;font-size:15px}
 @media(max-width:600px){.ri-zeile{grid-template-columns:24px minmax(0,1fr)}.ri-zeile input[type=text]{grid-column:2}}
 .ri-box .datei:focus-within{outline:3px solid var(--fokus);outline-offset:2px}
+
+/* Paare, Erinnerungen, Aktionen unter dem Ergebnis */
+.person-wahl{margin:0 0 12px}
+.paar{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.paar h3{margin:0 0 4px}
+.paar-zahl{margin:0;font-size:1.15rem}
+.paar-zahl b{font-size:1.6rem;color:var(--stark)}
+.aktionen{margin-top:14px}
+.aktionen button{font-size:15px;min-height:44px}
+.banner.erinnerung{border-left:4px solid var(--sky)}
+.banner.erinnerung span{flex:1 1 260px}
+
+/* Zusammenfassung: nur im Druck sichtbar, schwarz auf weiß, eine Seite */
+#druck{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff;color:#000}
+  body>*:not(#druck){display:none!important}
+  #druck{display:block;color:#000;font-size:10.5pt;line-height:1.35}
+  #druck h1{font-size:16pt;margin:0 0 2pt}
+  #druck h2{font-size:12.5pt;margin:12pt 0 3pt}
+  #druck h3{font-size:10.5pt;margin:8pt 0 2pt}
+  #druck p{margin:2pt 0}
+  #druck table{width:100%;border-collapse:collapse}
+  #druck th,#druck td{border-bottom:.5pt solid #bbb;padding:2pt 4pt;color:#000;font-weight:400}
+  #druck td.n{text-align:right}
+  #druck .gemeinsam{font-size:12pt;margin-top:6pt}
+  #druck .klein{font-size:8.5pt;margin-top:12pt;color:#333}
+  #druck .personen.zwei{display:grid;grid-template-columns:1fr 1fr;gap:0 16pt}
+  #druck .personen.zwei th,#druck .personen.zwei td{font-size:9.5pt}
+}

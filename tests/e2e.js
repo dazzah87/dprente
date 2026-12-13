@@ -158,6 +158,60 @@ srv.listen(0, async () => {
       ok(errs.length === 0, "Einlesen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }
+    // Einlesen als Startpunkt: im Assistenten gleich auf der ersten Seite
+    {
+      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }); const p = await ctx.newPage();
+      await p.goto(url);
+      const [fc] = await Promise.all([p.waitForEvent("filechooser"), p.click("#wiz-einlesen")]);
+      ok(!!fc && await p.isVisible("#ri-box") && /Schritt 3/.test(await p.textContent("#wiz-pos")), "Einlesen von der ersten Seite: Dateiauswahl öffnet sich, Schritt 3 mit Einlesen");
+      await ctx.close();
+    }
+    // Erinnerungen, Paare, Drucken, Kalender
+    {
+      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: "reduce", acceptDownloads: true }); const p = await ctx.newPage();
+      const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+      await p.goto(url);
+      await p.evaluate(() => { localStorage.clear(); localStorage.setItem("dprente.assistent.fertig", "1"); localStorage.setItem("dprente.rentenwert.gesehen", "2025-07-01");
+        localStorage.setItem("dprente.profil.v1", JSON.stringify({ geburtsdatum: "1968-03-15", ri_datum: "2025-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: "1998", kv_art: "gkv", betriebsrenten: [{ name: "VBL", betrag: 300, art: "vbl", steuer: "voll" }] })); });
+      await p.reload();
+      const er = await p.textContent("#erinnerungen");
+      ok(/neuer aktueller Rentenwert/.test(er) && /Ihre Renteninformation ist vom 01\.08\.2025/.test(er), "Erinnerungen: neuer Rentenwert und alte Renteninformation werden gemeldet");
+      await p.click('#erinnerungen button:has-text("Verstanden")');
+      ok(!/neuer aktueller Rentenwert/.test(await p.textContent("#erinnerungen")) && (await p.evaluate(() => localStorage.getItem("dprente.rentenwert.gesehen"))) > "2025-07-01", "Erinnerungen: „Verstanden“ blendet den Hinweis dauerhaft aus");
+      const eur = (t) => Number(t.replace(/[^\d]/g, ""));
+      const sie = eur(await p.textContent("#h-netto"));
+      ok(await p.isHidden("#paar") && await p.isHidden("#p-wahl-blick"), "Paare: ohne Partner/in nur eine Rente");
+      await p.click("#partner-neu");
+      ok((await p.textContent("#h-wer")) === "Rente Partner/in" && await p.isVisible("#p-wahl-blick"), "Paare: Umschalter erscheint, Ansicht Partner/in");
+      for (const [f, v] of [["geburtsdatum", "01.06.1970"], ["ri_datum", "01.08.2026"], ["ri_anwartschaft", "900"], ["ri_prognose", "1100"], ["wartezeit_heute", "30"]]) await p.fill("#" + f, v);
+      await p.waitForTimeout(300);
+      const partner = eur(await p.textContent("#h-netto"));
+      const gemeinsam = eur(await p.textContent("#paar-netto"));
+      ok(partner > 0 && partner !== sie && Math.abs(gemeinsam - (sie + partner)) <= 1, `Paare: gemeinsames Netto = Summe (${sie} + ${partner} ≈ ${gemeinsam})`);
+      await p.click('#p-wahl-daten button[data-p="0"]');
+      ok(eur(await p.textContent("#h-netto")) === sie && (await p.inputValue("#ri_anwartschaft")).startsWith("1.250"), "Paare: Umschalten zeigt wieder die eigenen Angaben");
+      await p.reload();
+      ok(await p.isVisible("#paar") && eur(await p.textContent("#paar-netto")) === gemeinsam, "Paare: Partner/in bleibt nach Neuladen gespeichert");
+      await p.evaluate(() => { window.print = () => { window.gedruckt = true; }; });
+      await p.click("#drucken");
+      const dr = await p.textContent("#druck");
+      ok(await p.evaluate(() => window.gedruckt === true) && /Zusammenfassung/.test(dr) && /Partner\/in/.test(dr) && /Gemeinsam/.test(dr), "Drucken: Zusammenfassung mit beiden Renten und gemeinsamem Netto");
+      await p.emulateMedia({ media: "print" });
+      ok(await p.isVisible("#druck") && await p.isHidden("#blick") && await p.isHidden("nav"), "Drucken: im Druck nur die Zusammenfassung");
+      await p.pdf({ format: "A4" }).then((buf) => ok((buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length === 1, "Drucken: Zusammenfassung passt auf eine Seite"));
+      await p.emulateMedia({ media: "screen" });
+      ok(await p.isHidden("#druck"), "Drucken: am Bildschirm unsichtbar");
+      const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#kalender")]);
+      const ics = fs.readFileSync(await dl.path(), "utf8");
+      const d = new Date(), jetzt = `${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      const juli = `${jetzt < "0701" ? d.getFullYear() : d.getFullYear() + 1}0701`;
+      ok(dl.suggestedFilename() === "dprente-erinnerungen.ics" && (ics.match(/BEGIN:VEVENT/g) || []).length === 3 && ics.includes(`DTSTART;VALUE=DATE:${juli}`) && ics.includes("RRULE:FREQ=YEARLY") && ics.includes("\r\n"), "Kalender: .ics mit Rentenwert-Termin und je Person einem Termin für die Renteninformation");
+      await p.click('#p-wahl-blick button[data-p="1"]');
+      await p.click("#partner-weg");
+      ok(await p.isHidden("#paar") && (await p.textContent("#h-wer")) === "Ihre Rente" && (await p.evaluate(() => localStorage.getItem("dprente.profil2.v1"))) === null, "Paare: Partner/in entfernen löscht die Angaben");
+      ok(errs.length === 0, "Erweiterungen: keine Skriptfehler " + errs.join(" | "));
+      await ctx.close();
+    }
     // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen
     {
       const axeQuelle = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
