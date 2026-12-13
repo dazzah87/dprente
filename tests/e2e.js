@@ -20,6 +20,7 @@ srv.listen(0, async () => {
       await p.click("#wiz-next");
       await p.click("#wiz-next");
       ok(await p.isVisible("#wiz-err"), `${name}: Pflichtfelder werden geprüft`);
+      ok((await p.getAttribute("#geburtsdatum", "aria-invalid")) === "true" && (await p.evaluate(() => document.activeElement.id)) === "geburtsdatum", `${name}: fehlende Pflichtfelder markiert, erstes fehlendes Feld hat den Fokus`);
       await p.click("#geburtsdatum"); await p.keyboard.type("15031968");
       ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: Geburtsdatum ohne Punkte getippt, Punkte werden gesetzt`);
       await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace");
@@ -36,6 +37,7 @@ srv.listen(0, async () => {
       ok(/Datum der Renteninformation/.test(await p.textContent("#wiz-err")), `${name}: Datum der Renteninformation ist Pflicht`);
       await p.fill("#ri_datum", "01.08.2026");
       await p.click("#wiz-next");
+      ok((await p.inputValue("#kv_art")) === "gkv" && await p.isHidden("#optional > summary"), `${name}: Schritt 4 zeigt „gesetzlich“ vorausgewählt, ohne zweiten Aufklapp-Kasten`);
       await p.fill("#kinder", "1998, 2001");
       await p.click("#wiz-next");
       ok(await p.isVisible("#blick"), `${name}: Ergebnis nach Assistent sichtbar`);
@@ -186,6 +188,8 @@ srv.listen(0, async () => {
       await p.evaluate(() => { localStorage.clear(); localStorage.setItem("dprente.assistent.fertig", "1"); localStorage.setItem("dprente.rentenwert.gesehen", "2025-07-01");
         localStorage.setItem("dprente.profil.v1", JSON.stringify({ geburtsdatum: "1968-03-15", ri_datum: "2025-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: "1998", kv_art: "gkv", betriebsrenten: [{ name: "VBL", betrag: 300, art: "vbl", steuer: "voll" }] })); });
       await p.reload();
+      const hb = await p.textContent("#h-brief");
+      ok(/1\.780 € Hochrechnung laut Brief \+ \d+ € Rentenerhöhung seit dem Brief/.test(hb) && /40,79 € → 42,52 €/.test(hb), "Ergebnis: Unterschied zum Brief wird erklärt (" + hb + ")");
       const er = await p.textContent("#erinnerungen");
       ok(/neuer aktueller Rentenwert/.test(er) && /Ihre Renteninformation ist vom 01\.08\.2025/.test(er), "Erinnerungen: neuer Rentenwert und alte Renteninformation werden gemeldet");
       await p.click('#erinnerungen button:has-text("Verstanden")');
@@ -212,6 +216,9 @@ srv.listen(0, async () => {
       await p.check("#verheiratet");
       const mitSplit = eur(await p.textContent("#paar-netto"));
       ok(mitSplit > gemeinsam && /weniger Steuer im Monat/.test(await p.textContent("#paar-teile")) && /Splitting/.test(await p.textContent("#paar-notiz")), `Paare verheiratet: Splitting senkt die Steuer und wird gezeigt (${gemeinsam} → ${mitSplit})`);
+      const teile = await p.textContent("#paar-teile");
+      const zahlen = (teile.match(/[\d.]+ €/g) || []).map((t) => Number(t.replace(/[^\d]/g, "")));
+      ok(zahlen.length === 4 && zahlen[0] + zahlen[1] + zahlen[2] === zahlen[3] && zahlen[3] === mitSplit && /ab \d+\. \w+ \d{4}/.test(await p.textContent("#paar-ab")), `Paare: gemeinsames Netto als nachrechenbare Rechnung mit „ab …“ (${teile})`);
       await p.evaluate(() => { window.print = () => { window.gedruckt = true; }; });
       await p.click("#drucken");
       const dr = await p.textContent("#druck");
@@ -230,6 +237,17 @@ srv.listen(0, async () => {
       await p.click('#p-wahl-blick button[data-p="1"]');
       await p.click("#partner-weg");
       ok(await p.isHidden("#paar") && (await p.textContent("#h-wer")) === "Ihre Rente" && (await p.evaluate(() => localStorage.getItem("dprente.profil2.v1") || localStorage.getItem("dprente.paar.verheiratet"))) === null, "Paare: Partner/in entfernen löscht die Angaben");
+      // Meine Angaben löschen: erst Rückfrage, dann löschen, „Rückgängig“ holt alles zurück
+      await p.evaluate(() => { document.getElementById("d-box").open = true; });
+      const vorLoeschen = await p.evaluate(() => localStorage.getItem("dprente.profil.v1"));
+      await p.click("#reset");
+      ok(await p.isVisible("#loeschen-frage") && (await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === vorLoeschen, "Löschen: erst eine Rückfrage, noch nichts gelöscht");
+      await p.click("#loeschen-nein");
+      ok(await p.isHidden("#loeschen-frage") && (await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === vorLoeschen, "Löschen: Abbrechen lässt alles stehen");
+      await p.click("#reset"); await p.click("#loeschen-ja");
+      ok((await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === null && await p.isVisible("#geloescht") && await p.isVisible("#beispiel"), "Löschen: nach „Ja, löschen“ weg, Beispielwerte und „Rückgängig“ sichtbar");
+      await p.click("#rueckgaengig");
+      ok((await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === vorLoeschen && await p.isHidden("#geloescht") && await p.isHidden("#beispiel") && (await p.inputValue("#ri_anwartschaft")).startsWith("1.250"), "Löschen: „Rückgängig“ stellt die Angaben wieder her");
       ok(errs.length === 0, "Erweiterungen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }

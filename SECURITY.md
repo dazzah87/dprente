@@ -16,6 +16,6 @@ Bitte **nicht** als öffentliches Issue. Nutzen Sie stattdessen „Report a vuln
 - **Quellen-Wächter** (`.github/workflows/quellen-waechter.yml`) hat nur Leserechte auf den Code und darf Issues anlegen. Er ändert keine Dateien.
 
 ## Grenzen
-- Wer Zugriff auf das entsperrte Gerät hat, kann die gespeicherten Werte sehen. „Beispielwerte laden“ löscht Ihre eingegebenen Werte; die Einstellungen Farbschema und „Assistent erledigt“ bleiben. Alles entfernt das Löschen der Website-Daten im Browser.
+- Wer Zugriff auf das entsperrte Gerät hat, kann die gespeicherten Werte sehen. „Meine Angaben löschen“ (mit Rückfrage, kurz rückgängig zu machen) löscht Ihre eingegebenen Werte und die der Partnerin oder des Partners; die Einstellungen Farbschema und „Assistent erledigt“ bleiben. Alles entfernt das Löschen der Website-Daten im Browser.
 - Die Content Security Policy steht im `<meta>`-Tag, weil GitHub Pages keine eigenen HTTP-Header erlaubt. Damit lässt sich `frame-ancestors` nicht setzen: Die Seite kann in fremde Seiten eingebettet werden (Clickjacking). Das Risiko ist gering, weil die App keine Aktionen mit Folgen außerhalb Ihres Geräts hat.
 - dpRente ist eine Orientierung, keine Rentenauskunft (siehe README).

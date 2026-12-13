@@ -71,8 +71,10 @@ summary:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
 body.wizmode>nav,body.wizmode>section:not(#wiz){display:none}
 .prog{height:6px;background:var(--bg3);border-radius:3px;margin:0 0 22px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pink);width:25%}
 .need{padding-left:1.2em;display:grid;gap:6px;margin:0 0 14px}
-.wege{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:12px 0}
-.weg{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.wege{display:grid;gap:12px;margin:12px 0}
+.weg{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+.weg[open]{padding-bottom:16px}
+.weg>summary{min-height:48px;font-size:17px;color:var(--ink)}
 .weg ol{padding-left:1.4em;margin:8px 0 0;display:grid;gap:8px}
 .weg p{font-size:14px;color:var(--soft);margin:10px 0 0}
 button.link{background:transparent;color:var(--soft);text-decoration:underline}
@@ -238,7 +240,10 @@ summary:focus{outline:none}
   .wrap{max-width:1240px}
   .held{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:64px;align-items:end}
   .held>*{grid-column:1}
-  .held>#h-box{grid-column:2;grid-row:1/span 4;align-self:end;margin:0}
+  .held>#h-box{grid-column:2;grid-row:1/span 6;align-self:start;margin:6px 0 0}
+  /* Schnellwahl in einer Zeile */
+  #f-schnell{flex-wrap:nowrap}
+  #f-schnell button{flex:1 1 auto;white-space:nowrap;font-size:14px;padding:8px 10px}
   #frueher{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:56px;align-items:start}
   #frueher>*{grid-column:1}
   #frueher>#f-box{grid-column:2;grid-row:1/span 6;margin:0;align-self:stretch}
@@ -289,11 +294,13 @@ summary:focus{outline:none}
 /* Betriebsrenten: je Vertrag eine Zeile */
 #bav{margin-top:26px}
 .bav-liste{display:grid;gap:10px;margin:12px 0 4px}
-.bav-zeile{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--hauch)}
+.bav-zeile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--hauch)}
 .bav-zeile select{grid-column:span 1}
 .bav-zeile .bav-extra{grid-column:span 1}
 .bav-zeile .bav-weg{min-height:44px;padding:8px 12px;font-size:14px}
-@media(max-width:600px){.bav-zeile{grid-template-columns:minmax(0,1fr)}.bav-zeile .bav-weg{justify-self:start}}
+@media(max-width:600px){.bav-zeile{grid-template-columns:minmax(0,1fr)}}
+.bav-feld{display:grid;gap:4px}.bav-feld label{font-size:13px;font-weight:600;color:var(--soft)}
+.bav-fuss{grid-column:1/-1;display:flex;justify-content:flex-end}
 #bav .actions{margin:6px 0 8px}
 #bav>.hinweis{margin-bottom:6px}
 #bav .info{margin-bottom:10px}
@@ -320,8 +327,10 @@ summary:focus{outline:none}
 .paar-zahl b{font-size:1.6rem;color:var(--stark)}
 .aktionen{margin-top:14px}
 .aktionen button{font-size:15px;min-height:44px}
-.banner.erinnerung{border-left:4px solid var(--sky)}
-.banner.erinnerung span{flex:1 1 260px}
+.banner.erinnerung{border-left:4px solid var(--sky);font-size:14px;padding:6px 12px;margin-bottom:8px;gap:6px 12px}
+.banner.erinnerung button{min-height:40px;padding:4px 12px;font-size:14px}
+#erinnerungen:not(:empty){margin:14px 0 0}
+.banner.erinnerung span{flex:1 1 220px}
 
 /* Zusammenfassung: nur im Druck sichtbar, schwarz auf weiß, eine Seite */
 #druck{display:none}
@@ -342,3 +351,17 @@ summary:focus{outline:none}
   #druck .personen.zwei{display:grid;grid-template-columns:1fr 1fr;gap:0 16pt}
   #druck .personen.zwei th,#druck .personen.zwei td{font-size:9.5pt}
 }
+
+/* Am Touch-Gerät größere Tippflächen für Aufklapper (Apple empfiehlt 44 px) */
+@media (pointer:coarse){.info>summary{min-height:44px}.faq summary{min-height:44px}}
+/* Fehlende Pflichtangabe */
+input[aria-invalid="true"]{border-color:var(--pinktext);box-shadow:0 0 0 1px var(--pinktext)}
+/* Im Assistenten ist Schritt 4 schon „optional“: kein zweiter Aufklapp-Kasten */
+.wizmode #optional{border:0;padding:0;background:none;margin-top:0}
+.wizmode #optional>summary{display:none}
+/* „ändern“ in der Zeile mit den Versicherungsjahren */
+#f-wz{margin:6px 0 0}
+#f-wz button.link{display:inline;min-height:0;padding:0;border:0;font:inherit;color:var(--link);cursor:pointer}
+/* Schätzhilfe steht unter dem Feld, nicht in der Beschriftungszeile */
+.feld:has(>.info)>#wz-hilfe{order:3;flex:1 1 100%}
+.wz-hilfe{display:grid;gap:6px;margin-top:6px}.wz-hilfe label{font-weight:600;font-size:14px}

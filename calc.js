@@ -178,6 +178,8 @@
       epHeute: r2(epHeute * 1e4) / 1e4, epProJahr: r2(epProMonat * 12 * 1e4) / 1e4,
       ep: r2(ep * 1e4) / 1e4, epRegel: r2(epRegel * 1e4) / 1e4, epEntgangen: r2(Math.max(0, epRegel - ep) * 1e4) / 1e4,
       wartezeit: r2(wz * 10) / 10, rwRi, rwAkt: rwAkt.wert,
+      // Zur Regelaltersgrenze: Hochrechnung zum Rentenwert des Briefs und die Rentenerhöhung seitdem (in ganzen Euro, passend zur Anzeige)
+      briefRente: Math.round(epRegel * rwRi), erhoehungSeitBrief: Math.round(epRegel * rwAkt.wert) - Math.round(epRegel * rwRi),
     };
     if (!beste) return res;
 

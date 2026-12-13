@@ -24,7 +24,7 @@
     ["ri_datum", "Datum der Renteninformation", "datum"],
     ["ri_anwartschaft", "Rentenanwartschaft", "euro"],
     ["ri_prognose", "Hochrechnung", "euro"],
-    ["ri_rentenwert", "Aktueller Rentenwert", "euro"],
+    ["ri_rentenwert", "Aktueller Rentenwert laut Schreiben", "euro"],
     ["geburtsdatum", "Geburtsdatum", "datum"],
   ];
   const status = (t) => { $("ri-status").textContent = t; };
@@ -108,8 +108,12 @@
     const box = $("ri-vorschlag"), liste = $("ri-felder");
     liste.replaceChildren();
     let gefunden = 0;
+    let zeilen = 0;
     for (const [id, label, typ] of FELDER) {
       const v = erg.werte[id];
+      // Geburtsdatum steht meist nicht im Brief: dann keine leere Zeile, nur ein neutraler Hinweis darunter
+      if (id === "geburtsdatum" && v === "") continue;
+      zeilen++;
       const zeile = document.createElement("div"); zeile.className = "ri-zeile";
       const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "ri-cb-" + id; cb.checked = v !== "";
       const lab = document.createElement("label"); lab.htmlFor = cb.id; lab.textContent = label;
@@ -151,11 +155,14 @@
     if (k.beitragSelbst !== "" && k.beitragSelbst != null && k.beitragArbeitgeber !== "" && k.beitragArbeitgeber != null) {
       extra.push(`Bisher eingezahlte Beiträge: ${geld(k.beitragSelbst + k.beitragArbeitgeber)} € (Sie ${geld(k.beitragSelbst)} €, Arbeitgeber ${geld(k.beitragArbeitgeber)} €; nur zur Information)`);
     }
-    if (!erg.werte.geburtsdatum && !$("geburtsdatum").value) hinweise.push("Das Geburtsdatum steht meist nicht in der Renteninformation. Bitte tragen Sie es unter „Meine Daten“ selbst ein.");
-    $("ri-kontrolle").textContent = extra.join(" · ");
-    $("ri-hinweise").textContent = hinweise.join(" ");
+    $("ri-info").textContent = !erg.werte.geburtsdatum && !$("geburtsdatum").value ? "Das Geburtsdatum steht nicht im Brief. Bitte tragen Sie es selbst ein." : "";
+    // Kontrollangaben aufklappbar, damit der Vorschlag kurz bleibt
+    $("ri-kontrolle").replaceChildren(...extra.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
     $("ri-betraege").textContent = erg.betraege.length ? "Alle gefundenen Beträge: " + erg.betraege.map((b) => geld(b) + " €").join(" · ") : "";
-    status(`${art}: ${gefunden} von ${FELDER.length} Werten gefunden. Bitte mit Ihrem Schreiben vergleichen und dann übernehmen.`);
+    $("ri-mehr").hidden = !extra.length && !erg.betraege.length;
+    $("ri-hinweise").textContent = hinweise.join(" ");
+    $("ri-hinweise").hidden = !hinweise.length;
+    status(`${art}: ${gefunden} von ${zeilen} Werten gefunden. Bitte mit Ihrem Schreiben vergleichen und dann übernehmen.`);
     box.hidden = false;
   }
 
@@ -188,6 +195,9 @@
     for (const id of ["ri_datum", "ri_rentenwert"]) if ($(id).value) $("optional").open = true;
     $("ri-vorschlag").hidden = true;
     status(n ? `${n} Werte übernommen. Die Versicherungsjahre stehen nicht in der Renteninformation, bitte prüfen Sie sie selbst.` : "Nichts übernommen.");
+    // Zum ersten noch leeren Pflichtfeld springen
+    const leer = ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute"].map($).find((el) => !el.value.trim());
+    if (leer) { leer.scrollIntoView({ block: "center" }); leer.focus({ preventScroll: true }); }
   });
   $("ri-verwerfen").addEventListener("click", () => { $("ri-vorschlag").hidden = true; status("Verworfen. Es wurde nichts übernommen."); });
 })();

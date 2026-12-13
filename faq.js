@@ -44,12 +44,11 @@
   // Schritt-für-Schritt: Daten besorgen (im Assistenten und unter „Meine Daten“)
   const WEGE = [
     {
-      titel: "Weg A: Renteninformation (Brief, am schnellsten)",
+      titel: "Weg A: Brief einlesen (am schnellsten)",
       schritte: [
         `Suchen Sie Ihre letzte Renteninformation. Die Rentenversicherung schickt sie ab dem 27. Geburtstag jedes Jahr automatisch (${a(Q.drvPost, "Quelle")}).`,
-        "Notieren Sie im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ die beiden Beträge: die Rentenanwartschaft (kleiner) und die Hochrechnung (größer), beide in Euro im Monat. Die Rente wegen voller Erwerbsminderung brauchen Sie nicht.",
-        "Notieren Sie das Datum des Schreibens.",
-        "Tragen Sie die Werte im nächsten Schritt ein.",
+        "Im nächsten Schritt „PDF oder Foto wählen“: Die App liest Rentenanwartschaft, Hochrechnung und Datum selbst und zeigt sie Ihnen zur Kontrolle.",
+        "Kein PDF und kein Foto zur Hand? Dann abtippen: im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ die Rentenanwartschaft (kleiner) und die Hochrechnung (größer), dazu das Datum des Schreibens. Die Rente wegen voller Erwerbsminderung brauchen Sie nicht.",
       ],
     },
     {
@@ -70,7 +69,7 @@
       schritte: [
         `Die Renteninformation nennt keine Versicherungsjahre. Der Versicherungsverlauf listet Ihre Zeiten. Sie bekommen ihn mit der ersten Renteninformation und können ihn jederzeit bei der Rentenversicherung anfordern (${a(Q.drvPost, "Quelle")}).`,
         `Online geht das über die ${a(Q.drvOd, "Online-Services der DRV")}.`,
-        "Zählen Sie die Jahre grob zusammen. Für die App reicht eine halbjährliche Genauigkeit.",
+        "Zählen Sie die Jahre grob zusammen. Für die App reicht eine halbjährliche Genauigkeit. Am Feld „Versicherungsjahre“ hilft eine Schätzhilfe.",
       ],
     },
   ];

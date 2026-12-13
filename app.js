@@ -53,27 +53,31 @@
     $("kv_zusatz").closest(".feld").hidden = privat;
   }
   // Betriebsrenten: Zeilen mit Name und Monatsbetrag, per DOM erzeugt (kein innerHTML mit Nutzertext)
+  // Je Zeile sichtbare Beschriftungen; „Entfernen“ am Ende, damit man es nicht versehentlich trifft
+  let bavNr = 0;
   function bavZeile(e) {
     const el = (tag, cls, props = {}) => Object.assign(document.createElement(tag), { className: cls }, props);
     const geld = (x) => Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const nr = ++bavNr;
     const z = el("div", "bav-zeile");
-    const n = el("input", "bav-name", { type: "text", maxLength: 60, placeholder: "z. B. VBL", value: (e && e.name) || "" }); n.setAttribute("aria-label", "Name des Vertrags");
-    const feldMit = (input, einheit) => { const w = el("div", "eingabe mit zahl"); const u = el("span", "einheit", { textContent: einheit }); u.setAttribute("aria-hidden", "true"); w.append(input, u); return w; };
-    const b = el("input", "bav-betrag", { type: "text", inputMode: "decimal", placeholder: "0,00", value: e && e.betrag !== "" && e.betrag != null ? geld(e.betrag) : "" });
-    b.setAttribute("aria-label", "Betrag ab Regelaltersgrenze in € pro Monat, brutto");
+    const feld = (control, text, cls = "") => { control.id = `bav-${nr}-${control.className.split(" ")[0]}`; const w = el("div", "bav-feld " + cls); w.append(el("label", "", { htmlFor: control.id, textContent: text }), control._huelle || control); return w; };
+    const mitEinheit = (input, einheit) => { const w = el("div", "eingabe mit zahl"); const u = el("span", "einheit", { textContent: einheit }); u.setAttribute("aria-hidden", "true"); w.append(input, u); input._huelle = w; return input; };
+    const n = el("input", "bav-name", { type: "text", maxLength: 60, placeholder: "z. B. VBL", value: (e && e.name) || "" });
+    const b = mitEinheit(el("input", "bav-betrag", { type: "text", inputMode: "decimal", placeholder: "0,00", value: e && e.betrag !== "" && e.betrag != null ? geld(e.betrag) : "" }), "€ / Monat");
     b.addEventListener("change", () => { const v = zahl(b.value); if (v !== "" && !Number.isNaN(v)) b.value = geld(v); });
     const x = el("button", "ghost bav-weg", { type: "button", textContent: "Entfernen" }); x.setAttribute("aria-label", "Diesen Vertrag entfernen");
     x.addEventListener("click", () => { z.remove(); bavKnopf(); formGeaendert(); });
-    const auswahl = (cls, label, opts, wert) => { const s = el("select", cls); s.setAttribute("aria-label", label); for (const [v, t] of opts) s.append(el("option", "", { value: v, textContent: t })); s.value = wert; return s; };
-    const art = auswahl("bav-art", "Art der Rente", [["andere", "Betriebsrente"], ["vbl", "VBL / Zusatzversorgung öff. Dienst"], ["riester", "Riester-Rente"], ["ruerup", "Rürup-Rente (Basisrente)"], ["privat", "Private Rentenversicherung"]], (e && e.art) || "andere");
-    const st = auswahl("bav-steuer", "Besteuerung", [["voll", "Steuer: voll"], ["ertrag", "Steuer: nur Ertragsanteil"], ["teil", "Steuer: teils voll, Rest Ertragsanteil"]], (e && e.steuer) || "voll");
-    const anteil = el("input", "bav-anteil", { type: "text", inputMode: "decimal", placeholder: "z. B. 40", value: e && e.anteilVoll !== "" && e.anteilVoll != null ? zahlText(e.anteilVoll) : "" }); anteil.setAttribute("aria-label", "Voll steuerpflichtiger Anteil in Prozent");
-    const kz = el("input", "bav-kuerzung", { type: "text", inputMode: "decimal", placeholder: "unbekannt", value: e && e.kuerzung !== "" && e.kuerzung != null ? zahlText(e.kuerzung) : "" }); kz.setAttribute("aria-label", "Kürzung je Monat früher in Prozent, laut Vertrag");
-    const anteilW = feldMit(anteil, "% voll"), kzW = feldMit(kz, "% je Monat");
-    anteilW.classList.add("bav-extra"); kzW.classList.add("bav-extra");
-    const zeigen = () => { const bav = art.value === "andere" || art.value === "vbl"; st.hidden = !bav; anteilW.hidden = !bav || st.value !== "teil"; kzW.hidden = art.value === "vbl"; };
+    const auswahl = (cls, opts, wert) => { const s = el("select", cls); for (const [v, t] of opts) s.append(el("option", "", { value: v, textContent: t })); s.value = wert; return s; };
+    const art = auswahl("bav-art", [["andere", "Betriebsrente"], ["vbl", "VBL / Zusatzversorgung öff. Dienst"], ["riester", "Riester-Rente"], ["ruerup", "Rürup-Rente (Basisrente)"], ["privat", "Private Rentenversicherung"]], (e && e.art) || "andere");
+    const st = auswahl("bav-steuer", [["voll", "voll (im Zweifel)"], ["ertrag", "nur mit dem Ertragsanteil (kleiner Teil)"], ["teil", "teils voll, teils Ertragsanteil"]], (e && e.steuer) || "voll");
+    const anteil = mitEinheit(el("input", "bav-anteil", { type: "text", inputMode: "decimal", placeholder: "z. B. 40", value: e && e.anteilVoll !== "" && e.anteilVoll != null ? zahlText(e.anteilVoll) : "" }), "% voll");
+    const kz = mitEinheit(el("input", "bav-kuerzung", { type: "text", inputMode: "decimal", placeholder: "unbekannt", value: e && e.kuerzung !== "" && e.kuerzung != null ? zahlText(e.kuerzung) : "" }), "% je Monat");
+    const fName = feld(n, "Name"), fBetrag = feld(b, "Betrag ab Regelaltersgrenze, brutto"), fArt = feld(art, "Art");
+    const fSt = feld(st, "Wie wird sie versteuert?"), fAnteil = feld(anteil, "Davon voll versteuert", "bav-extra"), fKz = feld(kz, "Kürzung je Monat früher (laut Vertrag)", "bav-extra");
+    const zeigen = () => { const bav = art.value === "andere" || art.value === "vbl"; fSt.hidden = !bav; fAnteil.hidden = !bav || st.value !== "teil"; fKz.hidden = art.value === "vbl"; };
     art.addEventListener("change", zeigen); st.addEventListener("change", zeigen); zeigen();
-    z.append(n, feldMit(b, "€ / Monat"), x, art, st, anteilW, kzW);
+    const fuss = el("div", "bav-fuss"); fuss.append(x);
+    z.append(fName, fBetrag, fArt, fSt, fAnteil, fKz, fuss);
     return z;
   }
   function bavKnopf() { $("bav-neu").hidden = $("bav-liste").children.length >= 10; }
@@ -121,17 +125,16 @@
     $("beispiel").hidden = !istBeispiel || aktiv !== 0;
     personWahl();
     paar();
-    const fehlt = [];
-    if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
-    if (!profil.ri_datum) fehlt.push("Datum der Renteninformation");
-    if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
-    if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
-    if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
+    const { fehlt, ids } = offen(profil);
+    markieren(istBeispiel && aktiv === 0 ? [] : ids);
     if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
     if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
     if (p.ri_prognose < p.ri_anwartschaft) { fehler("Die Hochrechnung ist kleiner als die Rentenanwartschaft. Bitte prüfen: die Rentenanwartschaft ist der kleinere Betrag, die Hochrechnung der größere."); return; }
     const rw = C.rentenwertAm(p.ri_datum);
-    $("rw-hint").textContent = rw ? `Leer lassen: ${eur2(rw.wert)} (gültig ab ${rw.ab.split("-").reverse().join(".")}).` : "Für dieses Datum ist kein Rentenwert hinterlegt: bitte aus dem Schreiben eintragen.";
+    // Rentenwert des Briefs und heutiger Wert klar trennen: die Erhöhung seit dem Brief rechnet die App selbst dazu
+    const rwHeute = C.rentenwertAm(heute), eigenRw = profil.ri_rentenwert !== "" && profil.ri_rentenwert != null;
+    const seit = rwHeute && (eigenRw ? Number(profil.ri_rentenwert) : rw && rw.wert) !== rwHeute.wert ? ` Heute gilt ${eur2(rwHeute.wert)}; die Erhöhung seit dem Schreiben rechnet die App selbst dazu.` : "";
+    $("rw-hint").textContent = eigenRw ? `Wert zum Datum Ihres Schreibens.${seit}` : rw ? `Leer lassen: die App setzt ${eur2(rw.wert)} ein, den Wert zum Datum Ihres Schreibens.${seit}` : "Für dieses Datum ist kein Rentenwert hinterlegt: bitte aus dem Schreiben eintragen.";
     liste = C.szenarien(p);
     if (liste[0] && liste[0].fehler) { fehler(liste[0].fehler); return; }
     const G = C.grenzen(p.geburtsdatum);
@@ -148,6 +151,22 @@
     sl.value = idx;
     hero(liste[regelIdx], p);
     frueher();
+  }
+  // Fehlende Pflichtangaben: Texte für die Meldung und die Felder, die rot umrandet werden
+  function offen(p) {
+    const fehlt = [], ids = [];
+    const f = (id, t) => { fehlt.push(t); ids.push(id); };
+    if (!p.geburtsdatum) f("geburtsdatum", datumHinweis("geburtsdatum"));
+    if (!p.ri_datum) f("ri_datum", "Datum der Renteninformation");
+    if (p.ri_anwartschaft === "" || !(p.ri_anwartschaft >= 0)) f("ri_anwartschaft", "Rentenanwartschaft");
+    if (!(p.ri_prognose > 0)) f("ri_prognose", "Hochrechnung");
+    if (p.wartezeit_heute === "") f("wartezeit_heute", "Versicherungsjahre");
+    return { fehlt, ids };
+  }
+  function markieren(ids) {
+    for (const id of ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute"]) {
+      if (ids.includes(id)) $(id).setAttribute("aria-invalid", "true"); else $(id).removeAttribute("aria-invalid");
+    }
   }
   function firstPossible() { const i = liste.findIndex((r) => r.moeglich); return i < 0 ? regelIdx : i; }
   function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; $("d-box").open = true; }
@@ -186,6 +205,10 @@
   function hero(r, p) {
     zaehle($("h-netto"), r.netto);
     $("h-brutto").textContent = eur(r.bruttoGesamt);
+    // Warum mehr als im Brief: die Rentenerhöhungen seit dem Datum des Schreibens sind eingerechnet
+    const hb = $("h-brief");
+    hb.hidden = !(r.erhoehungSeitBrief > 0);
+    hb.textContent = hb.hidden ? "" : `Gesetzliche Rente ${eur(r.brutto)} = ${eur(r.briefRente)} Hochrechnung laut Brief + ${eur(r.erhoehungSeitBrief)} Rentenerhöhung seit dem Brief (Rentenwert ${eur2(r.rwRi)} → ${eur2(r.rwAkt)}).`;
     $("h-beginn").textContent = datumLang(r.beginn);
     $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
@@ -208,6 +231,7 @@
     const fs = $("f-satz");
     fs.innerHTML = satz(r, reg, alter);
     fs.classList.remove("neu"); void fs.offsetWidth; fs.classList.add("neu");
+    $("f-wz-text").textContent = `Gerechnet mit ${zahlText(profil.wartezeit_heute)} Versicherungsjahren bis heute${istBeispiel && aktiv === 0 ? " (Beispiel)" : ""}.`;
     schnell();
     $("f-minus").disabled = idx <= 0;
     $("f-plus").disabled = idx >= liste.length - 1;
@@ -215,7 +239,7 @@
     const diff = (a, b) => (a - b >= 0 ? "+" : "−") + " " + eur(Math.abs(a - b)) + " zur Regelaltersrente";
     if (r.moeglich) {
       $("f-netto").textContent = eur(r.netto);
-      $("f-netto-d").textContent = diff(r.netto, reg.netto);
+      $("f-netto-d").textContent = diff(r.netto, reg.netto) + (r.netto < reg.netto ? ". Netto sinkt weniger als brutto, weil auch Beiträge und Steuer kleiner werden." : "");
       $("f-brutto").textContent = eur(r.bruttoGesamt);
       $("f-brutto-d").textContent = diff(r.bruttoGesamt, reg.bruttoGesamt);
       $("f-abschlag").innerHTML = r.monateFrueh ? `<em>${esc(C.pct(1 - r.zugangsfaktor, 1))}</em>` : r.zuschlagMonate ? `+ ${esc(C.pct(r.zugangsfaktor - 1, 1))}` : "keiner";
@@ -229,7 +253,7 @@
       for (const id of ["f-netto-d", "f-brutto-d", "f-abschlag-d"]) $(id).textContent = "";
     }
     $("f-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
-    $("f-ep-d").textContent = r.epEntgangen ? `≈ ${eur2(r.epEntgangen * r.rwAkt)} brutto im Monat weniger, wenn Sie bis dahin weiter wie bisher einzahlen würden` : "keine";
+    $("f-ep-d").textContent = r.epEntgangen ? `Weil Sie kürzer einzahlen: ≈ ${eur(r.epEntgangen * r.rwAkt)} brutto im Monat weniger (Annahme: Beiträge wie bisher)` : "keine";
     $("f-slider").setAttribute("aria-valuetext", `${r.beginnText}, ${r.moeglich ? eur(r.netto) + " netto" : "nicht möglich"}`);
     $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✗"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · ${link([].concat(a.quelle)[0].url, [].concat(a.quelle).map((q) => q.titel).join(", "))}</span></li>`).join("");
     rechenweg(r.moeglich ? r : reg);
@@ -245,7 +269,13 @@
     }
     const d = Math.round(r.netto - reg.netto);
     if (idx === regelIdx) return `Das ist Ihre Regelaltersgrenze: ohne Abschlag.`;
-    if (d < 0) return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang. ${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag, ${esc(C.num(r.epEntgangen, 2))} Entgeltpunkte weniger.`;
+    if (d < 0) {
+      // Zwei Gründe in Klartext: Abschlag und kürzere Einzahlzeit (Entgeltpunkte stehen in den Details)
+      const m = reg.beginnMi - r.beginnMi, j = Math.floor(m / 12), mm = m % 12;
+      const dauer = [j ? `${j} ${j === 1 ? "Jahr" : "Jahre"}` : "", mm ? `${mm} ${mm === 1 ? "Monat" : "Monate"}` : ""].filter(Boolean).join(" und ");
+      const abschlag = r.monateFrueh ? `${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag` : "kein Abschlag";
+      return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang: ${abschlag}${r.epEntgangen ? `, und Sie zahlen ${esc(dauer)} kürzer ein` : ""}.`;
+    }
     // Annahme offen sagen: nach der Regelaltersgrenze wird weiter gearbeitet und eingezahlt (wie beim früheren Beginn bis dahin)
     return d > 0 ? `<b>${esc(eur(d))} mehr</b> im Monat als mit der Regelaltersgrenze${r.zuschlagMonate ? `, ${esc(C.pct(r.zugangsfaktor - 1, 1))} Zuschlag` : ""}. Gerechnet ist, dass Sie bis dahin weiter arbeiten und Beiträge zahlen.` : "Genauso viel wie mit der Regelaltersgrenze.";
   }
@@ -412,11 +442,37 @@
     if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = feldText(el.id, n); }
     if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
   });
-  $("reset").addEventListener("click", () => {
+  // Meine Angaben löschen: erst nachfragen, danach einige Sekunden „Rückgängig“ anbieten
+  // Schätzhilfe Versicherungsjahre (Rechnung in util.js)
+  $("wz-ok").addEventListener("click", () => {
+    const j = window.DP_UTIL.jahreSchaetzen($("wz-seit").value.trim(), $("wz-luecke").value.trim() === "" ? "" : zahl($("wz-luecke").value), heute);
+    if (j === "") { $("wz-erg").textContent = "Bitte ein Jahr wie 1987 eintragen; Jahre ohne Beiträge leer lassen oder als Zahl."; return; }
+    $("wartezeit_heute").value = zahlText(j);
+    $("wz-erg").textContent = `${zahlText(j)} Jahre eingetragen.`;
+    $("form").dispatchEvent(new Event("input"));
+  });
+  $("f-wz-aendern").addEventListener("click", () => { $("d-box").open = true; $("wartezeit_heute").scrollIntoView({ block: "center", behavior: ruhig() ? "auto" : "smooth" }); $("wartezeit_heute").focus({ preventScroll: true }); });
+  $("reset").addEventListener("click", () => { $("loeschen-frage").hidden = false; $("loeschen-ja").focus(); });
+  $("loeschen-nein").addEventListener("click", () => { $("loeschen-frage").hidden = true; $("reset").focus(); });
+  let rueckTimer = null;
+  $("loeschen-ja").addEventListener("click", () => {
+    $("loeschen-frage").hidden = true;
+    const vorher = {};
+    try { for (const k of [KEY, KEY2, VKEY]) vorher[k] = localStorage.getItem(k); } catch { /* */ }
     personen[1] = null; aktiv = 0; profil = { ...BEISPIEL }; personen[0] = profil; istBeispiel = true;
     verheiratet = false;
-    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY2); localStorage.removeItem(VKEY); } catch { /* */ }
+    try { for (const k of [KEY, KEY2, VKEY]) localStorage.removeItem(k); } catch { /* */ }
     formFuellen(); idx = 0; render(); erinnerungen();
+    const z = $("geloescht"); z.hidden = false; $("rueckgaengig").focus();
+    clearTimeout(rueckTimer); rueckTimer = setTimeout(() => { z.hidden = true; }, 15000);
+    $("rueckgaengig").onclick = () => {
+      clearTimeout(rueckTimer); z.hidden = true;
+      try { for (const [k, v] of Object.entries(vorher)) if (v != null) localStorage.setItem(k, v); } catch { /* */ }
+      const p0 = laden(), p1 = laden(KEY2);
+      if (p0) { profil = p0; personen[0] = p0; istBeispiel = false; }
+      personen[1] = p1; verheiratet = vorher[VKEY] === "1";
+      formFuellen(); idx = 0; render(); erinnerungen();
+    };
   });
 
   const gespeichert = laden();
@@ -432,7 +488,8 @@
   mo.observe(document.body, { childList: true, subtree: true });
 
   // ---- Schritt-für-Schritt-Wege (feste HTML-Texte aus faq.js) ----
-  const wegeHtml = () => (window.DP_WEGE || []).map((w) => `<div class="weg"><h3>${esc(w.titel)}</h3><ol>${w.schritte.map((t) => `<li>${t}</li>`).join("")}</ol>${w.fuss ? `<p>${w.fuss}</p>` : ""}</div>`).join("");
+  // Jeder Weg aufklappbar: man öffnet nur den, den man geht (am iPhone sonst sehr lang)
+  const wegeHtml = () => (window.DP_WEGE || []).map((w) => `<details class="weg"><summary>${esc(w.titel)}</summary><ol>${w.schritte.map((t) => `<li>${t}</li>`).join("")}</ol>${w.fuss ? `<p>${w.fuss}</p>` : ""}</details>`).join("");
 
   // ---- Geführter Einstieg ----
   const WKEY = "dprente.assistent.fertig";
@@ -457,7 +514,7 @@
     $("wiz-slot4").append(optional);
     optional.open = true;
     // Beispielwerte nicht in den Assistenten übernehmen, auch nicht die optionalen (sonst bleibt z. B. 2,9 % fest stehen)
-    if (istBeispiel) { for (const f of FELDER) { const el = $(f); if (el.type === "checkbox") el.checked = false; else el.value = ""; } }
+    if (istBeispiel) { for (const f of FELDER) { const el = $(f); if (el.type === "checkbox") el.checked = false; else if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; } kvArtZeigen(); }
     document.body.classList.add("wizmode");
     $("wiz").hidden = false;
     wizShow(1);
@@ -482,13 +539,14 @@
     if (wStep === 3) {
       const p = formLesen();
       if (letzteFehler.length) { const e = $("wiz-err"); e.textContent = letzteFehler.join(" "); e.hidden = false; return; }
-      const fehlt = [];
-      if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
-      if (!p.ri_datum) fehlt.push("Datum der Renteninformation");
-      if (p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
-      if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
-      if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
-      if (fehlt.length) { const e = $("wiz-err"); e.textContent = "Bitte noch eintragen: " + fehlt.join(", ") + "."; e.hidden = false; return; }
+      const { fehlt, ids } = offen(p);
+      markieren(ids);
+      if (fehlt.length) {
+        const e = $("wiz-err"); e.textContent = "Bitte noch eintragen: " + fehlt.join(", ") + "."; e.hidden = false;
+        // Zum ersten fehlenden Feld springen (am iPhone sieht man die Meldung unten sonst nicht zusammen mit dem Feld)
+        const el = $(ids[0]); el.scrollIntoView({ block: "center", behavior: ruhig() ? "auto" : "smooth" }); el.focus({ preventScroll: true });
+        return;
+      }
       if (p.ri_prognose < p.ri_anwartschaft) { const e = $("wiz-err"); e.textContent = "Die Hochrechnung ist kleiner als die bisherige Anwartschaft. Bitte die Werte tauschen oder prüfen."; e.hidden = false; return; }
       profil = p; if (aktiv === 0) istBeispiel = false; speichern();
     }
@@ -571,10 +629,17 @@
     const hat = !!personen[1];
     $("paar").hidden = !hat;
     if (!hat) return;
-    const { a, b, netto, split, notiz } = paarWerte();
-    const teil = (r, wer) => (r ? `${wer} ${eur(r.netto)} ab ${datumLang(r.beginn)}` : `${wer}: Angaben fehlen noch`);
-    $("paar-netto").textContent = netto == null ? "–" : eur(netto);
-    $("paar-teile").textContent = `${teil(a, "Sie")} · ${teil(b, "Partner/in")}` + (split ? ` · gemeinsame Steuererklärung: ${eur(split.vorteil)} weniger Steuer im Monat` : "");
+    const { a, b, split, notiz } = paarWerte();
+    // Summe aus den angezeigten ganzen Euro, damit die Rechnung darunter auf den Euro aufgeht
+    const ganz = a && b ? Math.round(a.netto) + Math.round(b.netto) + (split ? Math.round(split.vorteil) : 0) : null;
+    $("paar-netto").textContent = ganz == null ? "–" : eur(ganz);
+    // Ab wann der gemeinsame Betrag gilt: wenn beide Renten laufen (der spätere Beginn)
+    const spaeter = a && b ? (a.beginnMi >= b.beginnMi ? a : b) : null;
+    $("paar-ab").textContent = spaeter ? ` ab ${datumLang(spaeter.beginn)}` : "";
+    // Als kleine Rechnung, damit sich der Betrag nachrechnen lässt
+    $("paar-teile").textContent = a && b
+      ? `Sie ${eur(a.netto)} (ab ${datumLang(a.beginn)}) + Partner/in ${eur(b.netto)} (ab ${datumLang(b.beginn)})` + (split ? ` + ${eur(split.vorteil)} weniger Steuer im Monat durch gemeinsame Steuererklärung` : "") + ` = ${eur(ganz)}`
+      : `${a ? `Sie ${eur(a.netto)}` : "Sie: Angaben fehlen noch"} · ${b ? `Partner/in ${eur(b.netto)}` : "Partner/in: Angaben fehlen noch"}`;
     $("paar-notiz").textContent = notiz;
   }
 
@@ -587,13 +652,13 @@
     // Neuer aktueller Rentenwert seit dem letzten Besuch (kommt mit einem Update der App)
     const rw = C.rentenwertAm(heute), gesehen = lies(RWKEY);
     if (rw && !gesehen) setze(RWKEY, rw.ab);
-    else if (rw && gesehen < rw.ab) liste2.push({ text: `Seit ${datumLang(rw.ab)} gilt ein neuer aktueller Rentenwert: ${eur2(rw.wert)}. Ihr Ergebnis ist damit schon neu gerechnet.`, ok: ["Verstanden", () => setze(RWKEY, rw.ab)] });
+    else if (rw && gesehen < rw.ab) liste2.push({ text: `Seit ${datumLang(rw.ab)} gilt ein neuer aktueller Rentenwert (${eur2(rw.wert)}), schon eingerechnet.`, ok: ["Verstanden", () => setze(RWKEY, rw.ab)] });
     // Renteninformation älter als ein Jahr: in der Regel kommt jedes Jahr eine neue
     const vorEinemJahr = `${Number(heute.slice(0, 4)) - 1}${heute.slice(4)}`;
     personen.forEach((p, i) => {
       if (!p || (i === 0 && istBeispiel) || !p.ri_datum || p.ri_datum > vorEinemJahr || lies(RIKEY + i) === p.ri_datum) return;
       liste2.push({
-        text: `${i ? "Die Renteninformation Ihrer Partnerin oder Ihres Partners" : "Ihre Renteninformation"} ist vom ${datumText(p.ri_datum)}. In der Regel kommt jedes Jahr eine neue. Mit dem neuen Brief wird die Rechnung genauer.`,
+        text: `${i ? "Die Renteninformation Partner/in" : "Ihre Renteninformation"} ist vom ${datumText(p.ri_datum)}. Ist eine neuere gekommen?`,
         los: ["Neue einlesen", () => { wechseln(i); einlesenStarten(); }],
         ok: ["Ausblenden", () => setze(RIKEY + i, p.ri_datum)],
       });
@@ -643,7 +708,8 @@
       if (!r) return `<div class="person"><h2>${esc(wer)}</h2><p>Angaben unvollständig.</p></div>`;
       let h = `<div class="person"><h2>${esc(wer)}</h2><table>` +
         zeile("Regelaltersrente ab", datumLang(r.beginn)) + zeile("Beginn mit", alterMit(r.grenzen.regel.alter)) +
-        (r.bav ? zeile("Gesetzliche Rente", eur2(r.brutto)) + zeile("Weitere Renten", eur2(r.bav)) : "") + zeile("Brutto im Monat", eur2(r.bruttoGesamt)) +
+        zeile("Gesetzliche Rente", eur2(r.brutto)) + (r.erhoehungSeitBrief > 0 ? zeile("davon Hochrechnung laut Brief", eur(r.briefRente)) + zeile("davon Rentenerhöhung seit dem Brief", eur(r.erhoehungSeitBrief)) : "") +
+        (r.bav ? zeile("Weitere Renten", eur2(r.bav)) : "") + zeile("Brutto im Monat", eur2(r.bruttoGesamt)) +
         zeile("Krankenversicherung", "− " + eur2(r.kvGesamt)) + zeile("Pflegeversicherung", "− " + eur2(r.pvGesamt)) + zeile("Steuer", "− " + eur2(r.steuer)) +
         zeile("Netto im Monat", eur2(r.netto)) + "</table>";
       if (gewaehlt && gewaehlt.moeglich && gewaehlt.beginnMi !== r.beginnMi) {
@@ -660,7 +726,7 @@
     const pw = paarWerte();
     $("druck").innerHTML = `<h1>dpRente: Zusammenfassung</h1><p>Erstellt am ${esc(datumText(heute))} · Version ${esc(vText(V.version, V.commit))}${istBeispiel ? " · <b>Beispielwerte</b>" : ""}</p>` +
       (personen[1] ? `<p class="gemeinsam">Gemeinsam: <b>${pw.netto == null ? "–" : esc(eur2(pw.netto))}</b> netto im Monat${pw.split ? `, davon ${esc(eur2(pw.split.vorteil))} weniger Steuer durch gemeinsame Steuererklärung` : ""}.</p><p>${esc(pw.notiz)}</p>` : "") +
-      `<div class="personen${personen[1] ? " zwei" : ""}">` + block(personen[0], personen[1] ? "Sie" : "Ihre Rente", aktiv === 0 ? sel : null) + block(personen[1], "Partner/in", aktiv === 1 ? sel : null) + "</div>" +
+      `<div class="personen${personen[1] ? " zwei" : ""}">` + block(personen[0], personen[1] ? "Sie" : "Ihre Rente", personen[1] ? null : sel) + block(personen[1], "Partner/in", null) + "</div>" +
       `<p class="klein">Orientierung, keine Rentenauskunft: heutige Werte und Beitragssätze, ohne künftige Rentenerhöhungen. Verbindlich ist allein die Rentenauskunft der Deutschen Rentenversicherung. Rechenweg und Quellen: ${esc(location.href.split(/[?#]/)[0])}</p>`;
   }
   $("drucken").addEventListener("click", () => { druckFuellen(); window.print(); });

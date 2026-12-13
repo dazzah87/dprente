@@ -549,3 +549,14 @@ test("paarSteuer(): Splitting senkt die Steuer bei ungleichen Renten, bei gleich
   assert.match(C.paarSteuer(reich, reich).soliHinweis, /Soli/);
   assert.equal(u.soliHinweis, null);
 });
+
+test("jahreSchaetzen(): Jahre seit Beginn minus Lücken, ungültige Eingaben leer", () => {
+  assert.equal(U.jahreSchaetzen(1987, 3, "2026-12-13"), 36);
+  assert.equal(U.jahreSchaetzen("1987", "", "2026-12-13"), 39);
+  assert.equal(U.jahreSchaetzen(2020, 10, "2026-12-13"), 0);
+  assert.equal(U.jahreSchaetzen(1949, 0, "2026-12-13"), "");
+  assert.equal(U.jahreSchaetzen(2027, 0, "2026-12-13"), "");
+  assert.equal(U.jahreSchaetzen("abc", 0, "2026-12-13"), "");
+  assert.equal(U.jahreSchaetzen(1990, -1, "2026-12-13"), "");
+  assert.equal(U.jahreSchaetzen(1990, null, "2026-12-13"), 36);
+});

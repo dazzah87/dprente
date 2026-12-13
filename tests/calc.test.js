@@ -64,3 +64,15 @@ test("PV: kinderlos 4,2 %, mit Kind 3,6 %", () => {
   assert.equal(Math.round(C.rechne({ ...profil, kinder: [] }, G.regel.monat).pvSatz * 1000) / 1000, 0.042);
   assert.equal(C.rechne(profil, G.regel.monat).pvSatz, 0.036);
 });
+
+test("Brief und heute: Hochrechnung laut Brief + Rentenerhöhung seit dem Brief = Brutto zur Regelaltersgrenze", () => {
+  const p = { ...profil, ri_datum: "2025-08-01", ri_anwartschaft: 1250, ri_prognose: 1780 };
+  const G = C.grenzen(p.geburtsdatum);
+  const r = C.rechne(p, G.regel.monat);
+  assert.equal(r.briefRente, 1780);
+  assert.equal(r.erhoehungSeitBrief, Math.round(1780 * 42.52 / 40.79) - 1780);
+  assert.equal(r.briefRente + r.erhoehungSeitBrief, Math.round(r.brutto));
+  // Brief mit heutigem Rentenwert: keine Erhöhung
+  const r2 = C.rechne({ ...p, ri_datum: "2026-08-01" }, G.regel.monat);
+  assert.equal(r2.erhoehungSeitBrief, 0);
+});

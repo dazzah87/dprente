@@ -100,6 +100,16 @@
     return { profil: p, fehler };
   }
 
+  /**
+   * Schätzhilfe Versicherungsjahre: Jahre seit Beginn der ersten Ausbildung oder Arbeit bis heute, minus Jahre ohne Beiträge.
+   * seit: Jahr (z. B. 1987), luecken: Jahre (leer = 0), heute: "YYYY-MM-DD". Ungültig → "".
+   */
+  function jahreSchaetzen(seit, luecken, heute) {
+    const hj = Number(String(heute).slice(0, 4)), s = Number(seit), l = luecken === "" || luecken == null ? 0 : Number(luecken);
+    if (!Number.isInteger(s) || s < 1950 || s > hj || !Number.isFinite(l) || l < 0) return "";
+    return Math.max(0, hj - s - l);
+  }
+
   /** Externe Links: nur https, öffnen ohne Referrer und ohne Zugriff auf diese Seite. */
   const link = (url, text) => (/^https:\/\//.test(url) ? `<a href="${esc(url)}" rel="noopener noreferrer external">${esc(text)}</a>` : esc(text));
 
@@ -221,7 +231,7 @@
     return { werte, kontrolle, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
   }
 
-  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
+  const api = { esc, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
