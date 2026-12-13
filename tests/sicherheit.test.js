@@ -111,7 +111,7 @@ test("datumLesen(): deutsche Schreibweisen, ISO, unvollständig, ungültig", () 
 
 test("Version: version.js wird zuerst geladen, vom Service Worker genutzt und gecacht", () => {
   const v = fs.readFileSync(path.join(root, "version.js"), "utf8");
-  assert.match(v, /self\.DP_VERSION = \{ nummer: \d+, datum: "\d{4}-\d{2}-\d{2}" \};/);
+  assert.match(v, /self\.DP_VERSION = \{ version: "\d+\.\d+", commit: "[0-9a-f]{0,40}", nummer: \d+, datum: "\d{4}-\d{2}-\d{2}" \};/);
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   assert.match(sw, /importScripts\("\.\/version\.js"\)/);
   assert.ok(sw.includes('"./version.js"'));

@@ -75,11 +75,11 @@ srv.listen(0, async () => {
       await p.click(".bav-zeile:nth-child(2) .bav-weg"); await p.click(".bav-zeile:nth-child(1) .bav-weg"); await p.waitForTimeout(900);
       ok((await p.textContent("#h-brutto")) === bruttoVor, `${name}: Entfernen stellt den alten Wert wieder her`);
       ok((await p.getAttribute("#kv_zusatz", "placeholder")) === "2,9", `${name}: Zusatzbeitrag-Vorgabe aus params.js`);
-      ok((await p.textContent("#v-nr")) === /nummer: (\d+)/.exec(fs.readFileSync(path.join(root, "version.js"), "utf8"))[1] && /aktuell/.test(await p.textContent("#v-status")), `${name}: Version unten angezeigt und als aktuell geprüft`);
-      await p.route("**/version.js?pruefen=*", (rt) => rt.fulfill({ contentType: "text/javascript", body: 'self.DP_VERSION = { nummer: 99, datum: "2030-01-01" };' }));
+      ok((await p.textContent("#v-nr")).startsWith(/version: "([0-9.]+)"/.exec(fs.readFileSync(path.join(root, "version.js"), "utf8"))[1]) && /aktuell/.test(await p.textContent("#v-status")), `${name}: Version unten angezeigt und als aktuell geprüft`);
+      await p.route("**/version.js?pruefen=*", (rt) => rt.fulfill({ contentType: "text/javascript", body: 'self.DP_VERSION = { version: "9.9", commit: "abc1234", nummer: 99, datum: "2030-01-01" };' }));
       await p.click("#v-pruefen");
       await p.waitForSelector("#v-update", { state: "visible" });
-      ok(/Version 99 ist verfügbar/.test(await p.textContent("#v-status")), `${name}: neue Version auf GitHub wird erkannt, Knopf zum Aktualisieren erscheint`);
+      ok(/Version 9\.9 \(abc1234\) ist verfügbar/.test(await p.textContent("#v-status")), `${name}: neue Version auf GitHub wird erkannt, Knopf zum Aktualisieren erscheint`);
       // Aktualisieren: lädt neu; bleibt die alte Version, wird einmal hart neu geladen und dann ehrlich gemeldet
       await Promise.all([p.waitForURL(/hart=1/, { timeout: 15000 }).catch(() => {}), p.click("#v-update")]);
       await p.waitForFunction(() => !location.search && /nicht geklappt/.test(document.getElementById("v-status").textContent), null, { timeout: 15000 }).catch(() => {});

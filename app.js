@@ -442,7 +442,8 @@
 
   // ---- Version: installierte Nummer anzeigen und mit GitHub Pages vergleichen ----
   const V = window.DP_VERSION || { nummer: 0, datum: "" };
-  $("v-nr").textContent = V.nummer;
+  const vText = (v, c) => (v || "–") + (c ? ` (${c})` : "");
+  $("v-nr").textContent = vText(V.version, V.commit);
   $("v-datum").textContent = datumText(V.datum);
   let onlineNr = 0, updateHinweis = "";
   async function versionPruefen() {
@@ -450,12 +451,14 @@
     st.textContent = "wird geprüft …";
     try {
       const res = await fetch(`version.js?pruefen=${Date.now()}`, { cache: "no-store" });
-      const m = res.ok ? /nummer:\s*(\d+)/.exec(await res.text()) : null;
+      const txt = res.ok ? await res.text() : "";
+      const m = /nummer:\s*(\d+)/.exec(txt);
       if (!m) throw new Error("keine Versionsnummer");
       const online = Number(m[1]);
+      const ov = /version:\s*"([0-9.]+)"/.exec(txt), oc = /commit:\s*"([0-9a-f]{0,40})"/.exec(txt);
       onlineNr = online;
       $("v-update").hidden = online <= V.nummer;
-      st.textContent = online > V.nummer ? `Version ${online} ist verfügbar.${updateHinweis}` : "aktuell ✓";
+      st.textContent = online > V.nummer ? `Version ${ov ? vText(ov[1], oc && oc[1]) : online} ist verfügbar.${updateHinweis}` : "aktuell ✓";
     } catch {
       st.textContent = "Prüfung gerade nicht möglich (offline?).";
     }
