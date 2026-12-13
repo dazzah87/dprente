@@ -8,7 +8,7 @@ Stand: 13.12.2026
 - Gehostet wird die App bei **GitHub Pages**. GitHub verarbeitet beim Aufruf technische Daten (siehe unten).
 
 ## Verantwortlich
-Betreiber des Repositorys [github.com/dazzah87/dprente](https://github.com/dazzah87/dprente). Kontakt: über die Issues dieses Repositorys oder die private Meldefunktion unter „Security“.
+Betreiber des Repositorys [github.com/dazzah87/dprente](https://github.com/dazzah87/dprente). Vollständige Angaben zum Verantwortlichen werden ergänzt. Bis dahin erreichen Sie den Betreiber über die Issues dieses Repositorys oder die private Meldefunktion unter „Security“.
 
 ## Welche Daten wo verarbeitet werden
 

@@ -47,6 +47,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - CSV-Import aus der Digitalen Rentenübersicht (Spaltenformat erst mit echter Exportdatei bestimmen).
 - Kirchensteuersatz ist Nutzereingabe (nicht amtlich belegt).
 - Soli über der Freigrenze wird nicht berechnet, nur angezeigt.
+- DATENSCHUTZ.md: Verantwortlicher bisher generisch (GitHub-Konto). Name/Anschrift und ggf. Impressum trägt Daryl später nach.
 
 ## Öffentlichkeit und Transparenz
 - Repo und App sind öffentlich. Jede Änderung, die Datenverarbeitung, Hosting, Sicherheit oder Fremd-Hosts berührt, in `DATENSCHUTZ.md`, `SECURITY.md`, README und dem Abschnitt `#ds-box` in `index.html` nachziehen.
