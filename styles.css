@@ -252,8 +252,11 @@ summary:focus{outline:none}
 @media(max-width:600px){#d-box .grid,#wiz .grid{grid-template-columns:minmax(0,1fr)}}
 .feld{display:flex;flex-direction:column;gap:6px;min-width:0}
 .feld>label{font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feld>label.chk{display:flex;white-space:normal;font-weight:400}
 .eingabe{position:relative}
 .eingabe input{width:100%}
+.eingabe select{width:100%}
+.pkv-felder:not([hidden]){display:contents}
 .eingabe.mit input{padding-right:92px}
 .eingabe.zahl input{text-align:right;font-variant-numeric:tabular-nums}
 .einheit{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--soft);font-size:14px;pointer-events:none;white-space:nowrap}

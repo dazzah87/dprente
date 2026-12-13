@@ -96,6 +96,7 @@
   </div>
   <h3 class="mt">Welche Altersrente ginge zu diesem Beginn?</h3>
   <ul class="arten" id="f-arten"></ul>
+  <p class="hinweis">Abschlag ausgleichen: Ab 50 können Sie zusätzliche Beiträge einzahlen. Neben einer früheren Altersrente dürfen Sie unbegrenzt hinzuverdienen. Mehr dazu unter Hilfe › Früher in Rente.</p>
 </details>
   </div>
   </div>
@@ -130,12 +131,13 @@
       <details class="info"><summary>Wo steht das?</summary><p>Steht <b>nicht</b> in der Renteninformation, sondern im Versicherungsverlauf (kommt mit der ersten Renteninformation, jederzeit online abrufbar) oder ab 55 in der Rentenauskunft. Mitzählen: Jahre mit Beiträgen, Kindererziehung, Pflege. Den Versicherungsverlauf finden Sie in den Online-Services der Rentenversicherung: <span data-quelle="drvOd"></span></p></details>
     </div>
     </div></fieldset>
-    <fieldset id="bav"><legend>Betriebsrenten und Zusatzversorgung</legend>
-      <p class="hinweis">Optional. Je Vertrag eine Zeile: Name, Betrag brutto im Monat ab Regelaltersgrenze, Art und Besteuerung. Die VBL (Zusatzversorgung im öffentlichen Dienst) gehört hierher.</p>
+    <fieldset id="bav"><legend>Betriebsrenten und private Renten</legend>
+      <p class="hinweis">Optional. Je Vertrag eine Zeile: Name, Betrag brutto im Monat ab Regelaltersgrenze und Art. Hierher gehören Betriebsrenten, die VBL (Zusatzversorgung im öffentlichen Dienst), Riester-, Rürup- und private Renten.</p>
       <div id="bav-liste" class="bav-liste"></div>
-      <p class="actions"><button type="button" id="bav-neu" class="ghost">+ Betriebsrente hinzufügen</button></p>
+      <p class="actions"><button type="button" id="bav-neu" class="ghost">+ Vertrag hinzufügen</button></p>
       <details class="info"><summary>Wo steht der Betrag?</summary><p><b>VBL:</b> Die VBL schickt einen jährlichen Kontoauszug mit Ihren Versorgungspunkten. Im Kundenportal „Meine VBL“ sehen Sie ihn jederzeit. <b>Alle Verträge zusammen</b> zeigt die Digitale Rentenübersicht: dort stehen neben der gesetzlichen Rente auch betriebliche Ansprüche. <b>Sonst:</b> die jährliche Mitteilung Ihrer Pensionskasse, Direktversicherung oder Ihres früheren Arbeitgebers. Tragen Sie die monatliche Rente ab Regelaltersgrenze ein, vor Abzügen. Zur Digitalen Rentenübersicht: <span data-quelle="rueApp"></span></p></details>
       <details class="info"><summary>Früher in Rente: wird gekürzt?</summary><p><b>VBL:</b> Die Betriebsrente mindert sich für jeden Monat, für den die gesetzliche Rente einen Abschlag hat, um 0,3 %, höchstens um 10,8 % (VBL-Satzung § 35 Abs. 3). Einen Zuschlag für späteren Beginn sieht § 35 nicht vor. <b>Andere Verträge:</b> Die Regel steht in Ihren Vertragsbedingungen. Tragen Sie die Kürzung je Monat ein; leer bleibt der Betrag ungekürzt. Ein Beginn vor der Regelaltersgrenze kann außerdem weniger angesparte Punkte bedeuten; das ist nicht eingerechnet.</p></details>
+      <details class="info"><summary>Riester, Rürup, private Rente: was gilt?</summary><p><b>Wo steht der Betrag?</b> In der jährlichen Standmitteilung Ihres Anbieters; alle Verträge zusammen zeigt auch die Digitale Rentenübersicht. <b>Steuer</b> setzt die App nach dem Gesetz (§ 22 EStG): Riester-Rente voll, Rürup-Rente (Basisrente) mit demselben Anteil wie die gesetzliche Rente, private Rentenversicherung nur mit dem Ertragsanteil. <b>Kranken- und Pflegeversicherung:</b> Wer gesetzlich pflichtversichert ist, zahlt darauf keine Beiträge, weil es keine Betriebsrenten sind. <b>Früher in Rente:</b> Die Kürzung steht in Ihren Vertragsbedingungen; tragen Sie sie je Monat ein, leer bleibt der Betrag ungekürzt. Quellen: <span data-quelle="estg22"></span>, <span data-quelle="s229"></span></p></details>
       <details class="info"><summary>Welche Besteuerung wähle ich?</summary><p>Soweit eine Betriebsrente auf steuerfreien oder geförderten Beiträgen beruht, ist sie voll steuerpflichtig, sonst nur mit dem Ertragsanteil (§ 22 Nr. 5 EStG). Der Ertragsanteil hängt vom Alter bei Rentenbeginn ab, zum Beispiel 20 % mit 63, 17 % mit 67. Die Aufteilung teilt Ihnen der Anbieter mit, sobald Sie die Rente beziehen (Mitteilung nach § 22 Nr. 5 Satz 7 EStG). Wenn Sie es nicht wissen: „voll“ ist die vorsichtige Wahl.</p></details>
       <p class="hinweis">Krankenversicherung: voller Beitragssatz auf den Teil über 197,75 € (Freibetrag, einmal für alle Verträge zusammen). Pflegeversicherung: ganzer Betrag, sobald er 197,75 € übersteigt. Gilt für Pflichtversicherte in der Krankenversicherung der Rentner.</p>
     </fieldset>
@@ -155,6 +157,23 @@
       <div class="eingabe"><input type="text" id="kinder" placeholder="2004, 2008" inputmode="numeric"></div>
       <p class="hinweis">Leer = kinderlos, Pflegeversicherung dann 4,2 %.</p>
       <details class="info"><summary>Wozu?</summary><p>Wer Kinder hat, zahlt weniger Pflegeversicherung. Ab dem zweiten Kind wird es für jedes Kind unter 25 Jahren noch etwas weniger. Die Geburtsjahre stehen zum Beispiel in der Geburtsurkunde.</p></details>
+    </div>
+    <div class="feld"><label for="kv_art">Krankenversicherung im Ruhestand</label>
+      <div class="eingabe"><select id="kv_art"><option value="gkv">gesetzlich (Krankenversicherung der Rentner)</option><option value="pkv">privat</option></select></div>
+      <p class="hinweis">Die meisten sind gesetzlich versichert.</p>
+      <details class="info"><summary>Was ist der Unterschied?</summary><p><b>Gesetzlich:</b> Die Beiträge werden direkt von der Rente abgezogen; die Rentenversicherung trägt die Hälfte. <b>Privat:</b> Von der Rente wird nichts abgezogen. Sie zahlen Ihren Beitrag selbst und bekommen von der Rentenversicherung einen Zuschuss: den halben allgemeinen Beitragssatz plus den halben durchschnittlichen Zusatzbeitrag, höchstens die Hälfte Ihres Beitrags. Auf Betriebsrenten fallen dann keine gesetzlichen Beiträge an. Quelle: <span data-quelle="s106"></span></p></details>
+    </div>
+    <div id="pkv-felder" class="pkv-felder" hidden>
+    <div class="feld"><label for="pkv_beitrag">Beitrag private Krankenversicherung<span class="sr"> in € / Monat</span></label>
+      <div class="eingabe mit zahl"><input type="text" id="pkv_beitrag" inputmode="decimal" placeholder="0,00"><span class="einheit" aria-hidden="true">€ / Monat</span></div>
+      <p class="hinweis">Ihr Monatsbeitrag ohne Pflegeversicherung.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Im letzten Beitragsschreiben oder in der Beitragsbescheinigung Ihrer privaten Krankenversicherung. Nehmen Sie den Beitrag, den Sie im Ruhestand erwarten.</p></details>
+    </div>
+    <div class="feld"><label for="ppv_beitrag">Beitrag private Pflegeversicherung<span class="sr"> in € / Monat</span></label>
+      <div class="eingabe mit zahl"><input type="text" id="ppv_beitrag" inputmode="decimal" placeholder="0,00"><span class="einheit" aria-hidden="true">€ / Monat</span></div>
+      <p class="hinweis">Steht getrennt im selben Schreiben.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Im Beitragsschreiben Ihrer Versicherung als eigener Posten für die Pflegeversicherung.</p></details>
+    </div>
     </div>
     <div class="feld"><label for="kv_zusatz">Zusatzbeitrag Krankenkasse<span class="sr"> in %</span></label>
       <div class="eingabe mit kurz zahl"><input type="text" id="kv_zusatz" inputmode="decimal" placeholder="2,9"><span class="einheit" aria-hidden="true">%</span></div>

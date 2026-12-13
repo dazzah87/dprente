@@ -11,7 +11,7 @@ const HEUTE = "2026-12-13";
 test("profilPruefen: unbekannte Felder fallen weg (kein __proto__ o. Ä.)", () => {
   const roh = JSON.parse('{"geburtsdatum":"1968-03-15","__proto__":{"x":1},"boese":"<img onerror=1>","ri_prognose":"1.780,00"}');
   const { profil } = U.profilPruefen(roh, HEUTE);
-  assert.deepEqual(Object.keys(profil).sort(), ["geburtsdatum", "ri_anwartschaft", "ri_datum", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte", "kinder", "schwerbehindert", "betriebsrenten"].sort());
+  assert.deepEqual(Object.keys(profil).sort(), ["geburtsdatum", "ri_anwartschaft", "ri_datum", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte", "kinder", "schwerbehindert", "betriebsrenten", "kv_art", "pkv_beitrag", "ppv_beitrag"].sort());
   assert.equal(profil.ri_prognose, 1780);
   assert.equal({}.x, undefined);
 });

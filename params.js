@@ -88,6 +88,8 @@
         { jahr: 2026, wert: 0.029, status: "festgelegt", quelle: Q.bmg },
         { jahr: 2027, wert: 0.029, status: "festgelegt", quelle: Q.bmg27 },
       ],
+      // Privat Krankenversicherte: Zuschuss der Rentenversicherung (§ 106 Abs. 3 SGB VI), gedeckelt auf die Hälfte des Beitrags
+      pkvZuschuss: { regel: "halber allgemeiner Beitragssatz plus halber durchschnittlicher Zusatzbeitrag auf den Zahlbetrag der Rente, höchstens die Hälfte der tatsächlichen Aufwendungen", status: "gesetz", quelle: Q.sgb6(106) },
     },
     // Betriebsrenten und Zusatzversorgung (z. B. VBL) sind Versorgungsbezüge (KVdR-Pflichtversicherte)
     versorgung: {

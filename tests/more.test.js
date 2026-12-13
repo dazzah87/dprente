@@ -291,3 +291,37 @@ test("Jedes Eingabefeld erklärt, wo der Wert steht; Direktlinks nur auf bekannt
   const { Q } = require("../faq.js");
   for (const [, k] of html.matchAll(/data-quelle="([a-zA-Z0-9]+)"/g)) assert.ok(Q[k] && /^https:\/\//.test(Q[k].url), "unbekannte Quelle " + k);
 });
+
+test("Privat versichert: kein Abzug von der Rente, Zuschuss § 106 Abs. 3 SGB VI höchstens halber Beitrag, keine Beiträge auf Betriebsrenten", () => {
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_art: "pkv", pkv_beitrag: 600, ppv_beitrag: 80, betriebsrenten: [{ name: "VBL", betrag: 300 }] };
+  const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+  const r = C.rechne(fall, mi);
+  assert.equal(r.kv, 0); assert.equal(r.pv, 0); assert.equal(r.kvBav, 0); assert.equal(r.pvBav, 0);
+  const halberSatz = (P.kv.allgemein.wert + r.kvZusatzDurchschnitt) / 2;
+  assert.ok(Math.abs(r.zuschuss - Math.min(r.brutto * halberSatz, 300)) < 0.01);
+  assert.ok(Math.abs(r.netto - (r.brutto + r.bav - (600 - r.zuschuss) - 80 - r.steuer)) < 0.02);
+  // Deckel: kleiner Beitrag → Zuschuss = halber Beitrag
+  const klein = C.rechne({ ...fall, pkv_beitrag: 100 }, mi);
+  assert.equal(klein.zuschuss, 50);
+  assert.ok(klein.rechenweg.some((s) => /Zuschuss/.test(s.schritt)));
+  assert.ok(!klein.rechenweg.some((s) => /Krankenversicherung auf Betriebsrenten/.test(s.schritt)));
+  // Validierung: privat ohne Beitrag ist ein Fehler, unbekannte Art wird gesetzlich
+  assert.equal(U.profilPruefen({ kv_art: "pkv" }, "2026-12-13").fehler.some((f) => /Monatsbeitrag/.test(f)), true);
+  assert.equal(U.profilPruefen({ kv_art: "xyz" }, "2026-12-13").profil.kv_art, "gkv");
+});
+
+test("Private Renten: Riester voll, Rürup mit Besteuerungsanteil, private Rente mit Ertragsanteil; keine KV/PV (§ 229 SGB V)", () => {
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: 2.9 };
+  const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+  const r = C.rechne({ ...fall, betriebsrenten: [{ name: "R", betrag: 100, art: "riester" }, { name: "B", betrag: 100, art: "ruerup" }, { name: "P", betrag: 100, art: "privat" }] }, mi);
+  assert.equal(r.vb, 0); assert.equal(r.kvBav, 0); assert.equal(r.pvBav, 0);
+  assert.ok(Math.abs(r.bavSteuerpflichtig - (100 + 100 * r.besteuerungsanteil + 100 * 0.17)) < 0.01);
+  assert.ok(r.rechenweg.some((s) => /Riester-Rente R/.test(s.schritt)));
+  // gemischt: KV nur auf die Betriebsrente
+  const m = C.rechne({ ...fall, betriebsrenten: [{ name: "BAV", betrag: 400, art: "andere" }, { name: "P", betrag: 300, art: "privat" }] }, mi);
+  assert.equal(m.vb, 400);
+  assert.ok(Math.abs(m.kvBav - (400 - P.versorgung.freibetragKV.wert) * (P.kv.allgemein.wert + 0.029)) < 0.01);
+  // Validierung: private Art erzwingt Steuer „voll“ (vom Gesetz festgelegt), Kürzung erlaubt
+  const v = U.profilPruefen({ betriebsrenten: [{ name: "P", betrag: 100, art: "privat", steuer: "teil", kuerzung: "0,5" }] }, "2026-12-13");
+  assert.deepEqual(v.fehler, []); assert.equal(v.profil.betriebsrenten[0].steuer, "voll"); assert.equal(v.profil.betriebsrenten[0].kuerzung, 0.5);
+});

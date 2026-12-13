@@ -35,9 +35,9 @@
   const gueltigesDatum = (s) => { if (!DATUM.test(s)) return false; const [y, m, d] = s.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
   const GRENZEN = {
     ri_anwartschaft: [0, 10000], ri_prognose: [0, 10000], ri_rentenwert: [1, 100], wartezeit_heute: [0, 60],
-    kv_zusatz: [0, 10], kirchensteuer: [0, 10], weitere_einkuenfte: [0, 10000000],
+    kv_zusatz: [0, 10], kirchensteuer: [0, 10], weitere_einkuenfte: [0, 10000000], pkv_beitrag: [0, 5000], ppv_beitrag: [0, 1000],
   };
-  const LABEL = { geburtsdatum: "Geburtsdatum", ri_datum: "Datum der Renteninformation", ri_anwartschaft: "Anwartschaft", ri_prognose: "Hochrechnung", ri_rentenwert: "Rentenwert", wartezeit_heute: "Versicherungsjahre", kv_zusatz: "Zusatzbeitrag", kirchensteuer: "Kirchensteuer", weitere_einkuenfte: "weitere Einkünfte", kinder: "Kinder" };
+  const LABEL = { geburtsdatum: "Geburtsdatum", ri_datum: "Datum der Renteninformation", ri_anwartschaft: "Anwartschaft", ri_prognose: "Hochrechnung", ri_rentenwert: "Rentenwert", wartezeit_heute: "Versicherungsjahre", kv_zusatz: "Zusatzbeitrag", kirchensteuer: "Kirchensteuer", weitere_einkuenfte: "weitere Einkünfte", kinder: "Kinder", pkv_beitrag: "Beitrag private Krankenversicherung", ppv_beitrag: "Beitrag private Pflegeversicherung" };
 
   /**
    * Bereinigt ein Profil (aus Formular oder Speicher). Unbekannte Felder fallen weg.
@@ -68,6 +68,9 @@
     if (kOk.length !== kinder.length) fehler.push("Geburtsjahre der Kinder: bitte vierstellige Jahre angeben.");
     p.kinder = kOk.slice(0, 20).join(", ");
     p.schwerbehindert = r.schwerbehindert === true;
+    // Krankenversicherung im Ruhestand: gesetzlich pflichtversichert (KVdR) oder privat
+    p.kv_art = r.kv_art === "pkv" ? "pkv" : "gkv";
+    if (p.kv_art === "pkv" && p.pkv_beitrag === "") fehler.push("Privat versichert: bitte den Monatsbeitrag Ihrer Krankenversicherung eintragen.");
     // Betriebsrenten / Zusatzversorgung: bis zu 10 Einträge { name, betrag (€ brutto im Monat) }
     const br = Array.isArray(r.betriebsrenten) ? r.betriebsrenten : [];
     if (br.length > 10) fehler.push("Höchstens 10 Betriebsrenten eintragen.");
@@ -77,13 +80,13 @@
       const name = String(e.name ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
       const leer = e.betrag == null || String(e.betrag).trim() === "";
       const v = leer ? "" : typeof e.betrag === "number" ? e.betrag : zahl(e.betrag);
-      const art = e.art === "vbl" ? "vbl" : "andere";
-      const steuer = ["voll", "ertrag", "teil"].includes(e.steuer) ? e.steuer : "voll";
+      const art = ["vbl", "riester", "ruerup", "privat"].includes(e.art) ? e.art : "andere";
+      const steuer = art !== "vbl" && art !== "andere" ? "voll" : ["voll", "ertrag", "teil"].includes(e.steuer) ? e.steuer : "voll";
       const zw = (x, lo, hi) => { const n = x == null || String(x).trim() === "" ? "" : typeof x === "number" ? x : zahl(x); return n !== "" && Number.isFinite(n) && n >= lo && n <= hi ? n : ""; };
       const anteilVoll = steuer === "teil" ? zw(e.anteilVoll, 0, 100) : "";
-      const kuerzung = art === "andere" ? zw(e.kuerzung, 0, 2) : "";
+      const kuerzung = art !== "vbl" ? zw(e.kuerzung, 0, 2) : "";
       if (steuer === "teil" && anteilVoll === "") fehler.push(`Betriebsrente „${name || "ohne Name"}“: steuerpflichtigen Anteil in Prozent (0 bis 100) angeben.`);
-      if (art === "andere" && e.kuerzung != null && String(e.kuerzung).trim() !== "" && kuerzung === "") fehler.push(`Betriebsrente „${name || "ohne Name"}“: Kürzung je Monat muss zwischen 0 und 2 % liegen.`);
+      if (art !== "vbl" && e.kuerzung != null && String(e.kuerzung).trim() !== "" && kuerzung === "") fehler.push(`Betriebsrente „${name || "ohne Name"}“: Kürzung je Monat muss zwischen 0 und 2 % liegen.`);
       const rest = { art, steuer, anteilVoll, kuerzung };
       if (leer) { if (name) p.betriebsrenten.push({ name, betrag: "", ...rest }); continue; }
       if (Number.isFinite(v) && v >= 0 && v <= 20000) p.betriebsrenten.push({ name, betrag: v, ...rest });
