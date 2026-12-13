@@ -25,6 +25,12 @@ test("grund(): Ursache aus e.cause", () => {
   assert.equal(W.grund(new Error("fetch failed", { cause: new Error("certificate has expired") })), "fetch failed: certificate has expired");
   assert.equal(W.grund(new Error("offline")), "offline");
 });
+test("umfeld(): zeigt höchstens zwei Stellen um die Zahl", () => {
+  const u = W.umfeld(W.text("<p>Ab 2027 gilt 1/20 neu.</p><p>Auch 1/20 hier.</p><p>Und 1/20 dort.</p>"), "1/20", 8);
+  assert.equal((u.match(/Jetzt auf der Seite/g) || []).length, 2);
+  assert.match(u, /gilt 1\/20 neu/);
+  assert.equal(W.umfeld("nichts", "1/20"), "");
+});
 test("lauf(): meldet geänderte Werte, HTTP-Fehler, neue Verordnung; Bericht ist Markdown-Checkliste", async () => {
   const belege = { werte: [
     { id: "a", url: "https://x/a", zitat: "Wert ist 1,0", zahlImZitat: "1,0" },

@@ -41,6 +41,15 @@ function grund(e) {
   return [e && e.message, c && (c.code || c.message)].filter(Boolean).join(": ");
 }
 
+/** Bis zu zwei Textstellen um die Zahl, damit der neue Wortlaut im Issue steht (Kleinschreibung wie im Seitentext). */
+function umfeld(seitentext, zahl, breite = 120) {
+  const z = norm(zahl), stellen = [];
+  for (let i = seitentext.indexOf(z); i >= 0 && stellen.length < 2; i = seitentext.indexOf(z, i + z.length)) {
+    stellen.push(seitentext.slice(Math.max(0, i - breite), i + z.length + breite).replace(/[`|]/g, " "));
+  }
+  return stellen.map((x) => `\n  - Jetzt auf der Seite: „…${x}…“`).join("");
+}
+
 async function holen(url, fetchFn) {
   const res = await fetchFn(url, { headers: { "user-agent": "dpRente-Quellenwaechter (+https://github.com/dazzah87/dprente)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
   return { status: res.status, body: res.ok ? await res.text() : "" };
@@ -62,7 +71,7 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
       const r = pruefe(b, t);
       if (r === "fehlt") funde.push(`**${b.id}**: Wert „${b.zahlImZitat}“ nicht mehr auf der Seite gefunden. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
       // Kurze Zahlen („35“, „1,0“) stehen fast immer irgendwo auf der Seite: geänderter Wortlaut ist deshalb immer ein Fund.
-      else if (r === "zahl") funde.push(`**${b.id}**: Wortlaut geändert, „${b.zahlImZitat}“ steht noch auf der Seite. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
+      else if (r === "zahl") funde.push(`**${b.id}**: Wortlaut geändert, „${b.zahlImZitat}“ steht noch auf der Seite. Bisheriges Zitat: „${b.zitat}“ – ${url}${umfeld(t, b.zahlImZitat)}`);
     }
   }
   // Neue Verordnungen: Rentenwert (jährlich vor dem 1. Juli) und Bezugsgröße (jährlich zum 1. Januar)
@@ -89,7 +98,7 @@ function bericht({ funde, hinweise }, datum) {
   return z.join("\n");
 }
 
-module.exports = { text, norm, pruefe, grund, lauf, bericht };
+module.exports = { text, norm, pruefe, grund, umfeld, lauf, bericht };
 
 if (require.main === module) {
   (async () => {
