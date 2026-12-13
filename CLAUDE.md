@@ -48,6 +48,11 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - Kirchensteuersatz ist Nutzereingabe (nicht amtlich belegt).
 - Soli über der Freigrenze wird nicht berechnet, nur angezeigt.
 
+## Öffentlichkeit und Transparenz
+- Repo und App sind öffentlich. Jede Änderung, die Datenverarbeitung, Hosting, Sicherheit oder Fremd-Hosts berührt, in `DATENSCHUTZ.md`, `SECURITY.md`, README und dem Abschnitt `#ds-box` in `index.html` nachziehen.
+- KI-Beteiligung offenlegen: `KI-HINWEIS.md`, Commits mit `Co-Authored-By: Claude`.
+- Keine personenbezogenen Daten (Name, E-Mail) ins Repo schreiben, außer Daryl gibt sie ausdrücklich frei.
+
 ## Arbeitsweise
 - Repository: https://github.com/dazzah87/dprente (öffentlich), App: https://dazzah87.github.io/dprente/ (GitHub Pages, Branch main). Vor Push, PR oder Merge Daryl fragen, wenn es nicht schon freigegeben ist.
 - Claude-Artifact (Vorschau): ohne CSP-Meta veröffentlichen, der Viewer erlaubt keinen Service Worker.

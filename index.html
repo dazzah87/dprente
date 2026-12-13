@@ -13,12 +13,19 @@
 <meta name="apple-mobile-web-app-title" content="dpRente">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:title" content="dpRente: Ihre gesetzliche Rente, verständlich und belegt">
+<meta property="og:description" content="Brutto, netto und früherer Rentenbeginn aus Ihrer Renteninformation. Jeder Wert mit Gesetzesquelle. Ihre Daten bleiben auf dem Gerät.">
+<meta property="og:image" content="https://dazzah87.github.io/dprente/social.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <section class="band wiz" id="wiz" hidden aria-labelledby="wiz-h"><div class="wrap">
+  <span class="logo gross"><img src="icon.svg" alt="" width="44" height="44"><span class="wort"><b>dp</b>Rente</span></span>
   <p class="soft" id="wiz-pos">Schritt 1 von 4</p>
   <div class="prog" aria-hidden="true"><i id="wiz-bar"></i></div>
   <div class="pane" data-step="1">
@@ -47,9 +54,10 @@
   <div class="actions"><button type="button" id="wiz-back" class="ghost" hidden>Zurück</button><button type="button" id="wiz-next">Los geht’s</button><button type="button" id="wiz-skip" class="link">Überspringen, Beispiel ansehen</button></div>
 </div></section>
 
-<nav aria-label="Bereiche"><div class="wrap"><b>dpRente</b><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#faq">Fragen</a><a href="#rechenweg" class="mehr">Rechenweg</a><a href="#quellen" class="mehr">Quellen</a></div></nav>
+<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo "><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#faq">Fragen</a><a href="#rechenweg" class="mehr">Rechenweg</a><a href="#quellen" class="mehr">Quellen</a></div></nav>
 
 <section class="band" id="blick"><div class="wrap">
+  <p class="kopf"><span class="logo "><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span></p>
   <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <a class="btn" href="#daten">Eigene Werte eintragen</a></p>
   <div class="hero">
     <div>
@@ -94,7 +102,7 @@
 <section class="band" id="daten"><div class="wrap">
   <h2>Meine Daten</h2>
   <p>Sie brauchen nur <b>vier Angaben</b>. Drei davon stehen in Ihrer Renteninformation.</p>
-  <details class="opt" id="wege-box"><summary>So kommen Sie an Ihre Daten, Schritt für Schritt</summary><div class="wege" id="wege"></div></details>
+  <details class="opt" id="wege-box"><summary><span>So kommen Sie an Ihre Daten, Schritt für Schritt<span class="tip">Tippen zum Aufklappen</span></span></summary><div class="wege" id="wege"></div></details>
   <form id="form" autocomplete="off" novalidate>
     <fieldset id="pflicht"><legend>Pflichtangaben</legend>
     <div class="grid">
@@ -103,7 +111,7 @@
     <label for="ri_prognose">Hochgerechnete Regelaltersrente<span class="unit"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="z. B. 1.780,00"><i>€ / Monat</i></span><small>Renteninformation: Hochrechnung bis zur Regelaltersgrenze, wenn Sie weiter wie im Schnitt der letzten fünf Jahre einzahlen.</small></label>
     <label for="wartezeit_heute">Versicherungsjahre bis heute<span class="unit"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="z. B. 38"><i>Jahre</i></span><small>Grob reicht: Jahre mit Beiträgen, Kindererziehung, Pflege. Genau steht es im Versicherungsverlauf. Entscheidet, ob 35 oder 45 Jahre erfüllt sind.</small></label>
     </div></fieldset>
-    <details class="opt" id="optional"><summary>Optionale Angaben für ein genaueres Netto</summary>
+    <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto<span class="tip">Tippen zum Aufklappen</span></span></summary>
     <div class="grid">
     <label for="ri_datum">Datum der Renteninformation<input type="text" id="ri_datum" inputmode="numeric" placeholder="TT.MM.JJJJ"><small>Bestimmt den Rentenwert, mit dem die Rentenversicherung gerechnet hat. Leer: heute.</small></label>
     <label for="ri_rentenwert">Rentenwert laut Schreiben<span class="unit"><input type="text" id="ri_rentenwert" inputmode="decimal"><i>€</i></span><small id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</small></label>
@@ -113,7 +121,7 @@
     <label for="weitere_einkuenfte">Weitere steuerpflichtige Einkünfte im Rentenalter<span class="unit"><input type="text" id="weitere_einkuenfte" inputmode="numeric" placeholder="0"><i>€ / Jahr</i></span><small>Zum Beispiel Betriebsrente. Erhöht den Steuersatz.</small></label>
     <label class="chk" for="schwerbehindert"><input type="checkbox" id="schwerbehindert">Als schwerbehinderter Mensch anerkannt (GdB ab 50)</label>
     </div></details>
-    <details class="opt" id="csv-box"><summary>Werte aus CSV-Export der Digitalen Rentenübersicht übernehmen</summary>
+    <details class="opt" id="csv-box"><summary><span>Werte aus CSV-Export der Digitalen Rentenübersicht übernehmen<span class="tip">Tippen zum Aufklappen</span></span></summary>
       <p class="small soft">Der Aufbau der CSV ist nicht öffentlich beschrieben. Deshalb zeigt dpRente die Datei an, und Sie tippen die zwei Beträge selbst an. Die Datei bleibt auf Ihrem Gerät.</p>
       <label for="csv">CSV-Datei wählen<input type="file" id="csv" accept=".csv,text/csv,text/plain"></label>
       <div id="csv-ziel" class="seg" role="radiogroup" aria-label="Angetippten Betrag übernehmen als" hidden>
@@ -136,7 +144,7 @@
 <section class="band" id="rechenweg"><div class="wrap">
   <h2>Rechenweg</h2>
   <p class="soft" id="r-sub">Für den gewählten Rentenbeginn. Jede Zeile mit Gesetz oder amtlicher Quelle.</p>
-  <details class="opt" id="r-box"><summary>Rechnung Schritt für Schritt anzeigen</summary>
+  <details class="opt" id="r-box"><summary><span>Rechnung Schritt für Schritt anzeigen<span class="tip">Tippen zum Aufklappen</span></span></summary>
   <div class="scroll"><table class="stack" id="r-tab"><thead><tr><th>Schritt</th><th>Rechnung</th><th>Ergebnis</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
   </details>
   <p class="note" id="r-soli" hidden></p>
@@ -145,12 +153,21 @@
 <section class="band s3" id="quellen"><div class="wrap">
   <h2>Rechenwerte und Quellen</h2>
   <p class="soft" id="q-stand"></p>
-  <details class="opt"><summary>Alle Rechenwerte anzeigen</summary>
+  <details class="opt"><summary><span>Alle Rechenwerte anzeigen<span class="tip">Tippen zum Aufklappen</span></span></summary>
   <div class="scroll"><table class="stack" id="q-tab"><thead><tr><th>Wert</th><th>Höhe</th><th>Status</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
   </details>
   <p class="note">Nicht berechnet: Hinzuverdienst, Erwerbsminderungsrente, Ausgleichszahlungen für Abschläge, Betriebs- und Privatrenten (außer als weitere Einkünfte), private Krankenversicherung, Zusammenveranlagung, Solidaritätszuschlag über der Freigrenze. Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
+  <details class="opt" id="ds-box"><summary><span>Datenschutz, Sicherheit und KI<span class="tip">Tippen zum Aufklappen</span></span></summary>
+    <ul class="need">
+      <li><b>Ihre Eingaben bleiben auf diesem Gerät.</b> Sie werden nur im Browser gespeichert und nie übertragen. Keine Cookies, kein Tracking, keine Werbung, keine Fremdanbieter.</li>
+      <li><b>Hosting:</b> GitHub Pages. GitHub speichert beim Aufruf technische Daten wie die IP-Adresse zu Sicherheitszwecken.</li>
+      <li><b>Löschen:</b> „Beispielwerte laden“ antippen oder die Website-Daten im Browser löschen.</li>
+      <li><b>Entwickelt mit KI:</b> Code und Texte sind mit Claude (Anthropic) entstanden. Jeder Rechenwert ist trotzdem wörtlich aus einer amtlichen Quelle belegt und wird automatisch getestet. Im Betrieb nutzt die App keine KI.</li>
+    </ul>
+    <p class="small"><a href="https://github.com/dazzah87/dprente/blob/main/DATENSCHUTZ.md">Datenschutzhinweise</a> · <a href="https://github.com/dazzah87/dprente/blob/main/SECURITY.md">Sicherheit</a> · <a href="https://github.com/dazzah87/dprente/blob/main/KI-HINWEIS.md">Entwicklung mit KI</a> · <a href="https://github.com/dazzah87/dprente">Quellcode auf GitHub</a></p>
+  </details>
   <footer id="version">
-    <p>dpRente <b>Version <span id="v-nr">–</span></b> vom <span id="v-datum">–</span> · <span id="v-status" aria-live="polite">wird geprüft …</span></p>
+    <p><span class="logo klein"><img src="icon.svg" alt="" width="22" height="22"><span class="wort"><b>dp</b>Rente</span></span> <b>Version <span id="v-nr">–</span></b> vom <span id="v-datum">–</span> · <span id="v-status" aria-live="polite">wird geprüft …</span></p>
     <p class="actions"><button type="button" id="v-update" hidden>Jetzt aktualisieren</button><button type="button" id="v-pruefen" class="ghost">Auf neue Version prüfen</button><a class="btn ghostlink" href="https://github.com/dazzah87/dprente/commits/main">Änderungen auf GitHub</a></p>
     <p>Ihre Daten bleiben auf diesem Gerät.</p>
   </footer>

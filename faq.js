@@ -23,6 +23,7 @@
     s50: { titel: "§ 50 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__50.html" },
     s99: { titel: "§ 99 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__99.html" },
     bmg: { titel: "BMG: Beiträge", url: "https://www.bundesgesundheitsministerium.de/beitraege.html" },
+    sgb11_59: { titel: "§ 59 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__59.html" },
     tk: { titel: "TK: Beiträge für Rentner", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rente-krankenversicherung-beitraege-hoehe-2007644" },
     e22: { titel: "§ 22 EStG", url: "https://www.gesetze-im-internet.de/estg/__22.html" },
   };
@@ -75,7 +76,7 @@
     { frage: "Wie viel kostet es, früher in Rente zu gehen?", antwort: "Für jeden Monat vor der Altersgrenze sinkt die Rente um 0,3 %, lebenslang. Mit 63 statt 67 sind das 48 Monate, also 14,4 %. Dazu kommen die Rentenpunkte, die Sie in den fehlenden Jahren nicht mehr sammeln.", quellen: [Q.s77] },
     { frage: "Wann kann ich frühestens in Rente gehen?", antwort: "Ab Jahrgang 1964: mit 35 Versicherungsjahren ab 63 mit Abschlag, mit 45 Jahren ab 65 ohne Abschlag, bei Schwerbehinderung und 35 Jahren ab 62 mit Abschlag oder ab 65 ohne. Ältere Jahrgänge haben Übergangswerte, die App berücksichtigt sie.", quellen: [Q.s36, Q.s38, Q.s37, Q.s50] },
     { frage: "Ab wann wird die Rente gezahlt?", antwort: "Ab dem Kalendermonat, zu dessen Beginn alle Voraussetzungen erfüllt sind, wenn Sie innerhalb von drei Monaten den Antrag stellen. Später beantragt, beginnt die Rente erst im Antragsmonat.", quellen: [Q.s99] },
-    { frage: "Was geht von der Bruttorente ab?", antwort: "Die Hälfte des Krankenkassenbeitrags (14,6 % plus Zusatzbeitrag), die andere Hälfte zahlt die Rentenversicherung. Die Pflegeversicherung (3,6 %, kinderlos 4,2 %) zahlen Rentner allein. Dazu kommt gegebenenfalls Einkommensteuer.", quellen: [Q.bmg, Q.tk] },
+    { frage: "Was geht von der Bruttorente ab?", antwort: "Die Hälfte des Krankenkassenbeitrags (14,6 % plus Zusatzbeitrag), die andere Hälfte zahlt die Rentenversicherung. Die Pflegeversicherung (3,6 %, kinderlos 4,2 %) zahlen Rentner allein. Dazu kommt gegebenenfalls Einkommensteuer.", quellen: [Q.bmg, Q.sgb11_59] },
     { frage: "Muss ich auf die Rente Steuern zahlen?", antwort: "Ein Teil der Rente ist steuerpflichtig. Bei Rentenbeginn 2026 sind es 84 %, für jeden späteren Jahrgang 0,5 Punkte mehr, ab 2058 100 %. Der steuerfreie Betrag bleibt danach in Euro fest. Steuer fällt nur an, wenn das zu versteuernde Einkommen über dem Grundfreibetrag liegt.", quellen: [Q.e22] },
     { frage: "Wie genau ist das Ergebnis?", antwort: "Es ist eine Orientierung mit heutigen Werten. Künftige Rentenerhöhungen, Beitrags- und Steueränderungen sind nicht eingerechnet. Verbindlich ist nur die Rentenauskunft der Deutschen Rentenversicherung.", quellen: [Q.drvPost] },
   ];

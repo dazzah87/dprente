@@ -4,6 +4,7 @@
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hanken-grotesk-latin-700-normal.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:72px;background:#0a2540}
 [tabindex="-1"]:focus{outline:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -11,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grote
 .wrap{max-width:1240px;margin:0 auto}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 nav .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:6px max(5vw,16px)}
-nav b{font-weight:700;margin-right:auto;padding-right:16px;white-space:nowrap;flex:none}
+nav a.home{margin-right:auto;padding-left:0}
 nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
 nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--bg3)}
 h1{font-weight:300;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 8px}
@@ -100,7 +101,7 @@ button.ghost{background:transparent;color:var(--sky);border:1px solid var(--line
 footer{color:var(--soft);font-size:14px}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:7.5em minmax(0,1fr) 6em;font-size:14px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:400}.stack td:empty{display:none}.stack td.n{text-align:start}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
 .mt{margin-top:22px}
 .frueh{margin:14px 0 0;padding:10px 14px;background:var(--bg3);border-radius:10px;max-width:46ch}
 .frueh a{font-weight:600}
@@ -116,10 +117,52 @@ footer{color:var(--soft);font-size:14px}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding-top:0;padding-bottom:env(safe-area-inset-bottom,0px)}
   nav .wrap{padding:4px 6px;gap:0;justify-content:space-around;overflow:visible}
-  nav b,nav a.mehr{display:none}
+  nav a.home,nav a.mehr{display:none}
   nav a{flex:1;justify-content:center;text-align:center;font-size:13px;line-height:1.2;padding:8px 4px;min-height:52px}
 }
 footer p{max-width:none;margin:6px 0}
 footer .actions{margin-top:8px}
 footer b{color:var(--ink)}
 .btn.ghostlink{background:transparent;color:var(--sky);border:1px solid var(--line);font-weight:600}
+/* Logo */
+.logo{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;vertical-align:middle}
+.logo img{display:block;border-radius:22%}
+.logo .wort{font-size:20px;font-weight:300;color:var(--sky);letter-spacing:-.01em}
+.logo .wort b{font-weight:700;color:var(--ink)}
+.logo.gross{margin-bottom:18px}.logo.gross .wort{font-size:28px}
+.logo.klein{gap:6px}.logo.klein .wort{font-size:16px}
+.kopf{display:none;margin:0 0 16px}
+@media(max-width:760px){.kopf{display:block}}
+/* Aufklappbare Bereiche klar erkennbar: Pfeil rechts, Hinweistext, Hover */
+summary{list-style:none;position:relative;padding-right:52px;color:var(--sky)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:var(--bg3) no-repeat center/14px url(chevron.svg);transition:transform .2s}
+details[open]>summary::after{transform:rotate(180deg)}
+details.opt{background:rgba(143,211,255,.05)}
+details.opt>summary{padding-block:12px}
+details.opt>summary:hover{color:var(--ink)}
+details.opt>summary .tip{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+details[open]>summary .tip{display:none}
+.faq summary{color:var(--ink)}
+/* Animationen: dezent, abschaltbar über „Bewegung reduzieren“ */
+html{scroll-behavior:smooth}
+.row .bar i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.pill{transition:background-color .25s,color .25s}
+button,.btn{transition:transform .12s,background-color .2s,color .2s,border-color .2s}
+button:active,.btn:active{transform:scale(.96)}
+summary,summary::after{transition:color .2s,transform .25s}
+details[open]>summary~*{animation:auf .3s ease-out}
+@keyframes auf{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#wiz .pane:not([hidden]){animation:rein .35s ease-out}
+@keyframes rein{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.prog i{transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.einblenden{opacity:0;transform:translateY(16px);transition:opacity .6s ease-out,transform .6s ease-out}
+.einblenden.sichtbar{opacity:1;transform:none}
+#chart.wachsen rect{transform-box:fill-box;transform-origin:bottom;animation:wachsen .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wachsen{from{transform:scaleY(0)}}
+#chart rect{transition:fill .2s}
+.satz.neu{animation:blink .4s ease-out}
+@keyframes blink{from{opacity:.35}to{opacity:1}}
+.logo img{animation:logo .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes logo{from{opacity:0;transform:translateY(8px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.einblenden{opacity:1;transform:none}}

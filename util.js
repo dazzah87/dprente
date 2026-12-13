@@ -4,7 +4,7 @@
 
   /** Deutsche und englische Schreibweise: "1.234,56", "1234,56", "1234.56", "1.250" → Zahl oder "" */
   function zahl(v) {
-    let t = String(v ?? "").trim().replace(/[€%\s]/g, "");
+    let t = String(v ?? "").trim().replace(/euro?|eur|jahre?|[€%\s]/gi, "");
     if (!t) return "";
     if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
     else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
@@ -52,7 +52,7 @@
       if (!v) { p[f] = ""; continue; }
       const y = Number(v.slice(0, 4));
       const ok = gueltigesDatum(v) && (f === "geburtsdatum" ? y >= 1940 && y <= hj - 15 : y >= 2000 && v <= heute);
-      if (!ok) fehler.push(`${LABEL[f]} ist ungültig.`);
+      if (!ok) fehler.push(`${LABEL[f]} ist ungültig. Bitte als TT.MM.JJJJ eingeben, zum Beispiel 15.03.1968.`);
       p[f] = ok ? v : "";
     }
     for (const [f, [lo, hi]] of Object.entries(GRENZEN)) {
@@ -84,7 +84,7 @@
     let m;
     if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t))) return t;
     m = /^(\d{1,2})[.\/ -](\d{1,2})[.\/ -](\d{4})$/.exec(t) || /^(\d{2})(\d{2})(\d{4})$/.exec(t);
-    if (!m) return "";
+    if (!m) return ""; // unvollständig (z. B. während der Eingabe oder zweistelliges Jahr): noch offen
     const iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
     return gueltigesDatum(iso) ? iso : t;
   }

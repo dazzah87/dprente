@@ -57,7 +57,7 @@ srv.listen(0, async () => {
       const fe = (await p.isVisible("#fehler")) ? await p.textContent("#fehler") : "";
       ok(fe.includes("nicht möglich"), `${name}: Wartezeit unter 5 Jahren zeigt Hinweis statt Absturz (${fe.trim().slice(0, 60)})`);
       ok((await p.getAttribute("#kv_zusatz", "placeholder")) === "2,9", `${name}: Zusatzbeitrag-Vorgabe aus params.js`);
-      ok((await p.textContent("#v-nr")) === "6" && /aktuell/.test(await p.textContent("#v-status")), `${name}: Version unten angezeigt und als aktuell geprüft`);
+      ok((await p.textContent("#v-nr")) === /nummer: (\d+)/.exec(fs.readFileSync(path.join(root, "version.js"), "utf8"))[1] && /aktuell/.test(await p.textContent("#v-status")), `${name}: Version unten angezeigt und als aktuell geprüft`);
       await p.route("**/version.js?pruefen=*", (rt) => rt.fulfill({ contentType: "text/javascript", body: 'self.DP_VERSION = { nummer: 99, datum: "2030-01-01" };' }));
       await p.click("#v-pruefen");
       await p.waitForSelector("#v-update", { state: "visible" });

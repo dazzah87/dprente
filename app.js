@@ -42,6 +42,8 @@
     letzteFehler = fehler;
     return sauber;
   }
+  // Text im Datumsfeld, aber kein vollständiges Datum: sagen, wie es aussehen soll
+  const datumHinweis = (id) => ($(id).value.trim() ? "Geburtsdatum vollständig als TT.MM.JJJJ (vierstelliges Jahr)" : "Geburtsdatum");
   function fuerRechnung(p) {
     return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[^0-9]+/).filter(Boolean).map(Number) };
   }
@@ -66,7 +68,7 @@
     $("fehler").hidden = true;
     $("beispiel").hidden = !istBeispiel;
     const fehlt = [];
-    if (!p.geburtsdatum) fehlt.push("Geburtsdatum");
+    if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
     if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
     if (!(p.ri_prognose > 0)) fehlt.push("hochgerechnete Regelaltersrente");
     if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
@@ -91,8 +93,25 @@
   function firstPossible() { const i = liste.findIndex((r) => r.moeglich); return i < 0 ? regelIdx : i; }
   function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; }
 
+  // Zahl weich hochzählen (nur Anzeige; ohne Animation sofort der Endwert)
+  const ruhig = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const zaehler = new WeakMap();
+  function zaehle(el, ziel) {
+    const von = zaehler.get(el) ?? (ruhig() ? ziel : 0);
+    zaehler.set(el, ziel);
+    if (ruhig() || von === ziel) { el.textContent = eur(ziel); return; }
+    const t0 = performance.now(), dauer = 700;
+    const schritt = (t) => {
+      if (zaehler.get(el) !== ziel) return; // neuer Wert kam dazwischen
+      const k = Math.min(1, (t - t0) / dauer), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = eur(Math.round(von + (ziel - von) * e));
+      if (k < 1) requestAnimationFrame(schritt);
+    };
+    requestAnimationFrame(schritt);
+  }
+
   function hero(r, p) {
-    $("h-netto").textContent = eur(r.netto);
+    zaehle($("h-netto"), r.netto);
     $("h-brutto").textContent = eur2(r.brutto);
     $("h-beginn").textContent = datumLang(r.beginn);
     const f = liste[firstPossible()], hf = $("h-frueh");
@@ -120,7 +139,9 @@
     st.className = "pill " + (r.moeglich ? "ok" : "no");
     const alter = alterBei(profil.geburtsdatum, r.beginnMi);
     $("f-beginn").textContent = datumLang(r.beginn);
-    $("f-satz").innerHTML = satz(r, reg, alter);
+    const fs = $("f-satz");
+    fs.innerHTML = satz(r, reg, alter);
+    fs.classList.remove("neu"); void fs.offsetWidth; fs.classList.add("neu");
     schnell();
     $("f-minus").disabled = idx <= 0;
     $("f-plus").disabled = idx >= liste.length - 1;
@@ -136,7 +157,7 @@
       const minus20 = (reg.netto - r.netto) * 240;
       $("f-20").textContent = minus20 > 0 ? eur(minus20) : "–";
       const be = C.breakEven(r, reg);
-      $("f-be").textContent = be ? alterText(alterBei(profil.geburtsdatum, be.mi)) : "–";
+      $("f-be").textContent = be ? alterMit(alterBei(profil.geburtsdatum, be.mi)) : "–";
     } else {
       for (const id of ["f-netto", "f-brutto", "f-abschlag", "f-20", "f-be"]) $(id).textContent = "–";
       for (const id of ["f-netto-d", "f-brutto-d", "f-abschlag-d"]) $(id).textContent = "";
@@ -205,6 +226,7 @@
     const sel = liste[idx];
     const top = sel.moeglich ? `<text x="${Math.min(w - 4, Math.max(4, idx * bw + bw / 2)).toFixed(1)}" y="14" fill="#ffffff" font-size="14" font-weight="600" text-anchor="${idx / liste.length > 0.7 ? "end" : idx / liste.length < 0.3 ? "start" : "middle"}">${esc(eur(sel.netto))} netto</text>` : "";
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    if (!svg.dataset.gezeigt && svg.getBoundingClientRect().top < window.innerHeight) { svg.dataset.gezeigt = "1"; svg.classList.add("wachsen"); setTimeout(() => svg.classList.remove("wachsen"), 900); }
     svg.innerHTML = bars + top +
       (regelIdx > 6 ? lbl(0, first.beginnText, "start") : "") +
       lbl(regelIdx, "Regelaltersgrenze " + liste[regelIdx].beginnText, regAnchor) +
@@ -283,7 +305,7 @@
   $("form").addEventListener("input", () => { profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); });
   $("form").addEventListener("submit", (e) => e.preventDefault());
   // Beim Verlassen eines Feldes einheitlich anzeigen: „1250“ → „1.250“, „15031968“ → „15.03.1968“
-  $("form").addEventListener("change", (e) => {
+  document.addEventListener("change", (e) => {
     const el = e.target;
     if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = zahlText(n); }
     if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
@@ -324,7 +346,8 @@
     $("wiz-slot3").append(pflicht, csvBox);
     $("wiz-slot4").append(optional);
     optional.open = true;
-    if (istBeispiel) { for (const f of ["geburtsdatum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute", "ri_datum", "kinder"]) $(f).value = ""; }
+    // Beispielwerte nicht in den Assistenten übernehmen, auch nicht die optionalen (sonst bleibt z. B. 2,9 % fest stehen)
+    if (istBeispiel) { for (const f of FELDER) { const el = $(f); if (el.type === "checkbox") el.checked = false; else el.value = ""; } }
     document.body.classList.add("wizmode");
     $("wiz").hidden = false;
     wizShow(1);
@@ -347,7 +370,7 @@
       const p = formLesen();
       if (letzteFehler.length) { const e = $("wiz-err"); e.textContent = letzteFehler.join(" "); e.hidden = false; return; }
       const fehlt = [];
-      if (!p.geburtsdatum) fehlt.push("Geburtsdatum");
+      if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
       if (p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
       if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
       if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
@@ -387,6 +410,12 @@
     location.reload();
   });
   versionPruefen();
+
+  // Abschnitte beim Scrollen sanft einblenden; Diagramm wächst, sobald es sichtbar wird
+  if ("IntersectionObserver" in window && !ruhig()) {
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("sichtbar"); io.unobserve(e.target); if (e.target.id === "frueher") draw(); } }, { threshold: 0.08 });
+    for (const s of document.querySelectorAll("#frueher, #daten, #faq, #rechenweg, #quellen")) { s.classList.add("einblenden"); io.observe(s); }
+  }
 
   extLinks();
   $("wege").innerHTML = wegeHtml();

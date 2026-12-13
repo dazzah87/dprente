@@ -13,6 +13,7 @@
     bmg: { titel: "BMG: Beiträge", url: "https://www.bundesgesundheitsministerium.de/beitraege.html" },
     bmg27: { titel: "BMG: Zusatzbeitragssatz 2027 festgelegt", url: "https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt.html" },
     tk: { titel: "TK: Beiträge für Rentner", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rente-krankenversicherung-beitraege-hoehe-2007644" },
+    sgb11_59: { titel: "§ 59 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__59.html" },
     sgb11: { titel: "§ 55 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__55.html" },
     sgb5: { titel: "§ 241 SGB V", url: "https://www.gesetze-im-internet.de/sgb_5/__241.html" },
     aok: { titel: "AOK: Pflegeversicherung Jahreswechsel (PNOG-Entwurf)", url: "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/" },
@@ -84,7 +85,7 @@
     },
     pv: {
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
-      rentnerTraegtAllein: { status: "festgelegt", quelle: Q.tk, hinweis: "TK-Beispiel: Aus der Rente wird die Pflegeversicherung komplett selbst gezahlt." },
+      rentnerTraegtAllein: { status: "gesetz", quelle: Q.sgb11_59, quelle2: Q.tk, hinweis: "§ 59 Abs. 1 Satz 1 SGB XI: „die Beiträge aus der Rente der gesetzlichen Rentenversicherung sind von dem Mitglied allein zu tragen“." },
       kinderlosZuschlag: { wert: 0.006, abAlter: 23, status: "gesetz", quelle: Q.sgb11 },
       kinderlosZuschlagEntwurf2027: { wert: 0.009, status: "entwurf", quelle: Q.aok },
       abschlagJeKind: { wert: 0.0025, abKind: 2, bisKind: 5, unterAlter: 25, status: "gesetz", quelle: Q.sgb11 },

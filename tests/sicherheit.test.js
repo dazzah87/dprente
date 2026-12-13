@@ -120,3 +120,21 @@ test("Version: version.js wird zuerst geladen, vom Service Worker genutzt und ge
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.indexOf('src="version.js"') < html.indexOf('src="app.js"'));
 });
+
+test("Eingaben aus dem Alltag: Einheiten und zweistelliges Jahr", () => {
+  const U = require("../util.js");
+  assert.equal(U.zahl("1650 Euro"), 1650);
+  assert.equal(U.zahl("1.650,00 EUR"), 1650);
+  assert.equal(U.zahl("38 Jahre"), 38);
+  assert.equal(U.zahl("2,9 %"), 2.9);
+  assert.equal(U.datumLesen("03.07.70"), "", "zweistelliges Jahr wird nicht geraten");
+  assert.match(U.profilPruefen({ geburtsdatum: "31.02.1968" }, "2026-12-13").fehler[0], /TT\.MM\.JJJJ/);
+});
+
+test("Transparenz: Datenschutz-, Sicherheits- und KI-Hinweis liegen im Repo und sind in der App verlinkt", () => {
+  for (const f of ["DATENSCHUTZ.md", "SECURITY.md", "KI-HINWEIS.md"]) {
+    assert.ok(fs.existsSync(path.join(root, f)), f);
+    assert.ok(html.includes(`blob/main/${f}`), `${f} in index.html verlinkt`);
+  }
+  assert.match(html, /id="ds-box"/);
+});
