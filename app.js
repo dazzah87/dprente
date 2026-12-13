@@ -70,12 +70,12 @@
     $("beispiel").hidden = !istBeispiel;
     const fehlt = [];
     if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
-    if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
+    if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
     if (!(p.ri_prognose > 0)) fehlt.push("hochgerechnete Regelaltersrente");
     if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
     if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
     if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
-    if (p.ri_prognose < p.ri_anwartschaft) { fehler("Die Hochrechnung ist kleiner als die bisher erreichte Anwartschaft. Bitte die beiden Werte prüfen."); return; }
+    if (p.ri_prognose < p.ri_anwartschaft) { fehler("Die Hochrechnung ist kleiner als die Rentenanwartschaft. Bitte prüfen: die Rentenanwartschaft ist der kleinere Betrag, die Hochrechnung der größere."); return; }
     const rw = C.rentenwertAm(p.ri_datum);
     $("rw-hint").textContent = rw ? `Leer lassen: ${eur2(rw.wert)} (gültig ab ${rw.ab.split("-").reverse().join(".")}).` : "Für dieses Datum ist kein Rentenwert hinterlegt: bitte aus dem Schreiben eintragen.";
     liste = C.szenarien(p);
@@ -264,7 +264,7 @@
     const ziel = (document.querySelector('input[name="ziel"]:checked') || {}).value || "ri_anwartschaft";
     if (ziel !== "ri_anwartschaft" && ziel !== "ri_prognose") return;
     $(ziel).value = zahlText(Number(b.dataset.v));
-    $("csv-msg").textContent = `${b.textContent} übernommen als ${ziel === "ri_anwartschaft" ? "bisher erreichte Anwartschaft" : "Hochrechnung"}.`;
+    $("csv-msg").textContent = `${b.textContent} übernommen als ${ziel === "ri_anwartschaft" ? "Rentenanwartschaft" : "Hochrechnung"}.`;
     if (ziel === "ri_anwartschaft") { const r = document.querySelector('input[name="ziel"][value="ri_prognose"]'); if (r) r.checked = true; }
     $("form").dispatchEvent(new Event("input"));
   });
@@ -378,7 +378,7 @@
       if (letzteFehler.length) { const e = $("wiz-err"); e.textContent = letzteFehler.join(" "); e.hidden = false; return; }
       const fehlt = [];
       if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
-      if (p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
+      if (p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
       if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
       if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
       if (fehlt.length) { const e = $("wiz-err"); e.textContent = "Bitte noch eintragen: " + fehlt.join(", ") + "."; e.hidden = false; return; }

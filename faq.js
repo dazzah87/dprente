@@ -35,7 +35,7 @@
       titel: "Weg A: Renteninformation (Brief, am schnellsten)",
       schritte: [
         `Suchen Sie Ihre letzte Renteninformation. Die Rentenversicherung schickt sie ab dem 27. Geburtstag jedes Jahr automatisch (${a(Q.drvPost, "Quelle")}).`,
-        "Notieren Sie die bisher erreichte Rentenanwartschaft und die Hochrechnung der Regelaltersrente, beide in Euro im Monat.",
+        "Notieren Sie im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ die beiden Beträge: die Rentenanwartschaft (kleiner) und die Hochrechnung (größer), beide in Euro im Monat. Die Rente wegen voller Erwerbsminderung brauchen Sie nicht.",
         "Notieren Sie das Datum des Schreibens.",
         "Tragen Sie die Werte im nächsten Schritt ein.",
       ],
@@ -56,7 +56,7 @@
     {
       titel: "Für die Versicherungsjahre: Versicherungsverlauf",
       schritte: [
-        `Der Versicherungsverlauf listet Ihre Beitragszeiten. Sie können ihn bei der Rentenversicherung anfordern (${a(Q.drvPost, "Quelle")}).`,
+        `Die Renteninformation nennt keine Versicherungsjahre. Der Versicherungsverlauf listet Ihre Zeiten. Sie bekommen ihn mit der ersten Renteninformation und können ihn jederzeit bei der Rentenversicherung anfordern (${a(Q.drvPost, "Quelle")}).`,
         `Online geht das über die ${a(Q.drvOd, "Online-Services der DRV")}.`,
         "Zählen Sie die Jahre grob zusammen. Für die App reicht eine halbjährliche Genauigkeit.",
       ],
@@ -70,7 +70,8 @@
     { thema: "Daten besorgen", frage: "Ich habe meine PIN für den Online-Ausweis vergessen. Was nun?", antwort: `Über den ${a(Q.pin, "PIN-Rücksetzbrief")} bekommen Sie kostenfrei eine neue PIN per Post.`, quellen: [Q.rueFaq, Q.pin] },
     { thema: "Daten besorgen", frage: "Wie bekomme ich die CSV-Datei?", antwort: "Nach der Anfrage liegen die Daten nach höchstens 5 Tagen vor. In der Gesamtübersicht ganz nach unten scrollen. Dort gibt es PDF, ZIP und „Gesamtübersicht als CSV-Datei herunterladen“.", quellen: [Q.rueFaq] },
     { thema: "Daten besorgen", frage: "Aktualisiert sich die Rentenübersicht von selbst?", antwort: "Nicht bei jedem Login. Sie können auf der Seite „Meine Anfragen“ eine automatische jährliche Aktualisierung einschalten.", quellen: [Q.rueFaq] },
-    { thema: "Begriffe", frage: "Was bedeutet „bisher erreichte Rentenanwartschaft“?", antwort: "Die monatliche Rente, die Sie bekämen, wenn ab heute keine Beiträge mehr gezahlt würden. Es ist ein Bruttobetrag.", quellen: [Q.drvPost] },
+    { thema: "Daten besorgen", frage: "Welche Zahlen aus der Renteninformation trage ich wo ein?", antwort: "Im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ stehen zwei Beträge. Der kleinere ist die Rentenanwartschaft aus den bisher gezahlten Beiträgen: in das Feld „Rentenanwartschaft (ohne weitere Beiträge)“. Der größere ist die Hochrechnung, wenn Sie bis zur Regelaltersgrenze weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre: in das Feld „Höhe Ihrer künftigen Regelaltersrente (Hochrechnung)“. Die „Rente wegen voller Erwerbsminderung“ braucht die App nicht. Ihre Versicherungsjahre stehen nicht in der Renteninformation, sondern im Versicherungsverlauf, den Sie mit der ersten Renteninformation bekommen haben.", quellen: [Q.drvPost] },
+    { thema: "Begriffe", frage: "Was bedeutet „Rentenanwartschaft“?", antwort: "Die monatliche Rente, die Sie bekämen, wenn ab heute keine Beiträge mehr gezahlt würden. Es ist ein Bruttobetrag.", quellen: [Q.drvPost] },
     { thema: "Begriffe", frage: "Was bedeutet die Hochrechnung der Regelaltersrente?", antwort: "Die voraussichtliche Rente bei Regelaltersgrenze, wenn Sie weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre. Auch das ist ein Bruttobetrag, Krankenversicherung, Pflegeversicherung und Steuern gehen noch ab.", quellen: [Q.drvPost] },
     { thema: "Begriffe", frage: "Was sind Rentenpunkte (Entgeltpunkte)?", antwort: "Die Rente ist Entgeltpunkte × Zugangsfaktor × Rentenartfaktor × aktueller Rentenwert. Ein Entgeltpunkt ist seit 1. Juli 2026 42,52 € Monatsrente wert. Wer ein Jahr lang genau den Durchschnittsverdienst hat, bekommt einen Punkt.", quellen: [Q.s64, Q.drvAnp] },
     { thema: "Früher in Rente", frage: "Wie viel kostet es, früher in Rente zu gehen?", antwort: "Für jeden Monat vor der Altersgrenze sinkt die Rente um 0,3 %, lebenslang. Mit 63 statt 67 sind das 48 Monate, also 14,4 %. Dazu kommen die Rentenpunkte, die Sie in den fehlenden Jahren nicht mehr sammeln.", quellen: [Q.s77] },

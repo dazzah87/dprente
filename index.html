@@ -110,9 +110,9 @@
     <fieldset id="pflicht"><legend>Pflichtangaben</legend>
     <div class="grid">
     <label for="geburtsdatum">Geburtsdatum<input type="text" id="geburtsdatum" inputmode="numeric" autocomplete="bday" placeholder="TT.MM.JJJJ" required></label>
-    <label for="ri_anwartschaft">Bisher erreichte Rentenanwartschaft<span class="unit"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="z. B. 1.250,00"><i>€ / Monat</i></span><small>Renteninformation: Rente, wenn ab heute keine Beiträge mehr gezahlt würden.</small></label>
-    <label for="ri_prognose">Hochgerechnete Regelaltersrente<span class="unit"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="z. B. 1.780,00"><i>€ / Monat</i></span><small>Renteninformation: Hochrechnung bis zur Regelaltersgrenze, wenn Sie weiter wie im Schnitt der letzten fünf Jahre einzahlen.</small></label>
-    <label for="wartezeit_heute">Versicherungsjahre bis heute<span class="unit"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="z. B. 38"><i>Jahre</i></span><small>Grob reicht: Jahre mit Beiträgen, Kindererziehung, Pflege. Genau steht es im Versicherungsverlauf. Entscheidet, ob 35 oder 45 Jahre erfüllt sind.</small></label>
+    <label for="ri_anwartschaft">Rentenanwartschaft (ohne weitere Beiträge)<span class="unit"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="z. B. 1.250,00"><i>€ / Monat</i></span><small>Steht in der Renteninformation unter „Höhe Ihrer künftigen Regelaltersrente“ als <b>Rentenanwartschaft</b>: die Rente aus den bisher gezahlten Beiträgen, der <b>kleinere</b> der beiden Beträge. Nicht die „Rente wegen voller Erwerbsminderung“ nehmen.</small></label>
+    <label for="ri_prognose">Höhe Ihrer künftigen Regelaltersrente (Hochrechnung)<span class="unit"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="z. B. 1.780,00"><i>€ / Monat</i></span><small>Gleicher Abschnitt der Renteninformation, der <b>größere</b> Betrag: die Rente, wenn Sie bis zur Regelaltersgrenze weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre.</small></label>
+    <label for="wartezeit_heute">Versicherungsjahre bis heute (geschätzt)<span class="unit"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="z. B. 38"><i>Jahre</i></span><small>Steht <b>nicht</b> in der Renteninformation. Die Zeiten stehen im Versicherungsverlauf (kommt mit der ersten Renteninformation, jederzeit online abrufbar) oder ab 55 in der Rentenauskunft. Grob reicht: Jahre mit Beiträgen, Kindererziehung, Pflege. Entscheidet, ob 35 oder 45 Jahre erfüllt sind.</small></label>
     </div></fieldset>
     <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto<span class="tip">Tippen zum Aufklappen</span></span></summary>
     <div class="grid">
@@ -128,8 +128,8 @@
       <p class="small soft">Der Aufbau der CSV ist nicht öffentlich beschrieben. Deshalb zeigt dpRente die Datei an, und Sie tippen die zwei Beträge selbst an. Die Datei bleibt auf Ihrem Gerät.</p>
       <label for="csv">CSV-Datei wählen<input type="file" id="csv" accept=".csv,text/csv,text/plain"></label>
       <div id="csv-ziel" class="seg" role="radiogroup" aria-label="Angetippten Betrag übernehmen als" hidden>
-        <label><input type="radio" name="ziel" value="ri_anwartschaft" checked> als bisher erreichte Anwartschaft</label>
-        <label><input type="radio" name="ziel" value="ri_prognose"> als Hochrechnung</label>
+        <label><input type="radio" name="ziel" value="ri_anwartschaft" checked> als Rentenanwartschaft (kleinerer Betrag)</label>
+        <label><input type="radio" name="ziel" value="ri_prognose"> als Hochrechnung (größerer Betrag)</label>
       </div>
       <p class="small" id="csv-msg" aria-live="polite"></p>
       <div class="scroll"><table id="csv-tab"></table></div>
