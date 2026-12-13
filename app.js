@@ -128,20 +128,11 @@
     $("h-beginn").textContent = datumLang(r.beginn);
     $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
-    const rows = [
-      ["Brutto", r.brutto, ""],
-      ["Krankenvers.", r.kv, "cut"],
-      ["Pflegevers.", r.pv, "cut"],
-      ["Steuer", r.steuer, "cut"],
-      ["Netto", r.netto, "net"],
-    ];
     // Gestapelter Balken: was vom Brutto bleibt (Netto) und was abgeht
     const teile = [["s-netto", r.netto, "Netto"], ["s-kv", r.kv, "Krankenvers."], ["s-pv", r.pv, "Pflegevers."], ["s-st", r.steuer, "Steuer"]];
     $("h-stapel").innerHTML = teile.map(([k, v]) => `<i class="${k}" data-w="${Math.max(0, (v / r.brutto) * 100).toFixed(2)}"></i>`).join("");
     for (const i of $("h-stapel").querySelectorAll("i[data-w]")) i.style.width = i.dataset.w + "%";
-    $("h-leg").innerHTML = teile.map(([k, v, l]) => `<li><i class="${k}"></i>${esc(l)} <b>${esc(eur(v))}</b></li>`).join("");
-    $("h-flow").innerHTML = rows.map(([l, v, c]) => `<div class="row ${c}" role="listitem"><span>${esc(l)}</span><div class="bar"><i data-w="${Math.max(0.5, Math.min(100, (v / r.brutto) * 100)).toFixed(2)}"></i></div><b>${c === "cut" ? "− " : ""}${esc(eur(v))}</b></div>`).join("");
-    for (const i of $("h-flow").querySelectorAll("i[data-w]")) i.style.width = i.dataset.w + "%";
+    $("h-leg").innerHTML = teile.map(([k, v, l]) => `<li><i class="${k}"></i>${esc(l)} <b>${esc(eur(v))}</b></li>`).join("") + `<li class="summe">= Brutto <b>${esc(eur(r.brutto))}</b></li>`;
   }
 
   function frueher() {
