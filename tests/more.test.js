@@ -277,3 +277,17 @@ test("Betriebsrenten: VBL-Abschlag 0,3 % je Monat höchstens 10,8 %, Ertragsante
   const geb1 = C.rechne({ ...fall, geburtsdatum: "1968-03-01", betriebsrenten: br }, C.grenzen("1968-03-01").regel.monat);
   assert.equal(geb1.alterVollendet, 67);
 });
+
+test("Jedes Eingabefeld erklärt, wo der Wert steht; Direktlinks nur auf bekannte Quellen", () => {
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const form = html.slice(html.indexOf('id="pflicht"'), html.indexOf('id="csv-box"'));
+  const felder = form.split('<div class="feld">').slice(1);
+  assert.ok(felder.length >= 11, "erwartet mindestens 11 Felder, gefunden " + felder.length);
+  for (const f of felder) {
+    const id = (f.match(/for="([a-z_]+)"/) || [])[1];
+    assert.match(f, /<details class="info"><summary>[^<]+<\/summary>/, "Feld ohne Erklärung: " + id);
+  }
+  const { Q } = require("../faq.js");
+  for (const [, k] of html.matchAll(/data-quelle="([a-zA-Z0-9]+)"/g)) assert.ok(Q[k] && /^https:\/\//.test(Q[k].url), "unbekannte Quelle " + k);
+});

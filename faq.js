@@ -71,6 +71,7 @@
   ];
 
   const FAQ = [
+    { thema: "Daten besorgen", frage: "Woher kommen die Zahlen, mit denen die App rechnet?", antwort: "Zwei Quellen. <b>Ihre Angaben</b> stammen aus Ihren Unterlagen, vor allem der Renteninformation; sie bleiben auf Ihrem Gerät. <b>Die Rechenwerte</b> (aktueller Rentenwert, Altersgrenzen, Abschläge, Beiträge zur Kranken- und Pflegeversicherung, Steuer) stammen aus Gesetzen und amtlichen Bekanntmachungen: gesetze-im-internet.de, Deutsche Rentenversicherung, Bundesgesundheitsministerium, Bundesregierung. Jeder Wert steht mit Link unter Hilfe › Rechenwerte und Quellen. Ein automatischer Wächter prüft jede Woche, ob die Quellen noch dasselbe sagen.", quellen: [Q.s64, Q.drvAnp] },
     { thema: "Daten besorgen", frage: "Woher bekomme ich meine Rentendaten?", antwort: `Am einfachsten aus der Renteninformation, die die Rentenversicherung ab dem 27. Geburtstag jedes Jahr schickt. Online zeigt die Digitale Rentenübersicht dieselben Werte und dazu angebundene Betriebs- und Privatrenten. Anleitung unter „Meine Daten“.`, quellen: [Q.drvPost, Q.rueStart] },
     { thema: "Daten besorgen", frage: "Kann die App meine Daten automatisch abrufen?", antwort: "Nein. Es gibt keine öffentliche Schnittstelle, über die eine App Ihre Rentendaten abrufen darf. Das Rentenübersichtsgesetz regelt den Datenaustausch nur zwischen der Zentralen Stelle und den Vorsorgeeinrichtungen. Der kürzeste Weg ist der CSV-Export der Digitalen Rentenübersicht.", quellen: [Q.rentUeG, Q.rueFaq] },
     { thema: "Daten besorgen", frage: "Was brauche ich für die Digitale Rentenübersicht?", antwort: "Einen Personalausweis mit freigeschalteter Online-Ausweisfunktion (alternativ eID-Karte, eIDAS oder BundID) und Ihre Steuer-ID. Ohne Online-Ausweis ist keine Anmeldung möglich.", quellen: [Q.rueFaq, Q.rueWie] },
@@ -93,5 +94,6 @@
 
   root.DP_FAQ = FAQ;
   root.DP_WEGE = WEGE;
-  if (typeof module !== "undefined") module.exports = { FAQ, WEGE };
+  root.DP_QUELLEN = Q;
+  if (typeof module !== "undefined") module.exports = { FAQ, WEGE, Q };
 })(typeof globalThis !== "undefined" ? globalThis : this);

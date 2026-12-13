@@ -308,6 +308,8 @@
   // ---- FAQ: jede Antwort mit Quelle ----
   function faq() {
     const L = (q) => link(q.url, q.titel);
+    // Direktlinks in den „Wo steht das?“-Hinweisen: nur feste Quellen aus faq.js, über link()
+    document.querySelectorAll("[data-quelle]").forEach((e) => { const q = (window.DP_QUELLEN || {})[e.dataset.quelle]; if (q) e.innerHTML = link(q.url, q.titel); });
     $("faq-list").className = "faq";
     // Nach Thema gruppiert, kompakt: nur die Fragen sichtbar, Antwort per Antippen
     const themen = [...new Set((window.DP_FAQ || []).map((f) => f.thema))];
