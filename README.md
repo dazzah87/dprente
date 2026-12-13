@@ -32,3 +32,6 @@ Lücken bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 `.github/workflows/quellen-waechter.yml` läuft jeden Montag. Er öffnet jede Quelle aus `belege.json`, prüft, ob die zitierten Sätze noch dort stehen, und sucht nach einer neuen Rentenwertbestimmungsverordnung. Findet er etwas, öffnet er ein GitHub-Issue. Er ändert **nie** selbst Werte: neue Werte erst mit geöffneter Quelle in `belege.json`, dann in `params.js` eintragen.
 
 Orientierung, keine Rentenauskunft. Verbindlich ist die Rentenauskunft der DRV.
+
+## Lizenz
+Code: [MIT](LICENSE). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten amtlichen Quellen.
