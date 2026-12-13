@@ -107,7 +107,9 @@
   const ruhig = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const zaehler = new WeakMap();
   function zaehle(el, ziel) {
+    if (ziel == null) { zaehler.set(el, null); el.textContent = "nicht möglich"; return; }
     const von = zaehler.get(el) ?? (ruhig() ? ziel : 0);
+    // (null nach „nicht möglich“ → von 0 an zählen)
     zaehler.set(el, ziel);
     if (ruhig() || von === ziel) { el.textContent = eur(ziel); return; }
     const t0 = performance.now(), dauer = 700;
@@ -149,7 +151,8 @@
     st.className = "pill " + (r.moeglich ? "ok" : "no");
     const alter = alterBei(profil.geburtsdatum, r.beginnMi);
     $("f-beginn").textContent = datumLang(r.beginn);
-    vergleich(r, reg);
+    $("f-wann").textContent = `Mit ${alterMit(alter)}, ab ${datumLang(r.beginn)}${r.moeglich ? ` · ${artText(r.rentenart)}` : ""}`;
+    zaehle($("f-gross"), r.moeglich ? r.netto : null);
     const fs = $("f-satz");
     fs.innerHTML = satz(r, reg, alter);
     fs.classList.remove("neu"); void fs.offsetWidth; fs.classList.add("neu");
@@ -182,32 +185,16 @@
   }
 
   // Ein Satz in Klartext zur Auswahl (alle Werte über esc)
+  // Unter der großen Zahl: eine Zeile mit dem, was der frühere Beginn kostet (alle Werte über esc)
   function satz(r, reg, alter) {
-    const wann = `Ab ${esc(datumLang(r.beginn))} (mit ${esc(alterMit(alter))})`;
     if (!r.moeglich) {
       const f = liste[firstPossible()];
-      return `${wann} ist mit Ihren Angaben noch keine Altersrente möglich.` + (f && f.moeglich ? ` Frühestens geht es ab ${esc(datumLang(f.beginn))}.` : "");
+      return `Zu diesem Termin ist mit Ihren Angaben noch keine Altersrente möglich.` + (f && f.moeglich ? ` Frühestens ab ${esc(datumLang(f.beginn))}.` : "");
     }
     const d = Math.round(r.netto - reg.netto);
-    if (idx === regelIdx) return `${wann} erreichen Sie die Regelaltersgrenze: <b>${esc(eur(r.netto))} netto</b> im Monat, ohne Abschlag.`;
-    if (d < 0) return `${wann} bekommen Sie <b>${esc(eur(r.netto))} netto</b> im Monat (${esc(artText(r.rentenart))}). Das sind <em>${esc(eur(-d))} weniger</em> als bei der Regelaltersgrenze, und zwar lebenslang.`;
-    return `${wann} bekommen Sie <b>${esc(eur(r.netto))} netto</b> im Monat` + (d > 0 ? `, ${esc(eur(d))} mehr als bei der Regelaltersgrenze.` : ", genauso viel wie bei der Regelaltersgrenze.");
-  }
-
-  // Auf einen Blick: Regelaltersgrenze gegen gewählten Beginn
-  function vergleich(r, reg) {
-    const max = Math.max(reg.netto, r.moeglich ? r.netto : 0, 1);
-    const setz = (id, v) => { $(id).style.width = `${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(2)}%`; };
-    setz("v-reg", reg.netto); $("v-reg-t").textContent = eur(reg.netto);
-    setz("v-sel", r.moeglich ? r.netto : 0);
-    $("v-sel-l").textContent = idx === regelIdx ? "Ihre Wahl (gleich)" : `Ihre Wahl: ${C.mStr(r.beginnMi)}`;
-    $("v-sel-t").textContent = r.moeglich ? eur(r.netto) : "nicht möglich";
-    $("k-abschlag").textContent = !r.moeglich ? "–" : r.monateFrueh ? C.pct(1 - r.zugangsfaktor, 1) : r.zuschlagMonate ? "+ " + C.pct(r.zugangsfaktor - 1, 1) + " Zuschlag" : "keiner";
-    $("k-abschlag").className = r.moeglich && r.monateFrueh ? "minus" : "";
-    $("k-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
-    const d = r.moeglich ? Math.round(r.netto - reg.netto) : null;
-    $("k-diff").textContent = d == null ? "–" : d < 0 ? `− ${eur(-d)}` : d > 0 ? `+ ${eur(d)}` : "± 0 €";
-    $("k-diff").className = d < 0 ? "minus" : d > 0 ? "plus" : "";
+    if (idx === regelIdx) return `Das ist Ihre Regelaltersgrenze: ohne Abschlag.`;
+    if (d < 0) return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang. ${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag, ${esc(C.num(r.epEntgangen, 2))} Rentenpunkte weniger.`;
+    return d > 0 ? `<b>${esc(eur(d))} mehr</b> im Monat als mit der Regelaltersgrenze${r.zuschlagMonate ? `, ${esc(C.pct(r.zugangsfaktor - 1, 1))} Zuschlag` : ""}.` : "Genauso viel wie mit der Regelaltersgrenze.";
   }
 
   // Schnellauswahl: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
