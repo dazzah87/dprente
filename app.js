@@ -2,7 +2,8 @@
 {
   const C = window.DP_CALC, P = window.DP_PARAMS;
   const $ = (id) => document.getElementById(id);
-  const { esc, zahl, zahlText, csvParse } = window.DP_UTIL;
+  const { esc, zahl, zahlText, csvParse, profilPruefen, link } = window.DP_UTIL;
+  const CSV_MAX_BYTES = 2 * 1024 * 1024, CSV_MAX_ROWS = 200, CSV_MAX_COLS = 30;
   const KEY = "dprente.profil.v1";
 
   const heute = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
@@ -15,10 +16,11 @@
   const FELDER = Object.keys(BEISPIEL);
   const ZAHLEN = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte"];
 
+  let letzteFehler = [];
   let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
 
   function laden() {
-    try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) { /* kein Speicher verfügbar */ }
+    try { const s = localStorage.getItem(KEY); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch (e) { /* kein Speicher oder ungültig */ }
     return null;
   }
   function speichern() { try { localStorage.setItem(KEY, JSON.stringify(profil)); } catch (e) { /* ignorieren */ } }
@@ -35,7 +37,9 @@
       const el = $(f);
       p[f] = el.type === "checkbox" ? el.checked : ZAHLEN.includes(f) ? zahl(el.value) : el.value;
     }
-    return p;
+    const { profil: sauber, fehler } = profilPruefen(p, heute);
+    letzteFehler = fehler;
+    return sauber;
   }
   function fuerRechnung(p) {
     return { ...p, heute, ri_datum: p.ri_datum || heute, kv_zusatz: p.kv_zusatz === "" ? 2.9 : p.kv_zusatz, kinder: String(p.kinder || "").split(/[^0-9]+/).filter(Boolean).map(Number) };
@@ -55,6 +59,7 @@
     if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
     if (!(p.ri_prognose > 0)) fehlt.push("hochgerechnete Regelaltersrente");
     if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
+    if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
     if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
     if (p.ri_prognose < p.ri_anwartschaft) { fehler("Die Hochrechnung ist kleiner als die bisher erreichte Anwartschaft. Bitte die beiden Werte prüfen."); return; }
     const rw = C.rentenwertAm(p.ri_datum);
@@ -87,7 +92,8 @@
       ["Steuer", r.steuer, "cut"],
       ["Netto", r.netto, "net"],
     ];
-    $("h-flow").innerHTML = rows.map(([l, v, c]) => `<div class="row ${c}" role="listitem"><span>${esc(l)}</span><div class="bar"><i style="width:${Math.max(0.5, (v / r.brutto) * 100).toFixed(2)}%"></i></div><b>${c === "cut" ? "− " : ""}${esc(eur(v))}</b></div>`).join("");
+    $("h-flow").innerHTML = rows.map(([l, v, c]) => `<div class="row ${c}" role="listitem"><span>${esc(l)}</span><div class="bar"><i data-w="${Math.max(0.5, Math.min(100, (v / r.brutto) * 100)).toFixed(2)}"></i></div><b>${c === "cut" ? "− " : ""}${esc(eur(v))}</b></div>`).join("");
+    for (const i of $("h-flow").querySelectorAll("i[data-w]")) i.style.width = i.dataset.w + "%";
   }
 
   function frueher() {
@@ -117,14 +123,14 @@
     $("f-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
     $("f-ep-d").textContent = r.epEntgangen ? `≈ ${eur2(r.epEntgangen * r.rwAkt)} brutto im Monat weniger, wenn Sie bis dahin weiter wie bisher einzahlen würden` : "keine";
     $("f-slider").setAttribute("aria-valuetext", `${r.beginnText}, ${r.moeglich ? eur(r.netto) + " netto" : "nicht möglich"}`);
-    $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✗"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · <a href="${esc([].concat(a.quelle)[0].url)}">${esc([].concat(a.quelle).map((q) => q.titel).join(", "))}</a></span></li>`).join("");
+    $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✗"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · ${link([].concat(a.quelle)[0].url, [].concat(a.quelle).map((q) => q.titel).join(", "))}</span></li>`).join("");
     rechenweg(r.moeglich ? r : reg);
     draw();
   }
 
   function rechenweg(r) {
     $("r-sub").textContent = `Für Rentenbeginn ${r.beginn.split("-").reverse().join(".")} (${r.rentenart}). Jede Zeile mit der Norm oder amtlichen Quelle.`;
-    $("r-tab").tBodies[0].innerHTML = r.rechenweg.map((s) => `<tr><td>${esc(s.schritt)}</td><td>${esc(s.formel)}</td><td class="n">${esc(s.ergebnis)}</td><td>${s.quelle ? `<a href="${esc(s.quelle.url)}">${esc(s.quelle.titel)}</a>` : ""}</td></tr>`).join("");
+    $("r-tab").tBodies[0].innerHTML = r.rechenweg.map((s) => `<tr><td>${esc(s.schritt)}</td><td>${esc(s.formel)}</td><td class="n">${esc(s.ergebnis)}</td><td>${s.quelle ? link(s.quelle.url, s.quelle.titel) : ""}</td></tr>`).join("");
     const soli = $("r-soli"); soli.hidden = !r.soliHinweis; soli.textContent = r.soliHinweis || "";
   }
 
@@ -162,20 +168,22 @@
     const msg = $("csv-msg"), tab = $("csv-tab");
     tab.innerHTML = "";
     if (!f) return;
+    if (f.size > CSV_MAX_BYTES) { msg.textContent = "Die Datei ist größer als 2 MB. Bitte die CSV der Rentenübersicht verwenden."; return; }
     let text;
     try { text = await f.text(); } catch (err) { msg.textContent = "Die Datei konnte nicht gelesen werden."; return; }
-    const rows = csvParse(text).slice(0, 200);
+    const rows = csvParse(text).slice(0, CSV_MAX_ROWS).map((r) => r.slice(0, CSV_MAX_COLS));
     if (!rows.length) { msg.textContent = "In der Datei wurden keine Zeilen gefunden."; return; }
     $("csv-ziel").hidden = false;
     msg.textContent = `${rows.length} Zeilen gelesen. Wählen Sie oben das Ziel und tippen Sie dann den passenden Betrag an.`;
     tab.innerHTML = rows.map((r, ri) => `<tr>${r.map((c) => {
       const n = zahl(c);
-      return ri > 0 && n !== "" && n > 0 ? `<td><button type="button" data-v="${n}">${esc(c.trim())}</button></td>` : `<td>${esc(c.trim())}</td>`;
+      return ri > 0 && n !== "" && n > 0 ? `<td><button type="button" data-v="${esc(n)}">${esc(c.trim())}</button></td>` : `<td>${esc(c.trim())}</td>`;
     }).join("")}</tr>`).join("");
   });
   $("csv-tab").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-v]"); if (!b) return;
     const ziel = (document.querySelector('input[name="ziel"]:checked') || {}).value || "ri_anwartschaft";
+    if (ziel !== "ri_anwartschaft" && ziel !== "ri_prognose") return;
     $(ziel).value = zahlText(Number(b.dataset.v));
     $("csv-msg").textContent = `${b.textContent} übernommen als ${ziel === "ri_anwartschaft" ? "bisher erreichte Anwartschaft" : "Hochrechnung"}.`;
     if (ziel === "ri_anwartschaft") { const r = document.querySelector('input[name="ziel"][value="ri_prognose"]'); if (r) r.checked = true; }
@@ -184,7 +192,7 @@
 
   // ---- FAQ: jede Antwort mit Quelle ----
   function faq() {
-    const L = (q) => `<a href="${esc(q.url)}">${esc(q.titel)}</a>`;
+    const L = (q) => link(q.url, q.titel);
     $("faq-list").className = "faq";
     $("faq-list").innerHTML = (window.DP_FAQ || []).map((f) => `<details><summary>${esc(f.frage)}</summary><div class="a"><p>${f.antwort}</p><p class="q">Quelle: ${f.quellen.map(L).join(", ")}</p></div></details>`).join("");
   }
@@ -217,7 +225,7 @@
       ["Soli-Freigrenze", "20.350 € Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
     ];
     const label = { gesetz: "Gesetz", festgelegt: "festgelegt", entwurf: "Entwurf, nicht verrechnet" };
-    $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td><a href="${esc(q.url)}">${esc(q.titel)}</a></td></tr>`).join("");
+    $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${link(q.url, q.titel)}</td></tr>`).join("");
   }
 
   $("form").addEventListener("input", () => { profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); });
@@ -228,6 +236,12 @@
   profil = gespeichert || { ...BEISPIEL };
   istBeispiel = !gespeichert;
   formFuellen();
+  // Tabellen-Beschriftung für Handy-Ansicht (.stack) und sichere externe Links im statischen HTML
+  const tabLabels = () => { for (const c of document.querySelectorAll(".stack td:not([data-l])")) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest("table").rows[0].cells[i]?.textContent || ""; } };
+  const extLinks = () => { for (const l of document.querySelectorAll('a[href^="http"]:not([rel])')) l.rel = "noopener noreferrer external"; };
+  const mo = new MutationObserver(() => { tabLabels(); extLinks(); });
+  mo.observe(document.body, { childList: true, subtree: true });
+
   // ---- Schritt-für-Schritt-Wege (feste HTML-Texte aus faq.js) ----
   const wegeHtml = () => (window.DP_WEGE || []).map((w) => `<div class="weg"><h3>${esc(w.titel)}</h3><ol>${w.schritte.map((t) => `<li>${t}</li>`).join("")}</ol>${w.fuss ? `<p>${w.fuss}</p>` : ""}</div>`).join("");
 
@@ -273,6 +287,7 @@
   $("wiz-next").addEventListener("click", () => {
     if (wStep === 3) {
       const p = formLesen();
+      if (letzteFehler.length) { const e = $("wiz-err"); e.textContent = letzteFehler.join(" "); e.hidden = false; return; }
       const fehlt = [];
       if (!p.geburtsdatum) fehlt.push("Geburtsdatum");
       if (p.ri_anwartschaft === "") fehlt.push("bisher erreichte Rentenanwartschaft");
@@ -289,6 +304,7 @@
   $("wiz-skip").addEventListener("click", () => wizEnde(!laden()));
   $("wiz-start").addEventListener("click", wizStart);
 
+  extLinks();
   $("wege").innerHTML = wegeHtml();
   $("wiz-wege").innerHTML = wegeHtml();
   quellen();

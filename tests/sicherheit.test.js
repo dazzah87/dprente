@@ -1,0 +1,93 @@
+// Sicherheits-Tests: Eingabeprüfung, Links, CSP, keine Inline-Skripte, keine Fremd-Hosts.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs"), path = require("path");
+const U = require("../util.js");
+const { FAQ, WEGE } = require("../faq.js");
+const root = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const HEUTE = "2026-12-13";
+
+test("profilPruefen: unbekannte Felder fallen weg (kein __proto__ o. Ä.)", () => {
+  const roh = JSON.parse('{"geburtsdatum":"1968-03-15","__proto__":{"x":1},"boese":"<img onerror=1>","ri_prognose":"1.780,00"}');
+  const { profil } = U.profilPruefen(roh, HEUTE);
+  assert.deepEqual(Object.keys(profil).sort(), ["geburtsdatum", "ri_anwartschaft", "ri_datum", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte", "kinder", "schwerbehindert"].sort());
+  assert.equal(profil.ri_prognose, 1780);
+  assert.equal({}.x, undefined);
+});
+test("profilPruefen: Datum muss echt und plausibel sein", () => {
+  for (const d of ["1968-02-30", "9999-01-01", "1800-01-01", "2020-01-01", "15.03.1968", "<script>"]) {
+    const r = U.profilPruefen({ geburtsdatum: d }, HEUTE);
+    assert.equal(r.profil.geburtsdatum, "", d);
+    assert.equal(r.fehler.length, 1, d);
+  }
+  assert.equal(U.profilPruefen({ ri_datum: "2027-01-01" }, HEUTE).profil.ri_datum, "", "Renteninformation in der Zukunft");
+  assert.equal(U.profilPruefen({ ri_datum: "2026-08-01" }, HEUTE).profil.ri_datum, "2026-08-01");
+});
+test("profilPruefen: Zahlen nur in plausiblen Bereichen", () => {
+  const r = U.profilPruefen({ ri_anwartschaft: -5, ri_prognose: 1e9, wartezeit_heute: "abc", kv_zusatz: "2,5", kirchensteuer: 9 }, HEUTE);
+  assert.equal(r.profil.ri_anwartschaft, "");
+  assert.equal(r.profil.ri_prognose, "");
+  assert.equal(r.profil.wartezeit_heute, "");
+  assert.equal(r.profil.kv_zusatz, 2.5);
+  assert.equal(r.profil.kirchensteuer, 9);
+  assert.equal(r.fehler.length, 3);
+});
+test("profilPruefen: Kinder nur als Jahreszahlen, höchstens 20; schwerbehindert nur bei true", () => {
+  const r = U.profilPruefen({ kinder: "1998, 2001, 12, 3000", schwerbehindert: "ja" }, HEUTE);
+  assert.equal(r.profil.kinder, "1998, 2001");
+  assert.equal(r.profil.schwerbehindert, false);
+  assert.equal(r.fehler.length, 1);
+  assert.equal(U.profilPruefen({ kinder: Array(30).fill(2000).join(",") }, HEUTE).profil.kinder.split(",").length, 20);
+  assert.deepEqual(U.profilPruefen(null, HEUTE).fehler, []);
+  assert.deepEqual(U.profilPruefen([1, 2], HEUTE).fehler, []);
+});
+test("link(): nur https, escaped, rel=noopener noreferrer", () => {
+  assert.equal(U.link("https://a.de/?x=1&y=2", "A<b>"), '<a href="https://a.de/?x=1&amp;y=2" rel="noopener noreferrer external">A&lt;b&gt;</a>');
+  assert.equal(U.link("javascript:alert(1)", "x"), "x");
+  assert.equal(U.link("http://a.de", "y"), "y");
+});
+test("gueltigesDatum()", () => {
+  assert.equal(U.gueltigesDatum("2024-02-29"), true);
+  assert.equal(U.gueltigesDatum("2023-02-29"), false);
+});
+
+test("index.html: strenge Content-Security-Policy ohne unsafe-inline/eval", () => {
+  const m = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
+  assert.ok(m, "CSP fehlt");
+  const csp = m[1];
+  for (const d of ["default-src 'self'", "script-src 'self'", "style-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(csp.includes(d), d);
+  assert.ok(!/unsafe-(inline|eval)/.test(csp));
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+});
+test("index.html: keine Inline-Skripte, Inline-Styles oder Event-Handler", () => {
+  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), "Inline-<script>");
+  assert.ok(!/<style/.test(html), "<style>-Block");
+  assert.ok(!/\sstyle="/.test(html), "style-Attribut");
+  assert.ok(!/\son[a-z]+="/.test(html), "on*-Handler");
+});
+test("Keine Fremd-Hosts für Skripte, Styles oder Schriften (Datenschutz)", () => {
+  const res = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
+  for (const r of res) assert.ok(!/^https?:/.test(r), r);
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.ok(!/https?:\/\//.test(css), "styles.css lädt externe Ressourcen");
+  for (const w of [300, 400, 600, 700]) assert.ok(fs.existsSync(path.join(root, `fonts/hanken-grotesk-latin-${w}-normal.woff2`)));
+});
+test("JS-Dateien: kein eval, new Function, document.write; innerHTML nur mit esc()/link() oder festen Texten", () => {
+  for (const f of ["app.js", "calc.js", "util.js", "params.js", "faq.js", "sw.js"]) {
+    const src = fs.readFileSync(path.join(root, f), "utf8");
+    assert.ok(!/\beval\(|new Function|document\.write|insertAdjacentHTML|outerHTML\s*=/.test(src), f);
+  }
+});
+test("FAQ und Wege: nur feste Links auf https, keine Skripte oder Handler", () => {
+  const texte = [...FAQ.map((f) => f.antwort), ...WEGE.flatMap((w) => [...w.schritte, w.fuss || ""])];
+  for (const t of texte) {
+    assert.ok(!/<script|\son[a-z]+=|javascript:/i.test(t), t);
+    for (const m of t.matchAll(/href="([^"]+)"/g)) assert.match(m[1], /^https:\/\//);
+  }
+});
+test("Service Worker cacht nur eigene Dateien und listet alle App-Dateien", () => {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.match(sw, /origin !== self\.location\.origin\) return/);
+  for (const f of ["index.html", "styles.css", "params.js", "util.js", "faq.js", "calc.js", "app.js"]) assert.ok(sw.includes(`"./${f}"`), f);
+});

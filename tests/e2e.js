@@ -2,7 +2,7 @@
 const { chromium, devices } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const types = { ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0]) === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(d); } }); });
 const ok = (c, m) => { if (!c) { throw new Error("FEHLER: " + m); } console.log("ok -", m); };
 srv.listen(0, async () => {
@@ -11,7 +11,7 @@ srv.listen(0, async () => {
   try {
     for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1200, height: 900 } }]]) {
       const ctx = await b.newContext(opts); const p = await ctx.newPage();
-      const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+      const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/serviceworker|service worker/i.test(m.text())) errs.push(m.text()); });
       await p.goto(url);
       ok(await p.isVisible("#wiz"), `${name}: Assistent startet beim ersten Aufruf`);
       ok(!(await p.isVisible("#blick")), `${name}: keine Zahlen vor Abschluss des Assistenten`);

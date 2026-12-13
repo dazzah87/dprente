@@ -13,13 +13,15 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - `params.js` – belegte Parameter (Rentenwert, Altersgrenzen-Tabellen §§ 35–38, 235–236b SGB VI, § 77, KV/PV, § 22/§ 32a EStG).
 - `calc.js` – reine Rechenfunktionen, kein DOM. Monatsindex `Jahr*12+Monat-1`, keine `Date`-Zeitzonen.
 - `app.js` – Oberfläche, rechnet nichts selbst. Dynamische Werte immer über `esc()` oder `textContent`.
-- `index.html` – Markup und CSS (Farben: #0a2540, #8fd3ff, #ff5c8a; Schrift Hanken Grotesk).
-- `sw.js`, `manifest.webmanifest`, Icons – PWA. Bei Dateiänderungen `VERSION` in `sw.js` erhöhen.
+- `index.html` – nur Markup. CSS in `styles.css` (Farben: #0a2540, #8fd3ff, #ff5c8a), Schrift Hanken Grotesk lokal in `fonts/` (OFL).
+- `sw.js`, `manifest.webmanifest`, Icons – PWA. Bei Dateiänderungen `VERSION` in `sw.js` erhöhen und neue Dateien in `FILES` eintragen (Test prüft das).
+- `scripts/quellen-waechter.js` + `.github/workflows/quellen-waechter.yml` – wöchentlich: Zitate aus `belege.json` an der Quelle prüfen, neue RWBestV suchen, bei Fund Issue (Label `quellen-waechter`). Ändert nie Werte.
 - `util.js` – reine Hilfsfunktionen (Zahlen mit Komma, CSV-Parser, Escaping).
 - `faq.js` – FAQ und Schritt-für-Schritt-Wege mit Direktlinks; jede Antwort mit Quelle.
 - `belege.json` – **wörtliche Zitate** mit URL für jeden Rechenwert und jede Tabelle (Stand 2026-12-13).
 - Tests: `node --test --experimental-test-coverage tests/*.test.js` (Node 20+), Browser: `node tests/e2e.js` (Playwright).
   - `belege.test.js` prüft: jeder Wert in `params.js` = Wert in `belege.json`, Zitat enthält die Zahl, Quelle wird verwendet; jeder Wert mit `status` braucht einen Beleg. **Wert ändern = erst Beleg mit neuem Zitat eintragen, dann params.js.** Tests nie anpassen, damit sie grün werden.
+  - `sicherheit.test.js` prüft CSP, kein Inline-Code, keine fremden Hosts, Eingabeprüfung, https-Links. `waechter.test.js` testet den Quellen-Wächter.
   - Abdeckung: 100 % Zeilen, > 95 % Zweige für calc/util. Unter 80 % gilt als Fehler.
 
 ## Jährliche Pflege (Checkliste)
@@ -28,6 +30,11 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 3. PV-Beitragssatz und Kinderlosenzuschlag (§ 55 SGB XI, Verordnungen; PNOG-Entwurf 2027 beobachten).
 4. Einkommensteuertarif § 32a EStG (Einkommensteuerreformgesetz 2027 ist Entwurf, Grundfreibetrag 2027 geplant 12.564 €).
 5. Besteuerungsanteil ist gesetzlich fix bis 2058 (§ 22 EStG).
+
+## Sicherheit
+- CSP im `<meta>` von `index.html`: kein `unsafe-inline`, kein `unsafe-eval`. Also nie Inline-`<script>`, `style=""` oder `on…=`-Attribute; Breiten über `data-w` + `el.style`.
+- Keine externen Skripte, Styles oder Schriften. Externe Links nur über `link()` (https, noopener noreferrer).
+- Eingaben und localStorage immer über `profilPruefen()` (util.js). Neue Felder dort mit Wertebereich eintragen.
 
 ## Oberfläche
 - Erster Start: Assistent in 4 Schritten (Bedarf, Daten besorgen mit Direktlinks, 4 Pflichtwerte/CSV, optional). Überspringbar, unter „Meine Daten“ neu startbar. Flag `dprente.assistent.fertig` in localStorage.
@@ -39,5 +46,6 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - Soli über der Freigrenze wird nicht berechnet, nur angezeigt.
 
 ## Arbeitsweise
-- Es gibt (noch) kein Repository. Vor Push, PR oder Merge immer Daryl fragen.
+- Repository: https://github.com/dazzah87/dprente (öffentlich), App: https://dazzah87.github.io/dprente/ (GitHub Pages, Branch main). Vor Push, PR oder Merge Daryl fragen, wenn es nicht schon freigegeben ist.
+- Claude-Artifact (Vorschau): ohne CSP-Meta veröffentlichen, der Viewer erlaubt keinen Service Worker.
 - Konzept, Rechenregeln, Datenmodell: Claude Doc „dpRente: Konzept, Rechenregeln und Datenmodell“.

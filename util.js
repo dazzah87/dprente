@@ -30,7 +30,51 @@
     return rows.filter((r) => r.some((c) => c.trim()));
   }
 
-  const api = { esc, zahl, zahlText, csvParse };
+  // ---- Eingaben prüfen: nur bekannte Felder, Typen und plausible Bereiche ----
+  const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+  const gueltigesDatum = (s) => { if (!DATUM.test(s)) return false; const [y, m, d] = s.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+  const GRENZEN = {
+    ri_anwartschaft: [0, 10000], ri_prognose: [0, 10000], ri_rentenwert: [1, 100], wartezeit_heute: [0, 60],
+    kv_zusatz: [0, 10], kirchensteuer: [0, 10], weitere_einkuenfte: [0, 10000000],
+  };
+  const LABEL = { geburtsdatum: "Geburtsdatum", ri_datum: "Datum der Renteninformation", ri_anwartschaft: "Anwartschaft", ri_prognose: "Hochrechnung", ri_rentenwert: "Rentenwert", wartezeit_heute: "Versicherungsjahre", kv_zusatz: "Zusatzbeitrag", kirchensteuer: "Kirchensteuer", weitere_einkuenfte: "weitere Einkünfte", kinder: "Kinder" };
+
+  /**
+   * Bereinigt ein Profil (aus Formular oder Speicher). Unbekannte Felder fallen weg.
+   * heute: "YYYY-MM-DD". Gibt { profil, fehler[] } zurück; ungültige Felder werden geleert.
+   */
+  function profilPruefen(roh, heute) {
+    const p = {}, fehler = [];
+    const r = roh && typeof roh === "object" && !Array.isArray(roh) ? roh : {};
+    const hj = Number(String(heute).slice(0, 4));
+    for (const f of ["geburtsdatum", "ri_datum"]) {
+      const v = typeof r[f] === "string" ? r[f].trim() : "";
+      if (!v) { p[f] = ""; continue; }
+      const y = Number(v.slice(0, 4));
+      const ok = gueltigesDatum(v) && (f === "geburtsdatum" ? y >= 1940 && y <= hj - 15 : y >= 2000 && v <= heute);
+      if (!ok) fehler.push(`${LABEL[f]} ist ungültig.`);
+      p[f] = ok ? v : "";
+    }
+    for (const [f, [lo, hi]] of Object.entries(GRENZEN)) {
+      const leer = r[f] == null || String(r[f]).trim() === "";
+      const v = leer ? "" : typeof r[f] === "number" ? r[f] : zahl(r[f]);
+      if (leer) { p[f] = ""; continue; }
+      const ok = v !== "" && Number.isFinite(v) && v >= lo && v <= hi;
+      if (!ok) fehler.push(`${LABEL[f]} muss zwischen ${lo} und ${hi.toLocaleString("de-DE")} liegen.`);
+      p[f] = ok ? v : "";
+    }
+    const kinder = String(r.kinder ?? "").split(/[^0-9]+/).filter(Boolean).map(Number);
+    const kOk = kinder.filter((k) => k >= 1940 && k <= hj + 1);
+    if (kOk.length !== kinder.length) fehler.push("Geburtsjahre der Kinder: bitte vierstellige Jahre angeben.");
+    p.kinder = kOk.slice(0, 20).join(", ");
+    p.schwerbehindert = r.schwerbehindert === true;
+    return { profil: p, fehler };
+  }
+
+  /** Externe Links: nur https, öffnen ohne Referrer und ohne Zugriff auf diese Seite. */
+  const link = (url, text) => (/^https:\/\//.test(url) ? `<a href="${esc(url)}" rel="noopener noreferrer external">${esc(text)}</a>` : esc(text));
+
+  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

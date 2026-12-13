@@ -1,0 +1,46 @@
+// Tests für den Quellen-Wächter mit nachgebildeten Seiten (kein Netzwerk).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const W = require("../scripts/quellen-waechter.js");
+
+test("text(): Tags, Entities, geschützte Leerzeichen und Anführungszeichen werden normalisiert", () => {
+  const t = W.text('<p>bis 12&nbsp;348 Euro</p><script>x()</script><b>&bdquo;Zitat&ldquo;</b> &#8211; &#x20AC; &unbekannt;');
+  assert.equal(t, 'bis 12 348 euro "zitat" - € &unbekannt;');
+});
+test("pruefe(): ok, nur Zahl, fehlt", () => {
+  const b = { zitat: "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2025 40,79 Euro.", zahlImZitat: "40,79" };
+  assert.equal(W.pruefe(b, W.text("<p>Der aktuelle Rentenwert beträgt ab dem 1. Juli 2025 40,79&nbsp;Euro.</p>")), "ok");
+  assert.equal(W.pruefe(b, W.text("<p>Rentenwert: 40,79 Euro</p>")), "zahl");
+  assert.equal(W.pruefe(b, W.text("<p>Rentenwert: 41,00 Euro</p>")), "fehlt");
+});
+test("lauf(): meldet geänderte Werte, HTTP-Fehler, neue Verordnung; Bericht ist Markdown-Checkliste", async () => {
+  const belege = { werte: [
+    { id: "a", url: "https://x/a", zitat: "Wert ist 1,0", zahlImZitat: "1,0" },
+    { id: "b", url: "https://x/b", zitat: "Wert ist 2,0", zahlImZitat: "2,0" },
+    { id: "c", url: "https://x/c", zitat: "Wert ist 3,0", zahlImZitat: "3,0" },
+    { id: "d", url: "https://x/d", zitat: "Wert ist 4,0", zahlImZitat: "4,0" },
+    { id: "rw", url: "https://www.gesetze-im-internet.de/rwbestv_2026/", zitat: "x", zahlImZitat: "x" },
+  ] };
+  const seiten = { "https://x/a": [200, "Wert ist 1,0"], "https://x/b": [200, "Neuer Wert ist 2,5"], "https://x/c": [404, ""], "https://x/d": [200, "Wert: 4,0"], "https://www.gesetze-im-internet.de/rwbestv_2026/": [200, "x"], "https://www.gesetze-im-internet.de/rwbestv_2027/": [200, "neu"] };
+  const fetchFn = async (url) => { if (url.includes("kaputt")) throw new Error("offline"); const [status, body] = seiten[url] || [404, ""]; return { status, ok: status === 200, text: async () => body }; };
+  const erg = await W.lauf({ belege, jahr: 2026, fetchFn });
+  assert.equal(erg.funde.length, 3, erg.funde.join("\n"));
+  assert.ok(erg.funde.some((f) => f.includes("**b**")));
+  assert.ok(erg.funde.some((f) => f.includes("HTTP 404")));
+  assert.ok(erg.funde.some((f) => f.includes("Rentenwertbestimmungsverordnung 2027")));
+  assert.ok(erg.hinweise.some((h) => h.startsWith("d:")));
+  const md = W.bericht(erg, "2026-12-14");
+  assert.match(md, /^# Quellen-Wächter 2026-12-14/);
+  assert.match(md, /- \[ \] /);
+  const leer = W.bericht({ funde: [], hinweise: [] }, "x");
+  assert.match(leer, /Alle belegten Werte/);
+});
+test("lauf(): Netzwerkfehler werden als Hinweis gemeldet, nicht als Absturz", async () => {
+  const erg = await W.lauf({ belege: { werte: [{ id: "a", url: "https://kaputt/a", zitat: "x", zahlImZitat: "x" }] }, jahr: 2026, fetchFn: async (u) => { throw new Error("offline"); } });
+  assert.equal(erg.funde.length, 0);
+  assert.equal(erg.hinweise.length, 3);
+});
+test("belege.json enthält für jede Rentenwertbestimmungsverordnung, die params.js nutzt, einen Beleg", () => {
+  const B = require("../belege.json");
+  assert.ok(B.werte.some((b) => b.url.includes("rwbestv_2025")));
+});
