@@ -397,6 +397,7 @@
   const V = window.DP_VERSION || { nummer: 0, datum: "" };
   $("v-nr").textContent = V.nummer;
   $("v-datum").textContent = datumText(V.datum);
+  let onlineNr = 0, updateHinweis = "";
   async function versionPruefen() {
     const st = $("v-status");
     st.textContent = "wird geprüft …";
@@ -405,18 +406,39 @@
       const m = res.ok ? /nummer:\s*(\d+)/.exec(await res.text()) : null;
       if (!m) throw new Error("keine Versionsnummer");
       const online = Number(m[1]);
+      onlineNr = online;
       $("v-update").hidden = online <= V.nummer;
-      st.textContent = online > V.nummer ? `Version ${online} ist verfügbar.` : "aktuell ✓";
+      st.textContent = online > V.nummer ? `Version ${online} ist verfügbar.${updateHinweis}` : "aktuell ✓";
     } catch (e) {
       st.textContent = "Prüfung gerade nicht möglich (offline?).";
     }
   }
   $("v-pruefen").addEventListener("click", versionPruefen);
+  // Aktualisieren: neuen Service Worker abwarten, dann frisch laden. Ist danach noch die alte Version da,
+  // einmal alles Zwischengespeicherte (nur App-Dateien, nicht Ihre Eingaben) verwerfen und erneut laden.
   $("v-update").addEventListener("click", async () => {
-    try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch (e) { /* */ }
-    try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) { /* */ }
-    location.reload();
+    const b = $("v-update"); b.disabled = true; b.textContent = "Wird aktualisiert …";
+    try {
+      const r = await navigator.serviceWorker?.getRegistration();
+      if (r) {
+        await r.update();
+        if (r.installing || r.waiting) await new Promise((ok) => { const t = setTimeout(ok, 8000); navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); ok(); }, { once: true }); });
+      }
+    } catch (e) { /* ohne Service Worker einfach neu laden */ }
+    location.replace(`./?aktualisiert=${onlineNr || V.nummer + 1}`);
   });
+  (async () => {
+    const q = new URLSearchParams(location.search), ziel = Number(q.get("aktualisiert"));
+    if (!ziel) return;
+    if (V.nummer < ziel && !q.has("hart")) {
+      try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch (e) { /* */ }
+      try { for (const k of await caches.keys()) if (k.startsWith("dprente-")) await caches.delete(k); } catch (e) { /* */ }
+      location.replace(`./?aktualisiert=${ziel}&hart=1`);
+      return;
+    }
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (V.nummer < ziel) updateHinweis = " Das Update hat nicht geklappt: bitte die App einmal ganz schließen und neu öffnen.";
+  })();
   versionPruefen();
 
   // Abschnitte beim Scrollen sanft einblenden; Diagramm wächst, sobald es sichtbar wird
@@ -446,10 +468,14 @@
   });
   if (sysHell && sysHell.addEventListener) sysHell.addEventListener("change", themaKnopf);
 
-  // Großer Bildschirm mit Maus: Zusammensetzung und Diagramm gleich offen zeigen (Platz ist da)
-  if (window.matchMedia && window.matchMedia("(min-width:1200px) and (pointer:fine)").matches) { $("h-box").open = true; $("f-box").open = true; }
+  // Großer Bildschirm mit Maus: Diagramm gleich offen zeigen (Platz ist da)
+  if (window.matchMedia && window.matchMedia("(min-width:1200px) and (pointer:fine)").matches) $("f-box").open = true;
   $("f-box").addEventListener("toggle", () => { if ($("f-box").open) draw(); });
   let rz = 0; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(draw, 150); });
+
+  // Fokusrahmen um Aufklapp-Kästen nur bei Tastaturbedienung (Safari zeigt ihn sonst auch nach Klick)
+  document.addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("tastatur"); });
+  document.addEventListener("pointerdown", () => document.documentElement.classList.remove("tastatur"));
 
   extLinks();
   $("wege").innerHTML = wegeHtml();
@@ -464,6 +490,6 @@
 
   // Offline-Fähigkeit, wenn selbst gehostet (im Artefakt-Viewer nicht erlaubt)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* nicht erlaubt */ }
+    try { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}); } catch (e) { /* nicht erlaubt */ }
   }
 }

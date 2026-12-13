@@ -64,6 +64,10 @@ srv.listen(0, async () => {
       await p.click("#v-pruefen");
       await p.waitForSelector("#v-update", { state: "visible" });
       ok(/Version 99 ist verfügbar/.test(await p.textContent("#v-status")), `${name}: neue Version auf GitHub wird erkannt, Knopf zum Aktualisieren erscheint`);
+      // Aktualisieren: lädt neu; bleibt die alte Version, wird einmal hart neu geladen und dann ehrlich gemeldet
+      await Promise.all([p.waitForURL(/hart=1/, { timeout: 15000 }).catch(() => {}), p.click("#v-update")]);
+      await p.waitForFunction(() => !location.search && /nicht geklappt/.test(document.getElementById("v-status").textContent), null, { timeout: 15000 }).catch(() => {});
+      ok(/nicht geklappt/.test(await p.textContent("#v-status")) && !(await p.evaluate(() => location.search)), `${name}: Aktualisieren lädt neu, Fehlschlag wird gemeldet, Adresse wieder sauber`);
       await p.unroute("**/version.js?pruefen=*");
       // Farbschema: Umschalter wechselt hell/dunkel, Wahl bleibt nach Neuladen erhalten
       const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);

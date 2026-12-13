@@ -236,7 +236,7 @@ nav button.thema{margin-left:6px}
 @media(max-width:760px){nav button.thema{display:none}.kopf{display:flex}}
 /* Fokus: Rahmen um den ganzen Aufklapp-Kasten, passend abgerundet, nur bei Tastaturbedienung */
 summary:focus{outline:none}
-details.opt:has(>summary:focus-visible){outline:3px solid var(--link);outline-offset:2px}
+.tastatur details.opt:has(>summary:focus){outline:3px solid var(--link);outline-offset:2px}
 .legende .summe{color:var(--ink)}
 #h-box .legende{margin-bottom:14px}
 /* Großer Bildschirm mit Maus: Breite nutzen, Lesereihenfolge bleibt (oben Netto, darunter Früher in Rente).
@@ -252,3 +252,12 @@ details.opt:has(>summary:focus-visible){outline:3px solid var(--link);outline-of
   #frueher>#f-zahlen{grid-column:1/-1}
   .karte #chart{height:240px}
 }
+/* Kennzahlen kompakter; erklärende Kennzahlen über die ganze Breite */
+.stat strong,.karte .stat strong{font-size:clamp(19px,1.9vw,23px)}
+.stat span{font-size:13px}
+.cols .stat.breit{grid-column:1/-1}
+/* Netto-Zusammensetzung: immer sichtbar, kein Aufklappen */
+.zusammen{margin-top:22px;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--hauch)}
+.zusammen h3{font-size:15px;font-weight:600;margin:0;color:var(--ink)}
+.zusammen .stapel{margin-top:12px}
+.zusammen p{margin:0}

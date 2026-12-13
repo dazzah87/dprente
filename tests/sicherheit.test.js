@@ -149,3 +149,12 @@ test("theme.js übernimmt nur „hell“ oder „dunkel“ aus localStorage", ()
     assert.strictEqual(gesetzt, erwartet);
   }
 });
+
+test("Updates kommen zuverlässig an: Service Worker lädt am Browser-Cache vorbei", () => {
+  const fs = require("fs"), path = require("path");
+  const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.match(sw, /cache: "reload"/, "Installation ohne HTTP-Cache");
+  assert.match(sw, /cache: "no-cache"/, "Abruf fragt immer beim Server nach");
+  assert.match(app, /updateViaCache: "none"/, "Service-Worker-Prüfung ohne HTTP-Cache");
+});
