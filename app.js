@@ -23,10 +23,10 @@
   let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
 
   function laden() {
-    try { const s = localStorage.getItem(KEY); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch (e) { /* kein Speicher oder ungültig */ }
+    try { const s = localStorage.getItem(KEY); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch { /* kein Speicher oder ungültig */ }
     return null;
   }
-  function speichern() { try { localStorage.setItem(KEY, JSON.stringify(profil)); } catch (e) { /* ignorieren */ } }
+  function speichern() { try { localStorage.setItem(KEY, JSON.stringify(profil)); } catch { /* ignorieren */ } }
 
   function formFuellen() {
     bavFuellen(profil.betriebsrenten);
@@ -60,7 +60,7 @@
     return z;
   }
   function bavKnopf() { $("bav-neu").hidden = $("bav-liste").children.length >= 10; }
-  function bavFuellen(liste) { $("bav-liste").replaceChildren(...(liste || []).map(bavZeile)); bavKnopf(); }
+  function bavFuellen(eintraege) { $("bav-liste").replaceChildren(...(eintraege || []).map(bavZeile)); bavKnopf(); }
   function bavLesen() {
     const w = (z, c) => z.querySelector(c).value;
     return [...$("bav-liste").children].map((z) => ({ name: w(z, ".bav-name"), betrag: w(z, ".bav-betrag"), art: w(z, ".bav-art"), steuer: w(z, ".bav-steuer"), anteilVoll: w(z, ".bav-anteil"), kuerzung: w(z, ".bav-kuerzung") }))
@@ -73,8 +73,8 @@
       const el = $(f);
       p[f] = el.type === "checkbox" ? el.checked : ZAHLEN.includes(f) ? zahl(el.value) : DATEN.includes(f) ? datumLesen(el.value) : el.value;
     }
-    const { profil: sauber, fehler } = profilPruefen(p, heute);
-    letzteFehler = fehler;
+    const { profil: sauber, fehler: pruefFehler } = profilPruefen(p, heute);
+    letzteFehler = pruefFehler;
     return sauber;
   }
   // Text im Datumsfeld, aber kein vollständiges Datum: sagen, wie es aussehen soll
@@ -85,7 +85,6 @@
 
   const eur = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 0 }) + " €";
   const eur2 = C.eur;
-  const alterText = ([j, m]) => (m ? `${j} J. ${m} M.` : `${j} Jahre`);
   const alterMit = ([j, m]) => `${j} Jahren` + (m ? ` und ${m} ${m === 1 ? "Monat" : "Monaten"}` : "");
   const artText = (n) => (n.startsWith("Regelalters") ? "Regelaltersrente" : "Rente für " + n.charAt(0).toLowerCase() + n.slice(1));
   const alterBei = (geb, mi) => { const g = C.parse(geb); const mon = mi - C.mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1); return [Math.floor(mon / 12), mon % 12]; };
@@ -286,7 +285,7 @@
     if (!f) return;
     if (f.size > CSV_MAX_BYTES) { msg.textContent = "Die Datei ist größer als 2 MB. Bitte die CSV der Rentenübersicht verwenden."; return; }
     let text;
-    try { text = await f.text(); } catch (err) { msg.textContent = "Die Datei konnte nicht gelesen werden."; return; }
+    try { text = await f.text(); } catch { msg.textContent = "Die Datei konnte nicht gelesen werden."; return; }
     const rows = csvParse(text).slice(0, CSV_MAX_ROWS).map((r) => r.slice(0, CSV_MAX_COLS));
     if (!rows.length) { msg.textContent = "In der Datei wurden keine Zeilen gefunden."; return; }
     $("csv-ziel").hidden = false;
@@ -329,7 +328,7 @@
       ["Besonders langjährig (45 J.)", "abschlagsfrei 65, nicht früher", P.besondersLangjaehrig.status, P.besondersLangjaehrig.quelle[0]],
       ["KV allgemeiner Beitragssatz", pr(P.kv.allgemein.wert), P.kv.allgemein.status, P.kv.allgemein.quelle],
       ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
-      ...P.kv.zusatzDurchschnitt.map((z) => [`KV durchschnittlicher Zusatzbeitrag ${z.jahr}`, pr(z.wert), z.status, z.quelle]),
+      ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
       ["Bezugsgröße 2026 je Monat", eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
       ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(P.versorgung.freibetragKV.wert), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
@@ -363,7 +362,7 @@
     if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = feldText(el.id, n); }
     if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
   });
-  $("reset").addEventListener("click", () => { profil = { ...BEISPIEL }; istBeispiel = true; try { localStorage.removeItem(KEY); } catch (e) { /* */ } formFuellen(); idx = 0; render(); });
+  $("reset").addEventListener("click", () => { profil = { ...BEISPIEL }; istBeispiel = true; try { localStorage.removeItem(KEY); } catch { /* */ } formFuellen(); idx = 0; render(); });
 
   const gespeichert = laden();
   profil = gespeichert || { ...BEISPIEL };
@@ -412,7 +411,7 @@
     optional.open = false;
     document.body.classList.remove("wizmode");
     $("wiz").hidden = true;
-    try { localStorage.setItem(WKEY, "1"); } catch (e) { /* */ }
+    try { localStorage.setItem(WKEY, "1"); } catch { /* */ }
     if (beispiel) { profil = { ...BEISPIEL }; istBeispiel = true; formFuellen(); }
     idx = 0; render();
     location.hash = "blick";
@@ -455,7 +454,7 @@
       onlineNr = online;
       $("v-update").hidden = online <= V.nummer;
       st.textContent = online > V.nummer ? `Version ${online} ist verfügbar.${updateHinweis}` : "aktuell ✓";
-    } catch (e) {
+    } catch {
       st.textContent = "Prüfung gerade nicht möglich (offline?).";
     }
   }
@@ -470,15 +469,15 @@
         await r.update();
         if (r.installing || r.waiting) await new Promise((ok) => { const t = setTimeout(ok, 8000); navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); ok(); }, { once: true }); });
       }
-    } catch (e) { /* ohne Service Worker einfach neu laden */ }
+    } catch { /* ohne Service Worker einfach neu laden */ }
     location.replace(`./?aktualisiert=${onlineNr || V.nummer + 1}`);
   });
   (async () => {
     const q = new URLSearchParams(location.search), ziel = Number(q.get("aktualisiert"));
     if (!ziel) return;
     if (V.nummer < ziel && !q.has("hart")) {
-      try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch (e) { /* */ }
-      try { for (const k of await caches.keys()) if (k.startsWith("dprente-")) await caches.delete(k); } catch (e) { /* */ }
+      try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch { /* */ }
+      try { for (const k of await caches.keys()) if (k.startsWith("dprente-")) await caches.delete(k); } catch { /* */ }
       location.replace(`./?aktualisiert=${ziel}&hart=1`);
       return;
     }
@@ -508,7 +507,7 @@
   for (const b of document.querySelectorAll("button.thema")) b.addEventListener("click", () => {
     const ziel = istHell() ? "dunkel" : "hell";
     const sys = sysHell && sysHell.matches ? "hell" : "dunkel";
-    try { if (ziel === sys) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, ziel); } catch (e) { /* */ }
+    try { if (ziel === sys) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, ziel); } catch { /* */ }
     if (ziel === sys) document.documentElement.removeAttribute("data-thema"); else document.documentElement.setAttribute("data-thema", ziel);
     themaKnopf();
   });
@@ -531,11 +530,11 @@
   kvHinweis();
   render();
   themaKnopf();
-  let fertig = false; try { fertig = !!localStorage.getItem(WKEY); } catch (e) { /* */ }
+  let fertig = false; try { fertig = !!localStorage.getItem(WKEY); } catch { /* */ }
   if (!gespeichert && !fertig) wizStart();
 
   // Offline-Fähigkeit, wenn selbst gehostet (im Artefakt-Viewer nicht erlaubt)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    try { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}); } catch (e) { /* nicht erlaubt */ }
+    try { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}); } catch { /* nicht erlaubt */ }
   }
 }

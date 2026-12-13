@@ -93,7 +93,6 @@ test("Service Worker cacht nur eigene Dateien und listet alle App-Dateien", () =
 });
 
 test("datumLesen(): deutsche Schreibweisen, ISO, unvollständig, ungültig", () => {
-  const U = require("../util.js");
   assert.equal(U.datumLesen("15.03.1968"), "1968-03-15");
   assert.equal(U.datumLesen("5.3.1968"), "1968-03-05");
   assert.equal(U.datumLesen("15031968"), "1968-03-15");
@@ -117,12 +116,10 @@ test("Version: version.js wird zuerst geladen, vom Service Worker genutzt und ge
   assert.match(sw, /importScripts\("\.\/version\.js"\)/);
   assert.ok(sw.includes('"./version.js"'));
   assert.match(sw, /searchParams\.has\("pruefen"\)\) return/);
-  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.indexOf('src="version.js"') < html.indexOf('src="app.js"'));
 });
 
 test("Eingaben aus dem Alltag: Einheiten und zweistelliges Jahr", () => {
-  const U = require("../util.js");
   assert.equal(U.zahl("1650 Euro"), 1650);
   assert.equal(U.zahl("1.650,00 EUR"), 1650);
   assert.equal(U.zahl("38 Jahre"), 38);
@@ -140,7 +137,7 @@ test("Transparenz: Datenschutz-, Sicherheits- und KI-Hinweis liegen im Repo und 
 });
 
 test("theme.js übernimmt nur „hell“ oder „dunkel“ aus localStorage", () => {
-  const vm = require("vm"), fs = require("fs"), path = require("path");
+  const vm = require("vm");
   const code = fs.readFileSync(path.join(__dirname, "..", "theme.js"), "utf8");
   for (const [wert, erwartet] of [["hell", "hell"], ["dunkel", "dunkel"], ["<img onerror=x>", null], [null, null]]) {
     let gesetzt = null;
@@ -151,7 +148,6 @@ test("theme.js übernimmt nur „hell“ oder „dunkel“ aus localStorage", ()
 });
 
 test("Updates kommen zuverlässig an: Service Worker lädt am Browser-Cache vorbei", () => {
-  const fs = require("fs"), path = require("path");
   const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
   const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   assert.match(sw, /cache: "reload"/, "Installation ohne HTTP-Cache");

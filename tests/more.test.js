@@ -228,16 +228,16 @@ test("Zusatzbeitrag leer: Durchschnitt aus params.js (BMG) für das Beginnjahr",
   assert.equal(C.zusatzDurchschnitt(2027).wert, P.kv.zusatzDurchschnitt.find((z) => z.jahr === 2027).wert);
   assert.equal(C.zusatzDurchschnitt(2040).jahr, 2027);
   assert.equal(C.zusatzDurchschnitt(2020).jahr, 2026);
-  const basis = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [] };
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [] };
   const mi = C.grenzen("1968-03-15").regel.monat;
-  assert.equal(C.rechne({ ...basis, kv_zusatz: "" }, mi).kv, C.rechne({ ...basis, kv_zusatz: 2.9 }, mi).kv);
+  assert.equal(C.rechne({ ...fall, kv_zusatz: "" }, mi).kv, C.rechne({ ...fall, kv_zusatz: 2.9 }, mi).kv);
 });
 
 test("Betriebsrenten: KV voller Satz über Freibetrag 197,75 €, PV ganz über 1/20 der Bezugsgröße, Freibetrag nur einmal", () => {
-  const basis = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [1998, 2001], kv_zusatz: 2.9 };
-  const G = C.grenzen(basis.geburtsdatum).regel.monat;
-  const ohne = C.rechne(basis, G);
-  const mit = C.rechne({ ...basis, betriebsrenten: [{ name: "VBL", betrag: 300 }, { name: "Pensionskasse", betrag: 100 }] }, G);
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [1998, 2001], kv_zusatz: 2.9 };
+  const G = C.grenzen(fall.geburtsdatum).regel.monat;
+  const ohne = C.rechne(fall, G);
+  const mit = C.rechne({ ...fall, betriebsrenten: [{ name: "VBL", betrag: 300 }, { name: "Pensionskasse", betrag: 100 }] }, G);
   assert.equal(P.versorgung.bezugsgroesseMonat.wert / P.versorgung.anteilBezugsgroesse.wert, P.versorgung.freibetragKV.wert, "3.955 € ÷ 20 = 197,75 €");
   assert.equal(mit.bav, 400);
   assert.equal(mit.kvBav, Math.round((400 - 197.75) * (0.146 + 0.029) * 100) / 100);
@@ -245,19 +245,19 @@ test("Betriebsrenten: KV voller Satz über Freibetrag 197,75 €, PV ganz über 
   assert.equal(mit.brutto, ohne.brutto, "gesetzliche Rente unverändert");
   assert.ok(mit.steuer > ohne.steuer, "Betriebsrente erhöht die Steuer");
   assert.equal(mit.netto, Math.round((mit.brutto + 400 - mit.kv - mit.pv - mit.kvBav - mit.pvBav - mit.steuer) * 100) / 100);
-  const klein = C.rechne({ ...basis, betriebsrenten: [{ name: "klein", betrag: 150 }] }, G);
+  const klein = C.rechne({ ...fall, betriebsrenten: [{ name: "klein", betrag: 150 }] }, G);
   assert.equal(klein.kvBav, 0); assert.equal(klein.pvBav, 0);
-  const genau = C.rechne({ ...basis, betriebsrenten: [{ name: "Grenze", betrag: 197.75 }] }, G);
+  const genau = C.rechne({ ...fall, betriebsrenten: [{ name: "Grenze", betrag: 197.75 }] }, G);
   assert.equal(genau.pvBav, 0, "Freigrenze: genau 197,75 € bleibt frei");
   assert.ok(mit.rechenweg.some((s) => /Betriebsrenten/.test(s.schritt)));
 });
 
 test("Betriebsrenten: VBL-Abschlag 0,3 % je Monat höchstens 10,8 %, Ertragsanteil nach Alter, andere Verträge mit eigener Kürzung", () => {
-  const basis = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [1998, 2001], kv_zusatz: 2.9 };
-  const G = C.grenzen(basis.geburtsdatum);
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [1998, 2001], kv_zusatz: 2.9 };
+  const G = C.grenzen(fall.geburtsdatum);
   const frueh = G.langjaehrig.fruehMonat; // 48 Monate vor Regelaltersgrenze
   const br = [{ name: "VBL", betrag: 400, art: "vbl", steuer: "ertrag", anteilVoll: "", kuerzung: "" }, { name: "PK", betrag: 100, art: "andere", steuer: "voll", anteilVoll: "", kuerzung: 0.5 }, { name: "DV", betrag: 100, art: "andere", steuer: "teil", anteilVoll: 50, kuerzung: "" }];
-  const r = C.rechne({ ...basis, betriebsrenten: br }, frueh);
+  const r = C.rechne({ ...fall, betriebsrenten: br }, frueh);
   assert.equal(r.monateFrueh, 48);
   assert.ok(Math.abs(r.bavListe[0].kuerzung - 0.108) < 1e-12, "VBL: 48 × 0,3 % = 14,4 %, gedeckelt auf 10,8 %");
   assert.ok(Math.abs(r.bavListe[1].kuerzung - 0.24) < 1e-12, "eigene Kürzung 0,5 % × 48");
@@ -265,15 +265,15 @@ test("Betriebsrenten: VBL-Abschlag 0,3 % je Monat höchstens 10,8 %, Ertragsante
   assert.equal(r.alterVollendet, 63); assert.equal(r.ertragsanteil, 0.2);
   const erwartet = 400 * 0.892 * 0.2 + 100 * 0.76 + 100 * (0.5 + 0.5 * 0.2);
   assert.ok(Math.abs(r.bavSteuerpflichtig - Math.round(erwartet * 100) / 100) < 0.011);
-  const regel = C.rechne({ ...basis, betriebsrenten: br }, G.regel.monat);
-  assert.equal(regel.bavListe[0].kuerzung, 0); assert.equal(regel.alterVollendet, 67); assert.equal(regel.ertragsanteil, 0.17);
-  const spaet = C.rechne({ ...basis, betriebsrenten: br }, G.regel.monat + 12);
+  const rRegel = C.rechne({ ...fall, betriebsrenten: br }, G.regel.monat);
+  assert.equal(rRegel.bavListe[0].kuerzung, 0); assert.equal(rRegel.alterVollendet, 67); assert.equal(rRegel.ertragsanteil, 0.17);
+  const spaet = C.rechne({ ...fall, betriebsrenten: br }, G.regel.monat + 12);
   assert.equal(spaet.bavListe[0].betrag, 400, "VBL: kein Zuschlag bei späterem Beginn");
   const nurVbl = [{ name: "VBL", betrag: 400, art: "vbl", steuer: "voll", anteilVoll: "", kuerzung: "" }];
-  const kurz = C.rechne({ ...basis, wartezeit_heute: 30, betriebsrenten: nurVbl }, G.regel.monat - 10);
+  const kurz = C.rechne({ ...fall, wartezeit_heute: 30, betriebsrenten: nurVbl }, G.regel.monat - 10);
   assert.ok(Math.abs(kurz.bavListe[0].kuerzung - 0.03) < 1e-12, "10 Monate × 0,3 %");
-  const bl = C.rechne({ ...basis, betriebsrenten: nurVbl }, G.regel.monat - 10);
+  const bl = C.rechne({ ...fall, betriebsrenten: nurVbl }, G.regel.monat - 10);
   assert.equal(bl.monateFrueh, 0); assert.equal(bl.bavListe[0].kuerzung, 0, "abschlagsfreie Rente (45 Jahre): auch VBL ungekürzt, da Zugangsfaktor nicht herabgesetzt");
-  const geb1 = C.rechne({ ...basis, geburtsdatum: "1968-03-01", betriebsrenten: br }, C.grenzen("1968-03-01").regel.monat);
+  const geb1 = C.rechne({ ...fall, geburtsdatum: "1968-03-01", betriebsrenten: br }, C.grenzen("1968-03-01").regel.monat);
   assert.equal(geb1.alterVollendet, 67);
 });
