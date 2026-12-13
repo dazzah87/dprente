@@ -129,6 +129,16 @@ srv.listen(0, async () => {
       const a = await p.inputValue("#ri-w-ri_anwartschaft"), h = await p.inputValue("#ri-w-ri_prognose");
       console.log("  Texterkennung Foto:", a, "/", h, "/", await p.inputValue("#ri-w-ri_datum"));
       ok(a === "1.250,10" && h === "1.780,45", "Einlesen Foto: Texterkennung findet beide Beträge");
+      // Großes Foto (über 3000 px): wird vor der Texterkennung verkleinert und trotzdem gelesen
+      {
+        const gctx = await b.newContext({ deviceScaleFactor: 5 }); const g = await gctx.newPage(); await g.setContent(brief);
+        const gross = await g.screenshot({ fullPage: true }); await gctx.close();
+        const breite = gross.readUInt32BE(16);
+        await p.click("#ri-verwerfen"); await p.waitForSelector("#ri-vorschlag", { state: "hidden" });
+        await p.setInputFiles("#ri-datei", { name: "gross.png", mimeType: "image/png", buffer: gross });
+        await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 120000 });
+        ok(breite > 3000 && (await p.inputValue("#ri-w-ri_anwartschaft")) === "1.250,10", `Einlesen großes Foto (${breite} px breit): verkleinert und gelesen`);
+      }
       // Layout wie im echten Brief (anonymisiert): Beträge im Kasten rechts, im PDF-Text gesammelt hinter den Beschriftungen
       const brief2 = `<html><body style="font:14px Arial;padding:40px;width:700px;background:#fff;color:#000"><p>Datum 03.06.2026</p><h2>Ihre Renteninformation</h2>
         <p>Ihre Regelaltersrente würde am 01.04.2035 beginnen.</p>
@@ -198,6 +208,10 @@ srv.listen(0, async () => {
       ok(eur(await p.textContent("#h-netto")) === sie && (await p.inputValue("#ri_anwartschaft")).startsWith("1.250"), "Paare: Umschalten zeigt wieder die eigenen Angaben");
       await p.reload();
       ok(await p.isVisible("#paar") && eur(await p.textContent("#paar-netto")) === gemeinsam, "Paare: Partner/in bleibt nach Neuladen gespeichert");
+      ok(!/Steuererklärung|Splitting/.test(await p.textContent("#paar")), "Paare: ohne Ehe kein Wort zum Splitting");
+      await p.check("#verheiratet");
+      const mitSplit = eur(await p.textContent("#paar-netto"));
+      ok(mitSplit > gemeinsam && /weniger Steuer im Monat/.test(await p.textContent("#paar-teile")) && /Splitting/.test(await p.textContent("#paar-notiz")), `Paare verheiratet: Splitting senkt die Steuer und wird gezeigt (${gemeinsam} → ${mitSplit})`);
       await p.evaluate(() => { window.print = () => { window.gedruckt = true; }; });
       await p.click("#drucken");
       const dr = await p.textContent("#druck");
@@ -215,7 +229,7 @@ srv.listen(0, async () => {
       ok(dl.suggestedFilename() === "dprente-erinnerungen.ics" && (ics.match(/BEGIN:VEVENT/g) || []).length === 3 && ics.includes(`DTSTART;VALUE=DATE:${juli}`) && ics.includes("RRULE:FREQ=YEARLY") && ics.includes("\r\n"), "Kalender: .ics mit Rentenwert-Termin und je Person einem Termin für die Renteninformation");
       await p.click('#p-wahl-blick button[data-p="1"]');
       await p.click("#partner-weg");
-      ok(await p.isHidden("#paar") && (await p.textContent("#h-wer")) === "Ihre Rente" && (await p.evaluate(() => localStorage.getItem("dprente.profil2.v1"))) === null, "Paare: Partner/in entfernen löscht die Angaben");
+      ok(await p.isHidden("#paar") && (await p.textContent("#h-wer")) === "Ihre Rente" && (await p.evaluate(() => localStorage.getItem("dprente.profil2.v1") || localStorage.getItem("dprente.paar.verheiratet"))) === null, "Paare: Partner/in entfernen löscht die Angaben");
       ok(errs.length === 0, "Erweiterungen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }

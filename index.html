@@ -72,7 +72,7 @@
     <div class="big" id="h-netto">–</div>
     <p class="sub">netto im Monat · brutto <b id="h-brutto">–</b></p>
     <p class="fuss small soft">Orientierung, keine Rentenauskunft: heutige Werte und Beitragssätze, ohne künftige Rentenerhöhungen.</p>
-    <div class="paar" id="paar" hidden><h3>Gemeinsam</h3><p class="paar-zahl"><b id="paar-netto">–</b> netto im Monat</p><p class="small" id="paar-teile"></p><p class="small soft">Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln gerechnet, ohne Zusammenveranlagung.</p></div>
+    <div class="paar" id="paar" hidden><h3>Gemeinsam</h3><p class="paar-zahl"><b id="paar-netto">–</b> netto im Monat</p><p class="small" id="paar-teile"></p><p class="small soft" id="paar-notiz">Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln.</p></div>
     <div class="zusammen" id="h-box"><h3>So setzt sich das Netto zusammen</h3>
   <div class="stapel" id="h-stapel" aria-hidden="true"></div>
   <ul class="legende" id="h-leg" aria-label="So setzt sich Ihre Bruttorente zusammen"></ul>
@@ -115,6 +115,8 @@
   <div class="schnell person-wahl" id="p-wahl-daten" role="group" aria-label="Wessen Angaben bearbeiten?" hidden></div>
   <p id="d-kurz" class="soft"></p>
   <p class="actions"><button type="button" class="ghost" id="partner-neu">+ Partner/in hinzufügen</button><button type="button" class="ghost" id="partner-weg" hidden>Partner/in entfernen</button></p>
+  <div class="feld" id="verheiratet-zeile" hidden><label class="chk" for="verheiratet"><input type="checkbox" id="verheiratet">Verheiratet oder eingetragene Lebenspartnerschaft</label>
+    <p class="hinweis">Dann rechnet die App auch mit gemeinsamer Steuererklärung (Splitting) und zeigt sie, wenn sie die Steuer senkt.</p></div>
   <p class="err" id="fehler" role="alert" hidden></p>
   <form id="form" autocomplete="off" novalidate>
   <details class="opt" id="d-box"><summary><span>Angaben ansehen und ändern</span></summary>
@@ -249,7 +251,7 @@
   <details class="opt" id="quellen"><summary><span>Rechenwerte und Quellen</span></summary>
   <p class="soft" id="q-stand"></p>
   <div class="scroll"><table class="stack" id="q-tab"><thead><tr><th>Wert</th><th>Höhe</th><th>Status</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
-  <p class="note">Nicht berechnet: Lohn aus Hinzuverdienst (nur als weitere Einkünfte), Erwerbsminderungsrente, Höhe einer Ausgleichszahlung für Abschläge, freiwillige gesetzliche Krankenversicherung, Betriebsrenten aus Direktzusage oder Unterstützungskasse mit Versorgungsfreibetrag (§ 19 EStG; mit „Steuer: voll“ rechnet die App vorsichtig etwas zu hoch), Zusammenveranlagung, Begrenzung der Kranken- und Pflegeversicherungsbeiträge auf die Beitragsbemessungsgrenze (betrifft nur sehr hohe Renten mit Betriebsrenten), Solidaritätszuschlag über der Freigrenze. Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
+  <p class="note">Nicht berechnet: Lohn aus Hinzuverdienst (nur als weitere Einkünfte), Erwerbsminderungsrente, Höhe einer Ausgleichszahlung für Abschläge, freiwillige gesetzliche Krankenversicherung, Betriebsrenten aus Direktzusage oder Unterstützungskasse mit Versorgungsfreibetrag (§ 19 EStG; mit „Steuer: voll“ rechnet die App vorsichtig etwas zu hoch), Zusammenveranlagung außer im gemeinsamen Netto für verheiratete Paare, Begrenzung der Kranken- und Pflegeversicherungsbeiträge auf die Beitragsbemessungsgrenze (betrifft nur sehr hohe Renten mit Betriebsrenten), Solidaritätszuschlag über der Freigrenze. Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
 </details>
   <details class="opt" id="ds-box"><summary><span>Datenschutz, Sicherheit und KI</span></summary>
     <ul class="need">

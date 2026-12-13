@@ -344,7 +344,7 @@
    "pfad": "versorgung.anteilBezugsgroesse.wert",
    "wert": 20,
    "zahlImZitat": "1/20",
-   "zitat": "In der Pflegeversicherung (PV) ist nach wie vor der gesamte Versorgungsbezug beitragspflichtig, wenn er 1/20 der jeweils gültigen Bezugsgröße übersteigt.",
+   "zitat": "entspricht 1/20 der der jeweils gültigen monatlichen Bezugsgröße",
    "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
   },
   {
@@ -352,7 +352,7 @@
    "pfad": "versorgung.freibetragKV.wert",
    "wert": 197.75,
    "zahlImZitat": "197,75",
-   "zitat": "Ab dem 1. Januar 2026 gilt ein monatlicher Freibetrag von 197,75 Euro (2025: 187,25 Euro).",
+   "zitat": "Zum 1. Januar 2027 gilt ein monatlicher Freibetrag von 206,50 Euro (2026: 197,75 Euro).",
    "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
   },
   {
@@ -380,6 +380,22 @@
    "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
    "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35",
    "manuell": "PDF der VBL, als Text nicht lesbar"
+  },
+  {
+   "id": "splitting",
+   "pfad": "steuer.splitting.wert",
+   "wert": 2,
+   "zahlImZitat": "Zweifache",
+   "zitat": "das Zweifache des Steuerbetrags, der sich für die Hälfte ihres gemeinsam zu versteuernden Einkommens nach Absatz 1 ergibt (Splitting-Verfahren).",
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+  },
+  {
+   "id": "soli_freigrenze_splitting",
+   "pfad": "steuer.soliFreigrenzeSplitting.wert",
+   "wert": 40700,
+   "zahlImZitat": "40 700",
+   "zitat": "in den Fällen des § 32a Absatz 5 und 6 des Einkommensteuergesetzes 40 700 Euro",
+   "url": "https://www.gesetze-im-internet.de/solzg_1995/__3.html"
   }
  ],
  "tabellen": {

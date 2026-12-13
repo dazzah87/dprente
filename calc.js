@@ -243,6 +243,7 @@
       netto: r2(brutto + bav - kvEigen - pvEigen - steuer),
       kvSatz: kvSatzRentner, kvZusatz: zus, pvSatz: pvI.satz, pvText: pvI.text,
       besteuerungsanteil: ba, zvE: Math.floor(Math.max(0, zveMit)), estJahr: estMit - estOhne, soliHinweis,
+      zveMitRoh: zveMit, zveOhne, kiSt,
       jahresbrutto: r2(jahresbrutto),
     });
     res.rechenweg = rechenweg(res, profil);
@@ -302,7 +303,30 @@
     return { monateNachRegel: monate, mi: regel.beginnMi + monate };
   }
 
-  const api = { grenzen, rechne, szenarien, breakEven, est2026, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  /**
+   * Paare (Regel 6b): Zusammenveranlagung von Ehegatten oder Lebenspartnern (§§ 26, 26b, § 2 Abs. 8 EStG).
+   * Tarif nach dem Splitting-Verfahren (§ 32a Abs. 5): das Zweifache der Steuer auf die Hälfte des gemeinsamen
+   * zu versteuernden Einkommens. Der Sonderausgaben-Pauschbetrag verdoppelt sich (§ 10c Satz 2): in a und b je einmal enthalten.
+   * a, b: Ergebnisse von rechne() (jeweils möglich). Wie bei einer Person: Mehrsteuer durch die Renten, Tarif 2026.
+   * Kirchensteuer: je Person mit ihrem Satz auf ihren Anteil (Anteil wie bei der Einzelrechnung).
+   */
+  function paarSteuer(a, b) {
+    const f = P.steuer.splitting.wert;
+    const split = (zve) => f * est2026(Math.max(0, zve) / f);
+    const estMit = split(a.zveMitRoh + b.zveMitRoh);
+    const est = Math.max(0, estMit - split(a.zveOhne + b.zveOhne));
+    const summe = a.estJahr + b.estJahr;
+    const anteilA = summe > 0 ? a.estJahr / summe : 0.5;
+    const gemeinsam = (est * (1 + anteilA * a.kiSt + (1 - anteilA) * b.kiSt)) / 12;
+    const einzeln = a.steuer + b.steuer;
+    return {
+      einzeln: r2(einzeln), gemeinsam: r2(gemeinsam), vorteil: r2(einzeln - gemeinsam),
+      netto: r2(a.netto + b.netto + einzeln - gemeinsam),
+      soliHinweis: estMit > P.steuer.soliFreigrenzeSplitting.wert ? "Gemeinsame Einkommensteuer über der Soli-Freigrenze: Solidaritätszuschlag ist nicht eingerechnet." : null,
+    };
+  }
+
+  const api = { grenzen, paarSteuer, rechne, szenarien, breakEven, est2026, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

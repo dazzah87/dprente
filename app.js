@@ -24,6 +24,10 @@
   // Paare: personen[0] = Sie, personen[1] = Partner/in (oder null). „profil“ ist immer die gerade gezeigte Person.
   const personen = [null, null];
   let aktiv = 0, wunschMi = null;
+  // Verheiratet oder eingetragene Lebenspartnerschaft: nur „1“ zählt (§ 26 Abs. 1, § 2 Abs. 8 EStG)
+  const VKEY = "dprente.paar.verheiratet";
+  let verheiratet = false;
+  try { verheiratet = localStorage.getItem(VKEY) === "1"; } catch { /* */ }
 
   function laden(k = KEY) {
     try { const s = localStorage.getItem(k); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch { /* kein Speicher oder ungültig */ }
@@ -381,6 +385,8 @@
       ["Grundfreibetrag 2026", ganz(P.steuer.tarif2026.grundfreibetrag), P.steuer.tarif2026.status, P.steuer.tarif2026.quelle],
       ["Grundfreibetrag 2027", ganz(P.steuer.grundfreibetrag2027Entwurf.wert), P.steuer.grundfreibetrag2027Entwurf.status, P.steuer.grundfreibetrag2027Entwurf.quelle],
       ["Soli-Freigrenze", ganz(P.steuer.soliFreigrenze.wert) + " Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
+      ["Paare, gemeinsame Steuererklärung: Splitting-Verfahren", `${P.steuer.splitting.wert} × Steuer auf die Hälfte des gemeinsamen zu versteuernden Einkommens`, P.steuer.splitting.status, P.steuer.splitting.quelle],
+      ["Soli-Freigrenze bei Splitting", ganz(P.steuer.soliFreigrenzeSplitting.wert) + " Einkommensteuer", P.steuer.soliFreigrenzeSplitting.status, P.steuer.soliFreigrenzeSplitting.quelle],
     ];
     const label = { gesetz: "Gesetz", festgelegt: "festgelegt", entwurf: "Entwurf, nicht verrechnet" };
     $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${link(q.url, q.titel)}</td></tr>`).join("");
@@ -408,7 +414,8 @@
   });
   $("reset").addEventListener("click", () => {
     personen[1] = null; aktiv = 0; profil = { ...BEISPIEL }; personen[0] = profil; istBeispiel = true;
-    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY2); } catch { /* */ }
+    verheiratet = false;
+    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY2); localStorage.removeItem(VKEY); } catch { /* */ }
     formFuellen(); idx = 0; render(); erinnerungen();
   });
 
@@ -507,6 +514,8 @@
     }
     $("partner-neu").hidden = hat || istBeispiel; // Paare erst mit eigenen Werten (sonst Beispiel + echte Werte)
     $("partner-weg").hidden = !hat || aktiv !== 1;
+    $("verheiratet-zeile").hidden = !hat;
+    $("verheiratet").checked = verheiratet;
     $("h-wer").textContent = aktiv ? "Rente Partner/in" : "Ihre Rente";
   }
   function wechseln(i) {
@@ -527,8 +536,13 @@
     wechseln(1); speichern();
     $("d-box").open = true; $("geburtsdatum").focus();
   });
+  $("verheiratet").addEventListener("change", () => {
+    verheiratet = $("verheiratet").checked;
+    try { if (verheiratet) localStorage.setItem(VKEY, "1"); else localStorage.removeItem(VKEY); } catch { /* */ }
+    paar();
+  });
   $("partner-weg").addEventListener("click", () => {
-    personen[1] = null; try { localStorage.removeItem(KEY2); } catch { /* */ }
+    personen[1] = null; verheiratet = false; try { localStorage.removeItem(KEY2); localStorage.removeItem(VKEY); } catch { /* */ }
     aktiv = 0; profil = personen[0]; formFuellen(); idx = 0; render(); $("partner-neu").focus();
   });
   // Ergebnis zur Regelaltersgrenze für eine Person, oder null, wenn Angaben fehlen
@@ -539,15 +553,29 @@
     const r = l.find((x) => x.beginnMi === C.grenzen(q.geburtsdatum).regel.monat);
     return r && r.moeglich ? r : null;
   }
+  // Gemeinsames Netto; Splitting nur bei Verheirateten und nur, wenn es die Steuer senkt (mindestens 1 € im Monat)
+  function paarWerte() {
+    personen[aktiv] = profil;
+    const [a, b] = personen.map(regelErgebnis);
+    const w = { a, b, netto: a && b ? a.netto + b.netto : null, split: null, notiz: "Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln." };
+    if (a && b && verheiratet) {
+      const s = C.paarSteuer(a, b);
+      if (s.vorteil >= 1) {
+        w.netto = s.netto; w.split = s;
+        w.notiz = "Jede Rente zur eigenen Regelaltersgrenze. Steuer mit gemeinsamer Steuererklärung (Splitting, § 32a Abs. 5 EStG), sobald beide Renten laufen." + (s.soliHinweis ? " " + s.soliHinweis : "");
+      } else w.notiz += " Eine gemeinsame Steuererklärung senkt die Steuer hier nicht.";
+    }
+    return w;
+  }
   function paar() {
     const hat = !!personen[1];
     $("paar").hidden = !hat;
     if (!hat) return;
-    personen[aktiv] = profil;
-    const [a, b] = personen.map(regelErgebnis);
+    const { a, b, netto, split, notiz } = paarWerte();
     const teil = (r, wer) => (r ? `${wer} ${eur(r.netto)} ab ${datumLang(r.beginn)}` : `${wer}: Angaben fehlen noch`);
-    $("paar-netto").textContent = a && b ? eur(a.netto + b.netto) : "–";
-    $("paar-teile").textContent = `${teil(a, "Sie")} · ${teil(b, "Partner/in")}`;
+    $("paar-netto").textContent = netto == null ? "–" : eur(netto);
+    $("paar-teile").textContent = `${teil(a, "Sie")} · ${teil(b, "Partner/in")}` + (split ? ` · gemeinsame Steuererklärung: ${eur(split.vorteil)} weniger Steuer im Monat` : "");
+    $("paar-notiz").textContent = notiz;
   }
 
   // ---- Erinnerungen, nur auf diesem Gerät ----
@@ -629,9 +657,9 @@
       return h;
     };
     const sel = liste[idx];
-    const [a, b] = personen.map(regelErgebnis);
+    const pw = paarWerte();
     $("druck").innerHTML = `<h1>dpRente: Zusammenfassung</h1><p>Erstellt am ${esc(datumText(heute))} · Version ${esc(vText(V.version, V.commit))}${istBeispiel ? " · <b>Beispielwerte</b>" : ""}</p>` +
-      (personen[1] ? `<p class="gemeinsam">Gemeinsam: <b>${a && b ? esc(eur2(a.netto + b.netto)) : "–"}</b> netto im Monat, jede Rente zur eigenen Regelaltersgrenze, Steuer je Person einzeln.</p>` : "") +
+      (personen[1] ? `<p class="gemeinsam">Gemeinsam: <b>${pw.netto == null ? "–" : esc(eur2(pw.netto))}</b> netto im Monat${pw.split ? `, davon ${esc(eur2(pw.split.vorteil))} weniger Steuer durch gemeinsame Steuererklärung` : ""}.</p><p>${esc(pw.notiz)}</p>` : "") +
       `<div class="personen${personen[1] ? " zwei" : ""}">` + block(personen[0], personen[1] ? "Sie" : "Ihre Rente", aktiv === 0 ? sel : null) + block(personen[1], "Partner/in", aktiv === 1 ? sel : null) + "</div>" +
       `<p class="klein">Orientierung, keine Rentenauskunft: heutige Werte und Beitragssätze, ohne künftige Rentenerhöhungen. Verbindlich ist allein die Rentenauskunft der Deutschen Rentenversicherung. Rechenweg und Quellen: ${esc(location.href.split(/[?#]/)[0])}</p>`;
   }

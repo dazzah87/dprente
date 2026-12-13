@@ -132,6 +132,10 @@
       },
       grundfreibetrag2027Entwurf: { wert: 12564, status: "entwurf", quelle: Q.breg },
       soliFreigrenze: { wert: 20350, status: "gesetz", quelle: Q.solz },
+      // Ehegatten/Lebenspartner bei Zusammenveranlagung (§ 26 Abs. 1, § 26b, § 2 Abs. 8 EStG): Splitting-Verfahren § 32a Abs. 5,
+      // Sonderausgaben-Pauschbetrag verdoppelt (§ 10c Satz 2, je Person einmal), Soli-Freigrenze § 3 Abs. 3 Nr. 1 SolZG
+      splitting: { wert: 2, status: "gesetz", quelle: Q.estg("32a") },
+      soliFreigrenzeSplitting: { wert: 40700, status: "gesetz", quelle: Q.solz },
     },
 
     datenquellen: { renteninformation: Q.ri, rentenuebersicht: Q.rue },

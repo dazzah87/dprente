@@ -469,7 +469,7 @@ test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js
     proz(P.versorgung.vblAbschlagHoechstens.wert), euro2(P.versorgung.freibetragKV.wert), euro2(P.versorgung.bezugsgroesse2027.wert / 20),
     ...P.rentenwerte.map((r) => euro2(r.wert)), ...P.kv.zusatzDurchschnitt.map((z) => proz(z.wert)),
     de(P.steuer.werbungskostenPauschale.wert) + " €", de(P.steuer.sonderausgabenPauschale.wert) + " €",
-    de(P.steuer.tarif2026.grundfreibetrag), de(P.steuer.grundfreibetrag2027Entwurf.wert), de(P.steuer.soliFreigrenze.wert),
+    de(P.steuer.tarif2026.grundfreibetrag), de(P.steuer.grundfreibetrag2027Entwurf.wert), de(P.steuer.soliFreigrenze.wert), de(P.steuer.soliFreigrenzeSplitting.wert),
     de(P.versorgung.bezugsgroesseMonat.wert), de(P.versorgung.bezugsgroesse2027.wert),
   ]);
   const ohneKommentare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
@@ -521,4 +521,31 @@ test("Jahreswechsel: Werte gelten nach Datum; Zusatzbeitrag nach heutigem Jahr, 
   assert.equal(C.rechne(fall, G.regel.monat).kvZusatz, C.zusatzDurchschnitt(2026).wert);
   // Bezugsgröße: 2027 erst nach Verkündung (Entwurf zählt nicht)
   assert.equal(C.bezugsgroesse(2027), P.versorgung.bezugsgroesse2027.status === "entwurf" ? P.versorgung.bezugsgroesseMonat.wert : P.versorgung.bezugsgroesse2027.wert);
+});
+
+// Paare: Zusammenveranlagung mit Splitting (§ 32a Abs. 5 EStG, Beleg in belege.json)
+test("paarSteuer(): Splitting senkt die Steuer bei ungleichen Renten, bei gleichen kaum; Kirchensteuer und Soli-Hinweis", () => {
+  const pBasis = { heute: "2026-12-13", ri_datum: "2026-08-01", kinder: [], kv_zusatz: 2.9, kv_art: "gkv" };
+  const regelR = (p) => { const l = C.szenarien({ ...pBasis, ...p }); const g = C.grenzen(p.geburtsdatum).regel.monat; return l.find((r) => r.beginnMi === g); };
+  const hoch = regelR({ geburtsdatum: "1968-03-15", ri_anwartschaft: 1800, ri_prognose: 2600, wartezeit_heute: 38 });
+  const klein = regelR({ geburtsdatum: "1970-06-01", ri_anwartschaft: 400, ri_prognose: 600, wartezeit_heute: 20 });
+  const gleich = regelR({ geburtsdatum: "1970-06-01", ri_anwartschaft: 1800, ri_prognose: 2600, wartezeit_heute: 38 });
+  const u = C.paarSteuer(hoch, klein);
+  // Nachgerechnet: Zweifaches der Steuer auf die Hälfte des gemeinsamen zvE, minus Steuer ohne Renten
+  const f = P.steuer.splitting.wert;
+  const soll = (f * C.est2026((hoch.zveMitRoh + klein.zveMitRoh) / f) - f * C.est2026((hoch.zveOhne + klein.zveOhne) / f)) / 12;
+  assert.ok(Math.abs(u.gemeinsam - soll) < 0.01, `${u.gemeinsam} ≈ ${soll}`);
+  assert.ok(u.vorteil > 50 && u.gemeinsam < u.einzeln, JSON.stringify(u));
+  assert.equal(u.netto, Math.round((hoch.netto + klein.netto + u.vorteil) * 100) / 100);
+  assert.ok(Math.abs(C.paarSteuer(hoch, gleich).vorteil) < 1, "gleich hohe Renten: Splitting bringt (fast) nichts");
+  // Kirchensteuer: je Person mit eigenem Satz
+  const mitKi = C.paarSteuer({ ...hoch, kiSt: 0.09 }, klein);
+  assert.ok(mitKi.gemeinsam > u.gemeinsam);
+  // Beide ohne Steuer: kein Fehler, Anteil je zur Hälfte
+  const null2 = C.paarSteuer({ ...klein, kiSt: 0.08 }, klein);
+  assert.equal(null2.gemeinsam, 0); assert.equal(null2.vorteil, 0);
+  // Gemeinsame Steuer über der verdoppelten Soli-Freigrenze → Hinweis
+  const reich = { ...hoch, zveMitRoh: 400000, zveOhne: 0, estJahr: 150000, steuer: 12500 };
+  assert.match(C.paarSteuer(reich, reich).soliHinweis, /Soli/);
+  assert.equal(u.soliHinweis, null);
 });

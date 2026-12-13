@@ -187,3 +187,21 @@ test("Einlesen: Bibliotheken nur aus vendor/ (keine CDN), Texterkennung ohne Blo
   assert.match(src, /workerBlobURL: false/); assert.match(src, /cacheMethod: "none"/); assert.match(src, /isEvalSupported: false/);
   for (const f of ["pdfjs/pdf.min.mjs", "pdfjs/pdf.worker.min.mjs", "tesseract/tesseract.min.js", "tesseract/worker.min.js", "tesseract-core/tesseract-core-lstm.wasm.js", "tesseract-core/tesseract-core-simd-lstm.wasm.js", "tesseract-core/tesseract-core-relaxedsimd-lstm.wasm.js", "tessdata/deu.traineddata.gz"]) assert.ok(fs.existsSync(path.join(root, "vendor", f)), f);
 });
+
+test("vendor/: jede Datei hat die Prüfsumme aus vendor/README.md", () => {
+  const crypto = require("node:crypto");
+  const readme = fs.readFileSync(path.join(root, "vendor/README.md"), "utf8");
+  const liste = new Map([...readme.matchAll(/^- `([0-9a-f]{64})` (vendor\/\S+)$/gm)].map((m) => [m[2], m[1]]));
+  const dateien = [];
+  const lauf = (d) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) {
+    const p = `${d}/${e.name}`;
+    if (e.isDirectory()) lauf(p); else if (p !== "vendor/README.md") dateien.push(p);
+  } };
+  lauf("vendor");
+  assert.ok(dateien.length >= 10, "vendor-Dateien gefunden");
+  assert.deepEqual([...liste.keys()].sort(), dateien.sort(), "Liste in README = Dateien in vendor/");
+  for (const p of dateien) {
+    const h = crypto.createHash("sha256").update(fs.readFileSync(path.join(root, p))).digest("hex");
+    assert.equal(h, liste.get(p), `Prüfsumme ${p}`);
+  }
+});

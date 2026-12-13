@@ -42,6 +42,21 @@
     return tesseractGeladen;
   }
 
+  // Große Fotos (z. B. 48 MP) vor der Texterkennung verkleinern: längste Seite höchstens MAX_PIXEL,
+  // sonst braucht Tesseract am Handy zu viel Speicher. Kleinere Bilder bleiben unverändert.
+  const MAX_PIXEL = 3000;
+  async function verkleinern(b) {
+    if (typeof createImageBitmap !== "function") return b;
+    const bild = b instanceof HTMLCanvasElement ? b : await createImageBitmap(b);
+    const f = MAX_PIXEL / Math.max(bild.width, bild.height);
+    if (f >= 1) { if (bild !== b && bild.close) bild.close(); return b; }
+    const c = document.createElement("canvas");
+    c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+    c.getContext("2d").drawImage(bild, 0, 0, c.width, c.height);
+    if (bild !== b && bild.close) bild.close();
+    return c;
+  }
+
   async function erkennen(bilder) {
     const T = await tesseractLaden();
     status("Texterkennung wird vorbereitet … (beim ersten Mal etwa 5 MB)");
@@ -52,7 +67,7 @@
     });
     try {
       let text = "";
-      for (const b of bilder) text += (await worker.recognize(b)).data.text + "\n";
+      for (const b of bilder) text += (await worker.recognize(await verkleinern(b))).data.text + "\n";
       return text;
     } finally { await worker.terminate(); }
   }
