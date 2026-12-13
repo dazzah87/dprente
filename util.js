@@ -68,6 +68,19 @@
     if (kOk.length !== kinder.length) fehler.push("Geburtsjahre der Kinder: bitte vierstellige Jahre angeben.");
     p.kinder = kOk.slice(0, 20).join(", ");
     p.schwerbehindert = r.schwerbehindert === true;
+    // Betriebsrenten / Zusatzversorgung: bis zu 10 Einträge { name, betrag (€ brutto im Monat) }
+    const br = Array.isArray(r.betriebsrenten) ? r.betriebsrenten : [];
+    if (br.length > 10) fehler.push("Höchstens 10 Betriebsrenten eintragen.");
+    p.betriebsrenten = [];
+    for (const e of br.slice(0, 10)) {
+      if (!e || typeof e !== "object") continue;
+      const name = String(e.name ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
+      const leer = e.betrag == null || String(e.betrag).trim() === "";
+      const v = leer ? "" : typeof e.betrag === "number" ? e.betrag : zahl(e.betrag);
+      if (leer) { if (name) p.betriebsrenten.push({ name, betrag: "" }); continue; }
+      if (Number.isFinite(v) && v >= 0 && v <= 20000) p.betriebsrenten.push({ name, betrag: v });
+      else fehler.push(`Betriebsrente „${name || "ohne Name"}“: Betrag muss zwischen 0 und 20.000 € im Monat liegen.`);
+    }
     return { profil: p, fehler };
   }
 

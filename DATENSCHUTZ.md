@@ -3,7 +3,7 @@
 Stand: 13.12.2026
 
 ## Kurz gesagt
-- dpRente hat **keinen eigenen Server**. Ihre Eingaben (Geburtsdatum, Rentenwerte, Kinder usw.) werden **nur in Ihrem Browser** gespeichert (`localStorage`) und **nie übertragen**. Ebenfalls nur lokal gespeichert: ob der Einrichtungs-Assistent erledigt ist und, falls Sie umschalten, Ihr Farbschema (hell/dunkel).
+- dpRente hat **keinen eigenen Server**. Ihre Eingaben (Geburtsdatum, Rentenwerte, Kinder, Betriebsrenten mit den von Ihnen vergebenen Namen usw.) werden **nur in Ihrem Browser** gespeichert (`localStorage`) und **nie übertragen**. Ebenfalls nur lokal gespeichert: ob der Einrichtungs-Assistent erledigt ist und, falls Sie umschalten, Ihr Farbschema (hell/dunkel).
 - Es gibt **keine Cookies, kein Tracking, keine Analyse, keine Werbung** und keine Inhalte von Fremdanbietern (Schrift und Icons liegen in der App selbst).
 - Gehostet wird die App bei **GitHub Pages**. GitHub verarbeitet beim Aufruf technische Daten (siehe unten).
 

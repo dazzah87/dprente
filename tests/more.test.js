@@ -232,3 +232,22 @@ test("Zusatzbeitrag leer: Durchschnitt aus params.js (BMG) für das Beginnjahr",
   const mi = C.grenzen("1968-03-15").regel.monat;
   assert.equal(C.rechne({ ...basis, kv_zusatz: "" }, mi).kv, C.rechne({ ...basis, kv_zusatz: 2.9 }, mi).kv);
 });
+
+test("Betriebsrenten: KV voller Satz über Freibetrag 197,75 €, PV ganz über 1/20 der Bezugsgröße, Freibetrag nur einmal", () => {
+  const basis = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [1998, 2001], kv_zusatz: 2.9 };
+  const G = C.grenzen(basis.geburtsdatum).regel.monat;
+  const ohne = C.rechne(basis, G);
+  const mit = C.rechne({ ...basis, betriebsrenten: [{ name: "VBL", betrag: 300 }, { name: "Pensionskasse", betrag: 100 }] }, G);
+  assert.equal(P.versorgung.bezugsgroesseMonat.wert / P.versorgung.anteilBezugsgroesse.wert, P.versorgung.freibetragKV.wert, "3.955 € ÷ 20 = 197,75 €");
+  assert.equal(mit.bav, 400);
+  assert.equal(mit.kvBav, Math.round((400 - 197.75) * (0.146 + 0.029) * 100) / 100);
+  assert.equal(mit.pvBav, Math.round(400 * ohne.pvSatz * 100) / 100);
+  assert.equal(mit.brutto, ohne.brutto, "gesetzliche Rente unverändert");
+  assert.ok(mit.steuer > ohne.steuer, "Betriebsrente erhöht die Steuer");
+  assert.equal(mit.netto, Math.round((mit.brutto + 400 - mit.kv - mit.pv - mit.kvBav - mit.pvBav - mit.steuer) * 100) / 100);
+  const klein = C.rechne({ ...basis, betriebsrenten: [{ name: "klein", betrag: 150 }] }, G);
+  assert.equal(klein.kvBav, 0); assert.equal(klein.pvBav, 0);
+  const genau = C.rechne({ ...basis, betriebsrenten: [{ name: "Grenze", betrag: 197.75 }] }, G);
+  assert.equal(genau.pvBav, 0, "Freigrenze: genau 197,75 € bleibt frei");
+  assert.ok(mit.rechenweg.some((s) => /Betriebsrenten/.test(s.schritt)));
+});

@@ -321,6 +321,38 @@
    "zahlImZitat": "4,2",
    "zitat": "In die Pflegeversicherung zahlen Sie 3,6 Prozent bzw. 4,2 Prozent, wenn Sie keine Kinder haben.",
    "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rente-krankenversicherung-beitraege-hoehe-2007644"
+  },
+  {
+   "id": "bezugsgroesse_2026_monat",
+   "pfad": "versorgung.bezugsgroesseMonat.wert",
+   "wert": 3955,
+   "zahlImZitat": "3 955",
+   "zitat": "Umgerechnet auf den Monat ergeben sich 3 955 Euro.",
+   "url": "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html"
+  },
+  {
+   "id": "versorgung_anteil",
+   "pfad": "versorgung.anteilBezugsgroesse.wert",
+   "wert": 20,
+   "zahlImZitat": "1/20",
+   "zitat": "In der Pflegeversicherung (PV) ist nach wie vor der gesamte Versorgungsbezug beitragspflichtig, wenn er 1/20 der jeweils gültigen Bezugsgröße übersteigt.",
+   "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
+  },
+  {
+   "id": "versorgung_freibetrag_kv",
+   "pfad": "versorgung.freibetragKV.wert",
+   "wert": 197.75,
+   "zahlImZitat": "197,75",
+   "zitat": "Ab dem 1. Januar 2026 gilt ein monatlicher Freibetrag von 197,75 Euro (2025: 187,25 Euro).",
+   "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
+  },
+  {
+   "id": "versorgung_freibetrag_kv_tk",
+   "pfad": "versorgung.freibetragKV.wert",
+   "wert": 197.75,
+   "zahlImZitat": "197,75",
+   "zitat": "Für Pflichtversicherte, die eine Rente aus der betrieblichen Altersversorgung (Betriebsrente) bekommen, gibt es einen monatlichen Freibetrag von 197,75 EUR (Stand: 2026).",
+   "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770"
   }
  ],
  "tabellen": {
@@ -683,5 +715,29 @@
     "5": 2.6
    }
   }
+ },
+ "texte": {
+  "versorgung": [
+   {
+    "zitat": "Gezahlt wird davon der allgemeine Beitragssatz und der kassenindividuelle Zusatzbeitragssatz.",
+    "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
+   },
+   {
+    "zitat": "Der monatliche Freibetrag wird nur einmal berücksichtigt. Ganz gleich, wie viele Versorgungsbezüge Sie bekommen.",
+    "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770"
+   },
+   {
+    "zitat": "Die Beiträge zur Pflegeversicherung müssen Sie komplett zahlen.",
+    "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770"
+   },
+   {
+    "zitat": "Er gilt nur für Pflichtversicherte, für freiwillig Versicherte gilt er nicht.",
+    "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770"
+   },
+   {
+    "zitat": "Wie viele Punkte Sie schon gesammelt haben, erfahren Sie durch einen jährlichen Kontoauszug.",
+    "url": "https://www.vbl.de/documents/20142/131446/Produktbrosch%C3%BCre+VBLklassik.pdf/12d65cd3-3267-f193-8666-9bfd64831854"
+   }
+  ]
  }
 }

@@ -11,7 +11,7 @@ const HEUTE = "2026-12-13";
 test("profilPruefen: unbekannte Felder fallen weg (kein __proto__ o. Ä.)", () => {
   const roh = JSON.parse('{"geburtsdatum":"1968-03-15","__proto__":{"x":1},"boese":"<img onerror=1>","ri_prognose":"1.780,00"}');
   const { profil } = U.profilPruefen(roh, HEUTE);
-  assert.deepEqual(Object.keys(profil).sort(), ["geburtsdatum", "ri_anwartschaft", "ri_datum", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte", "kinder", "schwerbehindert"].sort());
+  assert.deepEqual(Object.keys(profil).sort(), ["geburtsdatum", "ri_anwartschaft", "ri_datum", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte", "kinder", "schwerbehindert", "betriebsrenten"].sort());
   assert.equal(profil.ri_prognose, 1780);
   assert.equal({}.x, undefined);
 });
@@ -157,4 +157,16 @@ test("Updates kommen zuverlässig an: Service Worker lädt am Browser-Cache vorb
   assert.match(sw, /cache: "reload"/, "Installation ohne HTTP-Cache");
   assert.match(sw, /cache: "no-cache"/, "Abruf fragt immer beim Server nach");
   assert.match(app, /updateViaCache: "none"/, "Service-Worker-Prüfung ohne HTTP-Cache");
+});
+
+test("profilPruefen: Betriebsrenten werden geprüft (Anzahl, Betrag, Name ohne HTML)", () => {
+  const br = [{ name: "VBL <b>Ost</b>", betrag: "312,40" }, { name: "Pensionskasse", betrag: 99999 }, { name: "", betrag: "" }, "x", { name: "Direktversicherung", betrag: 85.5 }];
+  const { profil, fehler } = U.profilPruefen({ betriebsrenten: br }, HEUTE);
+  assert.deepEqual(profil.betriebsrenten, [{ name: "VBL bOst/b", betrag: 312.4 }, { name: "Direktversicherung", betrag: 85.5 }]);
+  assert.equal(fehler.length, 1);
+  const elf = Array.from({ length: 11 }, () => ({ name: "a", betrag: 1 }));
+  const r = U.profilPruefen({ betriebsrenten: elf }, HEUTE);
+  assert.equal(r.profil.betriebsrenten.length, 10);
+  assert.ok(r.fehler.some((f) => /Höchstens 10/.test(f)));
+  assert.deepEqual(U.profilPruefen({ betriebsrenten: "kaputt" }, HEUTE).profil.betriebsrenten, []);
 });

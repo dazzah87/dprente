@@ -10,10 +10,10 @@
 
   // Beispielwerte (erfunden, als solche markiert)
   const BEISPIEL = {
-    geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, ri_rentenwert: "",
+    geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, ri_rentenwert: "", betriebsrenten: [],
     wartezeit_heute: 38, kinder: "1998, 2001", kv_zusatz: 2.9, kirchensteuer: 0, weitere_einkuenfte: 0, schwerbehindert: false,
   };
-  const FELDER = Object.keys(BEISPIEL);
+  const FELDER = Object.keys(BEISPIEL).filter((f) => f !== "betriebsrenten");
   const EURO = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert"];
   const feldText = (f, n) => (EURO.includes(f) && n !== "" && n != null ? Number(n).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : zahlText(n));
   const ZAHLEN = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte"];
@@ -29,13 +29,33 @@
   function speichern() { try { localStorage.setItem(KEY, JSON.stringify(profil)); } catch (e) { /* ignorieren */ } }
 
   function formFuellen() {
+    bavFuellen(profil.betriebsrenten);
     for (const f of FELDER) {
       const el = $(f);
       if (el.type === "checkbox") el.checked = !!profil[f]; else el.value = ZAHLEN.includes(f) ? feldText(f, profil[f]) : DATEN.includes(f) ? datumText(profil[f]) : profil[f] ?? "";
     }
   }
+  // Betriebsrenten: Zeilen mit Name und Monatsbetrag, per DOM erzeugt (kein innerHTML mit Nutzertext)
+  function bavZeile(e) {
+    const z = document.createElement("div"); z.className = "bav-zeile";
+    const n = document.createElement("input"); n.type = "text"; n.className = "bav-name"; n.maxLength = 60; n.placeholder = "z. B. VBL"; n.value = (e && e.name) || ""; n.setAttribute("aria-label", "Name der Betriebsrente");
+    const w = document.createElement("div"); w.className = "eingabe mit zahl";
+    const b = document.createElement("input"); b.type = "text"; b.className = "bav-betrag"; b.inputMode = "decimal"; b.placeholder = "0,00"; b.setAttribute("aria-label", "Betrag in € pro Monat, brutto");
+    b.value = e && e.betrag !== "" && e.betrag != null ? Number(e.betrag).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+    b.addEventListener("change", () => { const v = zahl(b.value); if (v !== "" && !Number.isNaN(v)) b.value = v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
+    const u = document.createElement("span"); u.className = "einheit"; u.setAttribute("aria-hidden", "true"); u.textContent = "€ / Monat";
+    w.append(b, u);
+    const x = document.createElement("button"); x.type = "button"; x.className = "ghost bav-weg"; x.textContent = "Entfernen"; x.setAttribute("aria-label", "Diese Betriebsrente entfernen");
+    x.addEventListener("click", () => { z.remove(); bavKnopf(); formGeaendert(); });
+    z.append(n, w, x);
+    return z;
+  }
+  function bavKnopf() { $("bav-neu").hidden = $("bav-liste").children.length >= 10; }
+  function bavFuellen(liste) { $("bav-liste").replaceChildren(...(liste || []).map(bavZeile)); bavKnopf(); }
+  function bavLesen() { return [...$("bav-liste").children].map((z) => ({ name: z.querySelector(".bav-name").value, betrag: z.querySelector(".bav-betrag").value })).filter((e) => e.name.trim() || e.betrag.trim()); }
+
   function formLesen() {
-    const p = {};
+    const p = { betriebsrenten: bavLesen() };
     for (const f of FELDER) {
       const el = $(f);
       p[f] = el.type === "checkbox" ? el.checked : ZAHLEN.includes(f) ? zahl(el.value) : DATEN.includes(f) ? datumLesen(el.value) : el.value;
@@ -102,6 +122,8 @@
     if (p.ri_anwartschaft !== "") teile.push(`Anwartschaft ${eur(Number(p.ri_anwartschaft))}`);
     if (p.ri_prognose !== "") teile.push(`Hochrechnung ${eur(Number(p.ri_prognose))}`);
     if (p.wartezeit_heute !== "") teile.push(`${zahlText(p.wartezeit_heute)} Versicherungsjahre`);
+    const bavN = (p.betriebsrenten || []).filter((e) => e.betrag !== "").length;
+    if (bavN) teile.push(`${bavN} Betriebsrente${bavN > 1 ? "n" : ""}`);
     $("d-kurz").textContent = istBeispiel ? "Beispielwerte. Tragen Sie Ihre eigenen Werte ein." : teile.length ? `Ihre Angaben: ${teile.join(" · ")}` : "Noch keine Angaben.";
   }
 
@@ -126,15 +148,15 @@
 
   function hero(r, p) {
     zaehle($("h-netto"), r.netto);
-    $("h-brutto").textContent = eur2(r.brutto);
+    $("h-brutto").textContent = eur2(r.bruttoGesamt);
     $("h-beginn").textContent = datumLang(r.beginn);
     $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
     // Gestapelter Balken: was vom Brutto bleibt (Netto) und was abgeht
-    const teile = [["s-netto", r.netto, "Netto"], ["s-kv", r.kv, "Krankenvers."], ["s-pv", r.pv, "Pflegevers."], ["s-st", r.steuer, "Steuer"]];
-    $("h-stapel").innerHTML = teile.map(([k, v]) => `<i class="${k}" data-w="${Math.max(0, (v / r.brutto) * 100).toFixed(2)}"></i>`).join("");
+    const teile = [["s-netto", r.netto, "Netto"], ["s-kv", r.kvGesamt, "Krankenvers."], ["s-pv", r.pvGesamt, "Pflegevers."], ["s-st", r.steuer, "Steuer"]];
+    $("h-stapel").innerHTML = teile.map(([k, v]) => `<i class="${k}" data-w="${Math.max(0, (v / r.bruttoGesamt) * 100).toFixed(2)}"></i>`).join("");
     for (const i of $("h-stapel").querySelectorAll("i[data-w]")) i.style.width = i.dataset.w + "%";
-    $("h-leg").innerHTML = teile.map(([k, v, l]) => `<li><i class="${k}"></i>${esc(l)} <b>${esc(eur(v))}</b></li>`).join("") + `<li class="summe">= Brutto <b>${esc(eur(r.brutto))}</b></li>`;
+    $("h-leg").innerHTML = teile.map(([k, v, l]) => `<li><i class="${k}"></i>${esc(l)} <b>${esc(eur(v))}</b></li>`).join("") + `<li class="summe">= Brutto <b>${esc(eur(r.bruttoGesamt))}</b>${r.bav ? ` (gesetzliche Rente ${esc(eur(r.brutto))} + Betriebsrenten ${esc(eur(r.bav))})` : ""}</li>`;
   }
 
   function frueher() {
@@ -157,8 +179,8 @@
     if (r.moeglich) {
       $("f-netto").textContent = eur(r.netto);
       $("f-netto-d").textContent = diff(r.netto, reg.netto);
-      $("f-brutto").textContent = eur(r.brutto);
-      $("f-brutto-d").textContent = diff(r.brutto, reg.brutto);
+      $("f-brutto").textContent = eur(r.bruttoGesamt);
+      $("f-brutto-d").textContent = diff(r.bruttoGesamt, reg.bruttoGesamt);
       $("f-abschlag").innerHTML = r.monateFrueh ? `<em>${esc(C.pct(1 - r.zugangsfaktor, 1))}</em>` : r.zuschlagMonate ? `+ ${esc(C.pct(r.zugangsfaktor - 1, 1))}` : "keiner";
       $("f-abschlag-d").textContent = r.monateFrueh ? `${r.monateFrueh} Monate × 0,3 %` : r.zuschlagMonate ? `Zuschlag: ${r.zuschlagMonate} Monate × 0,5 %` : "abschlagsfrei";
       const minus20 = (reg.netto - r.netto) * 240;
@@ -295,6 +317,11 @@
       ["KV allgemeiner Beitragssatz", pr(P.kv.allgemein.wert), P.kv.allgemein.status, P.kv.allgemein.quelle],
       ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
       ...P.kv.zusatzDurchschnitt.map((z) => [`KV durchschnittlicher Zusatzbeitrag ${z.jahr}`, pr(z.wert), z.status, z.quelle]),
+      ["Bezugsgröße 2026 je Monat", eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
+      ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(P.versorgung.freibetragKV.wert), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
+      ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
+      ["Betriebsrenten: PV", "ganzer Betrag über 1/20 der Bezugsgröße", P.versorgung.pvGanzUeberGrenze.status, P.versorgung.pvGanzUeberGrenze.quelle],
+      ["VBL / Zusatzversorgung öffentlicher Dienst", "zählt wie Betriebsrente", P.versorgung.zusatzversorgungZaehlt.status, P.versorgung.zusatzversorgungZaehlt.quelle],
       ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, P.pv.satz.quelle],
       ["PV Zuschlag kinderlos", "+ 0,6 Punkte", P.pv.kinderlosZuschlag.status, P.pv.kinderlosZuschlag.quelle],
       ["PV Zuschlag kinderlos ab 2027", "+ 0,9 Punkte", P.pv.kinderlosZuschlagEntwurf2027.status, P.pv.kinderlosZuschlagEntwurf2027.quelle],
@@ -311,7 +338,9 @@
     $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${link(q.url, q.titel)}</td></tr>`).join("");
   }
 
-  $("form").addEventListener("input", () => { profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); });
+  function formGeaendert() { profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); }
+  $("form").addEventListener("input", formGeaendert);
+  $("bav-neu").addEventListener("click", () => { const z = bavZeile(null); $("bav-liste").append(z); bavKnopf(); z.querySelector("input").focus(); });
   $("form").addEventListener("submit", (e) => e.preventDefault());
   // Beim Verlassen eines Feldes einheitlich anzeigen: „1250“ → „1.250“, „15031968“ → „15.03.1968“
   document.addEventListener("change", (e) => {

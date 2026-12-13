@@ -30,6 +30,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 3. PV-Beitragssatz und Kinderlosenzuschlag (§ 55 SGB XI, Verordnungen; PNOG-Entwurf 2027 beobachten).
 4. Einkommensteuertarif § 32a EStG (Einkommensteuerreformgesetz 2027 ist Entwurf, Grundfreibetrag 2027 geplant 12.564 €).
 5. Besteuerungsanteil ist gesetzlich fix bis 2058 (§ 22 EStG).
+6. Bezugsgröße (SVBezGrV des Jahres) und Freibetrag für Versorgungsbezüge (1/20 davon).
 
 ## Sicherheit
 - CSP im `<meta>` von `index.html`: kein `unsafe-inline`, kein `unsafe-eval`. Also nie Inline-`<script>`, `style=""` oder `on…=`-Attribute; Breiten über `data-w` + `el.style`.
@@ -45,6 +46,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - FAQ in `faq.js` mit Feld `thema`; Anzeige gruppiert und kompakt.
 - Eingabefelder: kurze einzeilige Beschriftung im Wortlaut der Renteninformation (Rentenanwartschaft, Hochrechnung, Entgeltpunkte, aktueller Rentenwert; nie „Rentenpunkte“), Einheit im Feld, ein kurzer Hinweis, Details hinter „Wo steht das?“. Euro-Felder immer mit zwei Nachkommastellen.
 - Datumsfelder sind Textfelder „TT.MM.JJJJ“ (`datumLesen`/`datumText` in util.js), intern ISO. Kein `type=date` (iOS-Rad für Geburtsjahr ist mühsam).
+- Betriebsrenten/VBL: `#bav` mit bis zu 10 Zeilen (Name, € brutto im Monat), Profilfeld `betriebsrenten` (geprüft in `profilPruefen`). Rechnung: KV allgemeiner Satz + Zusatzbeitrag voll auf den Teil über dem Freibetrag (`versorgung.freibetragKV`, einmal für alle), PV ganz über 1/20 der Bezugsgröße, Steuer vereinfachend voll; bei früherem Beginn unverändert. Netto/Brutto oben = gesetzliche Rente + Betriebsrenten. Jährlich: Bezugsgröße und Freibetrag aktualisieren.
 - CSV-Import: Format der Rentenübersicht ist nicht öffentlich beschrieben; der Nutzer tippt die Beträge in der angezeigten Tabelle an. Kein Spalten-Raten.
 
 ## Offene Punkte

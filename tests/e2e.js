@@ -58,6 +58,22 @@ srv.listen(0, async () => {
       await p.fill("#wartezeit_heute", "1");
       const fe = (await p.isVisible("#fehler")) ? await p.textContent("#fehler") : "";
       ok(fe.includes("nicht möglich"), `${name}: Wartezeit unter 5 Jahren zeigt Hinweis statt Absturz (${fe.trim().slice(0, 60)})`);
+      // Betriebsrenten: zwei Verträge eintragen, Brutto steigt um die Summe, Netto steigt weniger (KV/PV/Steuer), bleibt nach Neuladen
+      if (!(await p.isVisible("#bav-neu"))) await p.click("#d-box summary");
+      await p.fill("#geburtsdatum", "15.03.1968"); await p.fill("#wartezeit_heute", "38"); await p.waitForTimeout(900);
+      const bruttoVor = await p.textContent("#h-brutto");
+      await p.click("#bav-neu"); await p.fill(".bav-zeile:nth-child(1) .bav-name", "VBL Ost"); await p.fill(".bav-zeile:nth-child(1) .bav-betrag", "300");
+      await p.click("#bav-neu"); await p.fill(".bav-zeile:nth-child(2) .bav-name", "Pensionskasse"); await p.fill(".bav-zeile:nth-child(2) .bav-betrag", "100");
+      await p.waitForTimeout(900);
+      const zahlAus = (t) => Number(t.replace(/[^0-9,]/g, "").replace(",", "."));
+      const bruttoNach = await p.textContent("#h-brutto");
+      ok(Math.round((zahlAus(bruttoNach) - zahlAus(bruttoVor)) * 100) === 40000, `${name}: Betriebsrenten erhöhen das Brutto um 400 € (${bruttoVor} → ${bruttoNach})`);
+      ok(/Betriebsrenten 400 €/.test(await p.textContent("#h-leg")), `${name}: Zusammensetzung nennt die Betriebsrenten`);
+      await p.reload(); await p.waitForTimeout(500);
+      ok((await p.locator(".bav-zeile").count()) === 2 && (await p.inputValue(".bav-zeile:nth-child(1) .bav-name")) === "VBL Ost", `${name}: Betriebsrenten bleiben gespeichert`);
+      if (!(await p.isVisible(".bav-weg"))) await p.click("#d-box summary");
+      await p.click(".bav-zeile:nth-child(2) .bav-weg"); await p.click(".bav-zeile:nth-child(1) .bav-weg"); await p.waitForTimeout(900);
+      ok((await p.textContent("#h-brutto")) === bruttoVor, `${name}: Entfernen stellt den alten Wert wieder her`);
       ok((await p.getAttribute("#kv_zusatz", "placeholder")) === "2,9", `${name}: Zusatzbeitrag-Vorgabe aus params.js`);
       ok((await p.textContent("#v-nr")) === /nummer: (\d+)/.exec(fs.readFileSync(path.join(root, "version.js"), "utf8"))[1] && /aktuell/.test(await p.textContent("#v-status")), `${name}: Version unten angezeigt und als aktuell geprüft`);
       await p.route("**/version.js?pruefen=*", (rt) => rt.fulfill({ contentType: "text/javascript", body: 'self.DP_VERSION = { nummer: 99, datum: "2030-01-01" };' }));

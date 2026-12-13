@@ -129,6 +129,13 @@
       <details class="info"><summary>Wo steht das?</summary><p>Steht <b>nicht</b> in der Renteninformation, sondern im Versicherungsverlauf (kommt mit der ersten Renteninformation, jederzeit online abrufbar) oder ab 55 in der Rentenauskunft. Mitzählen: Jahre mit Beiträgen, Kindererziehung, Pflege.</p></details>
     </div>
     </div></fieldset>
+    <fieldset id="bav"><legend>Betriebsrenten und Zusatzversorgung</legend>
+      <p class="hinweis">Optional. Je Vertrag eine Zeile, Betrag brutto im Monat. Auch die VBL (Zusatzversorgung im öffentlichen Dienst) gehört hierher.</p>
+      <div id="bav-liste" class="bav-liste"></div>
+      <p class="actions"><button type="button" id="bav-neu" class="ghost">+ Betriebsrente hinzufügen</button></p>
+      <details class="info"><summary>Wo steht das?</summary><p><b>VBL:</b> Die VBL schickt einen jährlichen Kontoauszug mit Ihren Versorgungspunkten. Im Kundenportal „Meine VBL“ sehen Sie ihn jederzeit. <b>Alle Verträge zusammen</b> zeigt die Digitale Rentenübersicht: dort stehen neben der gesetzlichen Rente auch betriebliche Ansprüche. <b>Sonst:</b> die jährliche Mitteilung Ihrer Pensionskasse, Direktversicherung oder Ihres früheren Arbeitgebers. Tragen Sie die monatliche Rente ab Rentenbeginn ein, vor Abzügen.</p></details>
+      <p class="hinweis">So rechnet die App: Krankenversicherung mit vollem Beitragssatz auf den Teil über 197,75 € (Freibetrag, einmal für alle Verträge zusammen), Pflegeversicherung auf den ganzen Betrag, sobald er 197,75 € übersteigt. Gilt für Pflichtversicherte in der Krankenversicherung der Rentner. Steuer vereinfachend auf den vollen Betrag. Bei früherem Rentenbeginn rechnet die App die Betriebsrenten unverändert.</p>
+    </fieldset>
     <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto<span class="tip">Tippen zum Aufklappen</span></span></summary>
     <div class="grid">
     <div class="feld"><label for="ri_datum">Datum der Renteninformation</label>
@@ -155,7 +162,7 @@
     </div>
     <div class="feld"><label for="weitere_einkuenfte">Weitere Einkünfte<span class="sr"> in € / Jahr</span></label>
       <div class="eingabe mit zahl"><input type="text" id="weitere_einkuenfte" inputmode="numeric" placeholder="0"><span class="einheit" aria-hidden="true">€ / Jahr</span></div>
-      <p class="hinweis">Steuerpflichtig, z. B. Betriebsrente.</p>
+      <p class="hinweis">Andere steuerpflichtige Einkünfte. Betriebsrenten bitte oben eintragen.</p>
       <details class="info"><summary>Wo steht das?</summary><p>Erhöht den Steuersatz auf die Rente. Jahresbetrag vor Steuern.</p></details>
     </div>
     <label class="chk" for="schwerbehindert"><input type="checkbox" id="schwerbehindert">Als schwerbehinderter Mensch anerkannt (GdB ab 50)</label>

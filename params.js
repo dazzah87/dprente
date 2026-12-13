@@ -24,6 +24,11 @@
     bmgPv: { titel: "BMG: Finanzierung der Pflegeversicherung", url: "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1" },
     drvSteuer: { titel: "DRV: Steueranteil für Neu-Rentner 2026", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/20260216-steueranteil-neurentner.html" },
     ri: { titel: "DRV: Meine Post von der Rente", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Allgemeine-Informationen/Meine-Post-von-der-Rente/Meine_Post_von_der_Rente" },
+    svbezgrv26: { titel: "§ 1 Sozialversicherungs-Rechengrößenverordnung 2026 (Bezugsgröße)", url: "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html" },
+    tkVb: { titel: "TK: Beitragspflichtige Versorgungsbezüge", url: "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042" },
+    tkBav: { titel: "TK: Betriebsrente – Freibetrag für Pflichtversicherte", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770" },
+    vbl: { titel: "VBL: Produktbroschüre VBLklassik", url: "https://www.vbl.de/documents/20142/131446/Produktbrosch%C3%BCre+VBLklassik.pdf/12d65cd3-3267-f193-8666-9bfd64831854" },
+    drvRi: { titel: "DRV Rentenlexikon: Renteninformation", url: "https://www.deutsche-rentenversicherung.de/SharedDocs/Glossareintraege/DE/R/renteninformation" },
     rue: { titel: "Digitale Rentenübersicht: FAQ", url: "https://www.rentenuebersicht.de/DE/05_haeufig_gestellte_fragen/haeufig_gestellte_fragen_node" },
   };
 
@@ -82,6 +87,16 @@
         { jahr: 2026, wert: 0.029, status: "festgelegt", quelle: Q.bmg },
         { jahr: 2027, wert: 0.029, status: "festgelegt", quelle: Q.bmg27 },
       ],
+    },
+    // Betriebsrenten und Zusatzversorgung (z. B. VBL) sind Versorgungsbezüge (KVdR-Pflichtversicherte)
+    versorgung: {
+      bezugsgroesseMonat: { wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
+      anteilBezugsgroesse: { wert: 20, status: "festgelegt", quelle: Q.tkVb, hinweis: "Grenze = 1/20 der monatlichen Bezugsgröße." },
+      freibetragKV: { wert: 197.75, status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "Freibetrag: nur der Teil darüber ist KV-pflichtig; einmal für alle Versorgungsbezüge zusammen; nur für Pflichtversicherte." },
+      kvVollerSatz: { status: "festgelegt", quelle: Q.tkVb, hinweis: "„Gezahlt wird davon der allgemeine Beitragssatz und der kassenindividuelle Zusatzbeitragssatz.“" },
+      pvGanzUeberGrenze: { status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "PV: ganzer Versorgungsbezug, wenn er 1/20 der Bezugsgröße übersteigt; den PV-Beitrag zahlen Sie komplett." },
+      zusatzversorgungZaehlt: { status: "festgelegt", quelle: Q.tkBav, hinweis: "Liste der Einkommen mit Freibetrag enthält „die Zusatzversorgung im öffentlichen Dienst“." },
+      steuerVereinfachung: "Betriebsrenten werden vereinfachend voll als steuerpflichtig gerechnet. Je nach Vertrag kann nur ein Teil steuerpflichtig sein.",
     },
     pv: {
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
