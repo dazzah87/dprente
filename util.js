@@ -134,14 +134,16 @@
 
   // ---- Renteninformation einlesen: Text (aus PDF oder Texterkennung) nach bekannten Stellen durchsuchen ----
   // Liefert nur Vorschläge; die Oberfläche zeigt sie zur Bestätigung. Nichts wird geraten, wenn das Stichwort fehlt.
-  // Tausender-Trenner: Punkt, Leerzeichen, geschütztes oder schmales Leerzeichen; nie ein Zeilenumbruch (sonst klebt „Anlage 3“ an den Betrag)
-  const BETRAG = /(?<![\d.,])(\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
+  // Tausender-Trenner: im PDF-Text nur der Punkt (pdf.js verbindet Textstücke mit Leerzeichen, sonst klebt „Anlage 3 876,54“ zu 3.876,54).
+  // Nur bei Texterkennung (Foto, Scan) auch Leerzeichen, geschütztes oder schmales Leerzeichen; nie ein Zeilenumbruch.
+  const BETRAG = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
+  const BETRAG_OCR = /(?<![\d.,])(\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
   const DATUM_T = /\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\b/g;
-  function riLesen(roh) {
+  function riLesen(roh, { leerTrenner = false } = {}) {
     const text = String(roh || "").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").slice(0, 200000);
     const klein = text.toLowerCase();
     const betraege = [];
-    for (const m of text.matchAll(BETRAG)) {
+    for (const m of text.matchAll(leerTrenner ? BETRAG_OCR : BETRAG)) {
       const v = Number(m[1].replace(/[.\s]/g, "") + "." + m[2]);
       if (v > 0 && v < 1000000) betraege.push({ wert: v, pos: m.index });
     }

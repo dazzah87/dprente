@@ -164,6 +164,8 @@ srv.listen(0, async () => {
       await p.goto(url);
       const [fc] = await Promise.all([p.waitForEvent("filechooser"), p.click("#wiz-einlesen")]);
       ok(!!fc && await p.isVisible("#ri-box") && /Schritt 3/.test(await p.textContent("#wiz-pos")), "Einlesen von der ersten Seite: Dateiauswahl öffnet sich, Schritt 3 mit Einlesen");
+      await p.goto(url); await p.click("#wiz-skip");
+      ok(await p.isHidden("#partner-neu"), "Paare: mit Beispielwerten keine Partnerin oder kein Partner anlegbar");
       await ctx.close();
     }
     // Erinnerungen, Paare, Drucken, Kalender
@@ -179,6 +181,10 @@ srv.listen(0, async () => {
       await p.click('#erinnerungen button:has-text("Verstanden")');
       ok(!/neuer aktueller Rentenwert/.test(await p.textContent("#erinnerungen")) && (await p.evaluate(() => localStorage.getItem("dprente.rentenwert.gesehen"))) > "2025-07-01", "Erinnerungen: „Verstanden“ blendet den Hinweis dauerhaft aus");
       const eur = (t) => Number(t.replace(/[^\d]/g, ""));
+      await p.click('#f-schnell button:has-text("Regelaltersgrenze")');
+      const wann = await p.textContent("#f-wann");
+      await p.click("#d-box summary"); await p.fill("#wartezeit_heute", "39"); await p.waitForTimeout(200);
+      ok((await p.textContent("#f-wann")) === wann, "Früher in Rente: gewählter Beginn bleibt bei Eingaben erhalten");
       const sie = eur(await p.textContent("#h-netto"));
       ok(await p.isHidden("#paar") && await p.isHidden("#p-wahl-blick"), "Paare: ohne Partner/in nur eine Rente");
       await p.click("#partner-neu");
@@ -205,11 +211,25 @@ srv.listen(0, async () => {
       const ics = fs.readFileSync(await dl.path(), "utf8");
       const d = new Date(), jetzt = `${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
       const juli = `${jetzt < "0701" ? d.getFullYear() : d.getFullYear() + 1}0701`;
+      ok(ics.split("\r\n").every((z) => Buffer.byteLength(z) <= 75) && /\r\n /.test(ics), "Kalender: lange Zeilen nach RFC 5545 gefaltet");
       ok(dl.suggestedFilename() === "dprente-erinnerungen.ics" && (ics.match(/BEGIN:VEVENT/g) || []).length === 3 && ics.includes(`DTSTART;VALUE=DATE:${juli}`) && ics.includes("RRULE:FREQ=YEARLY") && ics.includes("\r\n"), "Kalender: .ics mit Rentenwert-Termin und je Person einem Termin für die Renteninformation");
       await p.click('#p-wahl-blick button[data-p="1"]');
       await p.click("#partner-weg");
       ok(await p.isHidden("#paar") && (await p.textContent("#h-wer")) === "Ihre Rente" && (await p.evaluate(() => localStorage.getItem("dprente.profil2.v1"))) === null, "Paare: Partner/in entfernen löscht die Angaben");
       ok(errs.length === 0, "Erweiterungen: keine Skriptfehler " + errs.join(" | "));
+      await ctx.close();
+    }
+    // Druck: früherer Beginn ohne Abschlag (45 Versicherungsjahre) zeigt „Abschlag: keiner“, nicht „Zuschlag 0 %“
+    {
+      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
+      await p.goto(url);
+      await p.evaluate(() => { localStorage.clear(); localStorage.setItem("dprente.assistent.fertig", "1");
+        localStorage.setItem("dprente.profil.v1", JSON.stringify({ geburtsdatum: "1962-05-10", ri_datum: "2026-08-01", ri_anwartschaft: 1700, ri_prognose: 1800, wartezeit_heute: 45, kv_art: "gkv" })); });
+      await p.reload();
+      await p.click('#f-schnell button:has-text("Frühestens ohne Abschlag")');
+      await p.evaluate(() => { window.print = () => {}; }); await p.click("#drucken");
+      const dr = await p.textContent("#druck");
+      ok(/Gewählter Beginn/.test(dr) && /Abschlagkeiner/.test(dr) && !/Zuschlag/.test(dr), "Drucken: früherer Beginn ohne Abschlag zeigt „Abschlag: keiner“");
       await ctx.close();
     }
     // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen

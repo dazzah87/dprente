@@ -154,7 +154,8 @@
       if (datei.type === "application/pdf" || /\.pdf$/i.test(datei.name)) erg = await pdfLesen(datei);
       else if (/^image\//.test(datei.type)) erg = { text: await erkennen([datei]), art: "Texterkennung (Foto)" };
       else { status("Bitte ein PDF oder ein Foto wählen."); return; }
-      vorschlagZeigen(U.riLesen(erg.text), erg.art);
+      // Leerzeichen als Tausender-Trenner nur bei Texterkennung (im PDF-Text verbindet pdf.js Textstücke mit Leerzeichen)
+      vorschlagZeigen(U.riLesen(erg.text, { leerTrenner: erg.art !== "PDF-Text" }), erg.art);
     } catch (err) {
       status("Einlesen hat nicht geklappt: " + (err && err.message ? err.message : "unbekannter Fehler") + ". Bitte die Werte von Hand eintragen.");
     } finally { e.target.value = ""; }

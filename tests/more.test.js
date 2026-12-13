@@ -348,7 +348,10 @@ test("riLesen(): findet Anwartschaft, Hochrechnung, Datum, Rentenwert, Geburtsda
   assert.deepEqual(r.werte, { ri_anwartschaft: 1250.1, ri_prognose: 1780.45, ri_rentenwert: 42.52, geburtsdatum: "1968-03-15", ri_datum: "2026-08-01" });
   assert.deepEqual(r.hinweise, []);
   // Texterkennung: Leerzeichen als Tausendertrenner, geschütztes Leerzeichen
-  assert.equal(U.riLesen("Rentenanwartschaft von 1 250,10 €").werte.ri_anwartschaft, 1250.1);
+  assert.equal(U.riLesen("Rentenanwartschaft\u00a0von 1 250,10 €", { leerTrenner: true }).werte.ri_anwartschaft, 1250.1);
+  // Im PDF-Text gilt das Leerzeichen nicht als Tausender-Trenner: „Anlage 3 876,54“ in einer Zeile
+  assert.equal(U.riLesen("Ihre Rentenanwartschaft entspräche nach Anlage 3 876,54 EUR").werte.ri_anwartschaft, 876.54);
+  assert.equal(U.riLesen("Rentenanwartschaft 2.057,24 EUR").werte.ri_anwartschaft, 2057.24);
   // Eine Zahl vor dem Zeilenumbruch (Anlage, Fußnote, Seitenzahl) gehört nicht zum Betrag
   assert.equal(U.riLesen("Ihre Rentenanwartschaft entspräche nach Anlage 3\n876,54 EUR").werte.ri_anwartschaft, 876.54);
   // Geburtsdatum zuerst im Text: Datum des Schreibens ist das nächste Datum

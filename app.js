@@ -23,7 +23,7 @@
   let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
   // Paare: personen[0] = Sie, personen[1] = Partner/in (oder null). „profil“ ist immer die gerade gezeigte Person.
   const personen = [null, null];
-  let aktiv = 0;
+  let aktiv = 0, wunschMi = null;
 
   function laden(k = KEY) {
     try { const s = localStorage.getItem(k); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch { /* kein Speicher oder ungültig */ }
@@ -138,7 +138,9 @@
     sl.max = liste.length - 1;
     // Markierungen am Regler: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
     $("f-marken").innerHTML = ziele().map(([t, i]) => `<option value="${i}" label="${esc(t)}"></option>`).join("");
-    if (idx > liste.length - 1 || idx === 0) idx = firstPossible();
+    const wunsch = wunschMi == null ? -1 : liste.findIndex((r) => r.beginnMi === wunschMi);
+    if (wunsch >= 0) idx = wunsch;
+    else if (idx > liste.length - 1 || idx === 0) idx = firstPossible();
     sl.value = idx;
     hero(liste[regelIdx], p);
     frueher();
@@ -384,7 +386,8 @@
     $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${link(q.url, q.titel)}</td></tr>`).join("");
   }
 
-  function formGeaendert() { kvArtZeigen(); profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); idx = 0; render(); }
+  // Bei Eingaben den gewählten Rentenbeginn behalten, wenn es ihn noch gibt (wunschMi)
+  function formGeaendert() { kvArtZeigen(); profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); wunschMi = liste[idx] ? liste[idx].beginnMi : null; idx = 0; render(); wunschMi = null; }
   // Datumsfelder: Punkte beim Tippen automatisch setzen (iPhone-Zifferntastatur hat keinen Punkt).
   // Läuft vor der Berechnung (capture); beim Löschen und beim Ändern mitten im Text bleibt die Eingabe, wie sie ist.
   document.addEventListener("input", (e) => {
@@ -442,6 +445,7 @@
     window.scrollTo(0, 0);
   }
   function wizStart() {
+    if (aktiv !== 0) wechseln(0);
     $("wiz-slot3").append(riBox, pflicht, csvBox);
     $("wiz-slot4").append(optional);
     optional.open = true;
@@ -501,7 +505,7 @@
       box.hidden = !hat;
       box.innerHTML = hat ? ["Sie", "Partner/in"].map((t, i) => `<button type="button" data-p="${i}" aria-pressed="${i === aktiv}">${t}</button>`).join("") : "";
     }
-    $("partner-neu").hidden = hat;
+    $("partner-neu").hidden = hat || istBeispiel; // Paare erst mit eigenen Werten (sonst Beispiel + echte Werte)
     $("partner-weg").hidden = !hat || aktiv !== 1;
     $("h-wer").textContent = aktiv ? "Rente Partner/in" : "Ihre Rente";
   }
@@ -558,12 +562,12 @@
     else if (rw && gesehen < rw.ab) liste2.push({ text: `Seit ${datumLang(rw.ab)} gilt ein neuer aktueller Rentenwert: ${eur2(rw.wert)}. Ihr Ergebnis ist damit schon neu gerechnet.`, ok: ["Verstanden", () => setze(RWKEY, rw.ab)] });
     // Renteninformation älter als ein Jahr: in der Regel kommt jedes Jahr eine neue
     const vorEinemJahr = `${Number(heute.slice(0, 4)) - 1}${heute.slice(4)}`;
-    if (!istBeispiel) personen.forEach((p, i) => {
-      if (!p || !p.ri_datum || p.ri_datum > vorEinemJahr || lies(RIKEY + i) === p.ri_datum) return;
+    personen.forEach((p, i) => {
+      if (!p || (i === 0 && istBeispiel) || !p.ri_datum || p.ri_datum > vorEinemJahr || lies(RIKEY + i) === p.ri_datum) return;
       liste2.push({
         text: `${i ? "Die Renteninformation Ihrer Partnerin oder Ihres Partners" : "Ihre Renteninformation"} ist vom ${datumText(p.ri_datum)}. In der Regel kommt jedes Jahr eine neue. Mit dem neuen Brief wird die Rechnung genauer.`,
         los: ["Neue einlesen", () => { wechseln(i); einlesenStarten(); }],
-        ok: ["Später", () => setze(RIKEY + i, p.ri_datum)],
+        ok: ["Ausblenden", () => setze(RIKEY + i, p.ri_datum)],
       });
     });
     box.replaceChildren(...liste2.map((e) => {
@@ -582,7 +586,8 @@
   function kalender() {
     personen[aktiv] = profil;
     const ymd = (d) => d.replace(/-/g, "");
-    const naechster = (mmdd) => `${heute.slice(5) < mmdd ? heute.slice(0, 4) : Number(heute.slice(0, 4)) + 1}-${mmdd}`;
+    // 29.02. gibt es nicht in jedem Jahr: dann jährlich am 28.02.
+    const naechster = (md) => { const mmdd = md === "02-29" ? "02-28" : md; return `${heute.slice(5) < mmdd ? heute.slice(0, 4) : Number(heute.slice(0, 4)) + 1}-${mmdd}`; };
     const tx = (s) => s.replace(/[\\,;]/g, (c) => "\\" + c);
     const adresse = location.href.split(/[?#]/)[0];
     const z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//dpRente//Erinnerungen//DE", "CALSCALE:GREGORIAN"];
@@ -590,7 +595,10 @@
     termin("rentenwert", naechster("07-01"), "dpRente: neuer Rentenwert", `Zum 1. Juli wird der aktuelle Rentenwert neu festgesetzt. dpRente öffnen und unter Hilfe auf eine neue Version prüfen: ${adresse}`);
     personen.forEach((p, i) => { if (p && p.ri_datum && !(istBeispiel && i === 0)) termin(`renteninformation-${i}`, naechster(p.ri_datum.slice(5)), i ? "dpRente: neue Renteninformation (Partner/in)?" : "dpRente: neue Renteninformation?", `Ist eine neue Renteninformation gekommen? In dpRente einlesen: ${adresse}`); });
     z.push("END:VCALENDAR");
-    const url = URL.createObjectURL(new Blob([z.join("\r\n") + "\r\n"], { type: "text/calendar" }));
+    // Zeilen über 75 Byte falten (RFC 5545 Abschnitt 3.1): Fortsetzung beginnt mit einem Leerzeichen, keine Zeichen zerteilen
+    const bytes = (c) => new TextEncoder().encode(c).length;
+    const falten = (zeile) => { const teile = []; let akt = "", n = 0; for (const c of zeile) { const b = bytes(c); if (n + b > (teile.length ? 74 : 75)) { teile.push(akt); akt = ""; n = 0; } akt += c; n += b; } teile.push(akt); return teile.join("\r\n "); };
+    const url = URL.createObjectURL(new Blob([z.map(falten).join("\r\n") + "\r\n"], { type: "text/calendar" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "dprente-erinnerungen.ics" });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -612,7 +620,7 @@
         zeile("Netto im Monat", eur2(r.netto)) + "</table>";
       if (gewaehlt && gewaehlt.moeglich && gewaehlt.beginnMi !== r.beginnMi) {
         h += `<h3>Gewählter Beginn: ${esc(artText(gewaehlt.rentenart))}</h3><table>` + zeile("Beginn", datumLang(gewaehlt.beginn)) + zeile("Netto im Monat", eur2(gewaehlt.netto)) +
-          zeile(gewaehlt.monateFrueh ? "Abschlag, lebenslang" : "Zuschlag", gewaehlt.monateFrueh ? C.pct(1 - gewaehlt.zugangsfaktor, 1) : C.pct(gewaehlt.zugangsfaktor - 1, 1)) +
+          (gewaehlt.monateFrueh ? zeile("Abschlag, lebenslang", C.pct(1 - gewaehlt.zugangsfaktor, 1)) : gewaehlt.zuschlagMonate ? zeile("Zuschlag", C.pct(gewaehlt.zugangsfaktor - 1, 1)) : zeile("Abschlag", "keiner")) +
           zeile("Unterschied netto", (gewaehlt.netto >= r.netto ? "+ " : "− ") + eur2(Math.abs(gewaehlt.netto - r.netto))) + "</table>";
       }
       h += `<h3>Angaben</h3><table>` + zeile("Geburtsdatum", datumText(p.geburtsdatum)) + zeile("Renteninformation vom", datumText(p.ri_datum)) +
