@@ -361,3 +361,13 @@ test("riLesen(): findet Anwartschaft, Hochrechnung, Datum, Rentenwert, Geburtsda
   // ungültige Daten und zu große Beträge werden ignoriert
   assert.deepEqual(U.riLesen("31.02.2026 und 123.456,00").daten, []);
 });
+
+test("riLesen(): Entgeltpunkte und Erwerbsminderungsrente nur zur Kontrolle, mit Plausibilitätsprüfung", () => {
+  const t = "Rente wegen voller Erwerbsminderung … 1.402,17 EUR. Ihre bereits erreichte Rentenanwartschaft … 1.250,10 EUR. Entgeltpunkte bisher 29,4003. Der aktuelle Rentenwert beträgt 42,52 EUR.";
+  const r = U.riLesen(t);
+  assert.deepEqual(r.kontrolle, { entgeltpunkte: 29.4003, erwerbsminderung: 1402.17 });
+  assert.deepEqual(r.hinweise, []);
+  const falsch = U.riLesen(t.replace("29,4003", "39,4003"));
+  assert.ok(falsch.hinweise.some((h) => /Entgeltpunkte/.test(h)));
+  assert.equal(U.riLesen("ohne Punkte").kontrolle.entgeltpunkte, "");
+});

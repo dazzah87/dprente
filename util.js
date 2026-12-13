@@ -152,12 +152,20 @@
       geburtsdatum: nach(daten, ["geburtsdatum", "geboren am", "geb."], 60),
       ri_datum: daten.length ? daten[0].wert : "",
     };
+    // Nur zur Kontrolle (nicht gespeichert): Entgeltpunkte bisher (Zahl mit 4 Nachkommastellen) und Rente wegen voller Erwerbsminderung
+    const ep = [];
+    for (const m of text.matchAll(/(\d{1,3}),(\d{4})(?!\d)/g)) ep.push({ wert: Number(m[1] + "." + m[2]), pos: m.index });
+    const kontrolle = {
+      entgeltpunkte: nach(ep, ["entgeltpunkte"], 300, (b) => b.wert > 0 && b.wert < 200),
+      erwerbsminderung: nach(betraege, ["voller erwerbsminderung", "erwerbsminderung"], 400, (b) => b.wert >= 1 && b.wert < 10000),
+    };
     // Datum des Schreibens: erstes Datum im Text, aber nicht das Geburtsdatum
     if (werte.ri_datum && werte.ri_datum === werte.geburtsdatum) werte.ri_datum = (daten.find((d) => d.wert !== werte.geburtsdatum) || { wert: "" }).wert;
     const hinweise = [];
     if (werte.ri_anwartschaft !== "" && werte.ri_prognose !== "" && werte.ri_anwartschaft > werte.ri_prognose) hinweise.push("Die Rentenanwartschaft ist größer als die Hochrechnung. Bitte beide Beträge prüfen.");
     if (!betraege.length) hinweise.push("Im Text wurden keine Eurobeträge gefunden.");
-    return { werte, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
+    if (kontrolle.entgeltpunkte !== "" && werte.ri_anwartschaft !== "" && werte.ri_rentenwert !== "" && Math.abs(kontrolle.entgeltpunkte * werte.ri_rentenwert - werte.ri_anwartschaft) > 1) hinweise.push("Entgeltpunkte × aktueller Rentenwert ergibt nicht die Rentenanwartschaft. Bitte die Werte prüfen.");
+    return { werte, kontrolle, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
   }
 
   const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang, riLesen };

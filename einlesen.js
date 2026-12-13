@@ -106,6 +106,14 @@
       const soll = C.rentenwertAm(d).wert;
       if (Math.abs(soll - rw) > 0.005) hinweise.push(`Der gefundene Rentenwert (${geld(rw)} €) passt nicht zum Datum (laut Verordnung ${geld(soll)} €). Bitte prüfen.`);
     }
+    const k = erg.kontrolle || {};
+    const extra = [];
+    if (k.entgeltpunkte !== "" && k.entgeltpunkte != null) {
+      const ok = erg.werte.ri_anwartschaft !== "" && erg.werte.ri_datum && C ? Math.abs(k.entgeltpunkte * C.rentenwertAm(erg.werte.ri_datum).wert - erg.werte.ri_anwartschaft) <= 1 : null;
+      extra.push(`Entgeltpunkte bisher: ${k.entgeltpunkte.toLocaleString("de-DE", { minimumFractionDigits: 4 })}${ok === true ? " (passt zur Rentenanwartschaft ✓)" : ok === false ? " (passt nicht zur Rentenanwartschaft, bitte prüfen)" : ""}`);
+    }
+    if (k.erwerbsminderung !== "" && k.erwerbsminderung != null) extra.push(`Rente wegen voller Erwerbsminderung: ${geld(k.erwerbsminderung)} € (nur zur Information, die App rechnet damit nicht)`);
+    $("ri-kontrolle").textContent = extra.join(" · ");
     $("ri-hinweise").textContent = hinweise.join(" ");
     $("ri-betraege").textContent = erg.betraege.length ? "Alle gefundenen Beträge: " + erg.betraege.map((b) => geld(b) + " €").join(" · ") : "";
     status(`${art}: ${gefunden} von ${FELDER.length} Werten gefunden. Bitte mit Ihrem Schreiben vergleichen und dann übernehmen.`);
