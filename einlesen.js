@@ -1,0 +1,145 @@
+/*
+ * dpRente – Renteninformation einlesen (PDF oder Foto), vollständig im Browser.
+ * PDF: Textebene mit pdf.js lesen; ohne Textebene (Scan) die Seiten zeichnen und erkennen.
+ * Foto: Texterkennung mit Tesseract.js. Alle Bibliotheken liegen in vendor/ (keine CDN) und
+ * werden erst beim ersten Einlesen geladen. Die Datei verlässt das Gerät nicht.
+ * Gefundene Werte werden nur vorgeschlagen und erst nach „Übernehmen“ ins Formular geschrieben.
+ */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const U = window.DP_UTIL, C = window.DP_CALC;
+  if (!$("ri-datei")) return;
+
+  const PFAD = {
+    pdf: "./vendor/pdfjs/pdf.min.mjs",
+    pdfWorker: "./vendor/pdfjs/pdf.worker.min.mjs",
+    tesseract: "./vendor/tesseract/tesseract.min.js",
+    tWorker: "./vendor/tesseract/worker.min.js",
+    tCore: "./vendor/tesseract-core",
+    tLang: "./vendor/tessdata",
+  };
+  const MAX_BYTES = 25 * 1024 * 1024, MAX_SEITEN = 6;
+  const FELDER = [
+    ["ri_datum", "Datum der Renteninformation", "datum"],
+    ["ri_anwartschaft", "Rentenanwartschaft", "euro"],
+    ["ri_prognose", "Hochrechnung", "euro"],
+    ["ri_rentenwert", "Aktueller Rentenwert", "euro"],
+    ["geburtsdatum", "Geburtsdatum", "datum"],
+  ];
+  const status = (t) => { $("ri-status").textContent = t; };
+  const geld = (x) => Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  let tesseractGeladen = null;
+  function tesseractLaden() {
+    if (!tesseractGeladen) tesseractGeladen = new Promise((ok, fehler) => {
+      const s = document.createElement("script");
+      s.src = PFAD.tesseract;
+      s.onload = () => (window.Tesseract ? ok(window.Tesseract) : fehler(new Error("Texterkennung nicht geladen")));
+      s.onerror = () => fehler(new Error("Texterkennung konnte nicht geladen werden"));
+      document.head.append(s);
+    });
+    return tesseractGeladen;
+  }
+
+  async function erkennen(bilder) {
+    const T = await tesseractLaden();
+    status("Texterkennung wird vorbereitet … (beim ersten Mal etwa 5 MB)");
+    const worker = await T.createWorker("deu", 1, {
+      workerPath: PFAD.tWorker, corePath: PFAD.tCore, langPath: PFAD.tLang,
+      workerBlobURL: false, cacheMethod: "none", gzip: true,
+      logger: (m) => { if (m.status === "recognizing text") status(`Text wird erkannt … ${Math.round((m.progress || 0) * 100)} %`); },
+    });
+    try {
+      let text = "";
+      for (const b of bilder) text += (await worker.recognize(b)).data.text + "\n";
+      return text;
+    } finally { await worker.terminate(); }
+  }
+
+  async function pdfLesen(datei) {
+    status("PDF wird gelesen …");
+    const pdfjs = await import(PFAD.pdf);
+    pdfjs.GlobalWorkerOptions.workerSrc = PFAD.pdfWorker;
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await datei.arrayBuffer()), isEvalSupported: false }).promise;
+    const seiten = Math.min(doc.numPages, MAX_SEITEN);
+    let text = "";
+    for (let i = 1; i <= seiten; i++) {
+      const inhalt = await (await doc.getPage(i)).getTextContent();
+      text += inhalt.items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join("") + "\n";
+    }
+    if (text.replace(/\s/g, "").length >= 80) return { text, art: "PDF-Text" };
+    // Gescanntes PDF ohne Textebene: Seiten zeichnen und erkennen
+    const bilder = [];
+    for (let i = 1; i <= Math.min(seiten, 3); i++) {
+      const seite = await doc.getPage(i), vp = seite.getViewport({ scale: 2 });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      await seite.render({ canvasContext: c.getContext("2d"), viewport: vp, canvas: c }).promise;
+      bilder.push(c);
+    }
+    return { text: await erkennen(bilder), art: "Texterkennung (gescanntes PDF)" };
+  }
+
+  function vorschlagZeigen(erg, art) {
+    const box = $("ri-vorschlag"), liste = $("ri-felder");
+    liste.replaceChildren();
+    let gefunden = 0;
+    for (const [id, label, typ] of FELDER) {
+      const v = erg.werte[id];
+      const zeile = document.createElement("div"); zeile.className = "ri-zeile";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "ri-cb-" + id; cb.checked = v !== "";
+      const lab = document.createElement("label"); lab.htmlFor = cb.id; lab.textContent = label;
+      const inp = document.createElement("input"); inp.type = "text"; inp.id = "ri-w-" + id; inp.dataset.feld = id; inp.dataset.typ = typ;
+      inp.inputMode = typ === "euro" ? "decimal" : "numeric";
+      inp.value = v === "" ? "" : typ === "euro" ? geld(v) : U.datumText(v);
+      inp.placeholder = v === "" ? "nicht gefunden" : "";
+      inp.setAttribute("aria-label", label + " übernehmen als");
+      inp.addEventListener("input", () => { cb.checked = inp.value.trim() !== ""; });
+      if (id === "ri_rentenwert") cb.checked = false; // setzt die App selbst passend zum Datum; nur bei Abweichung bewusst übernehmen
+      zeile.append(cb, lab, inp);
+      liste.append(zeile);
+      if (v !== "") gefunden++;
+    }
+    const hinweise = [...erg.hinweise];
+    const rw = erg.werte.ri_rentenwert, d = erg.werte.ri_datum;
+    if (rw !== "" && d && C && C.rentenwertAm) {
+      const soll = C.rentenwertAm(d).wert;
+      if (Math.abs(soll - rw) > 0.005) hinweise.push(`Der gefundene Rentenwert (${geld(rw)} €) passt nicht zum Datum (laut Verordnung ${geld(soll)} €). Bitte prüfen.`);
+    }
+    $("ri-hinweise").textContent = hinweise.join(" ");
+    $("ri-betraege").textContent = erg.betraege.length ? "Alle gefundenen Beträge: " + erg.betraege.map((b) => geld(b) + " €").join(" · ") : "";
+    status(`${art}: ${gefunden} von ${FELDER.length} Werten gefunden. Bitte mit Ihrem Schreiben vergleichen und dann übernehmen.`);
+    box.hidden = false;
+  }
+
+  $("ri-datei").addEventListener("change", async (e) => {
+    const datei = e.target.files && e.target.files[0];
+    $("ri-vorschlag").hidden = true;
+    if (!datei) return;
+    if (datei.size > MAX_BYTES) { status("Die Datei ist größer als 25 MB."); return; }
+    try {
+      let erg;
+      if (datei.type === "application/pdf" || /\.pdf$/i.test(datei.name)) erg = await pdfLesen(datei);
+      else if (/^image\//.test(datei.type)) erg = { text: await erkennen([datei]), art: "Texterkennung (Foto)" };
+      else { status("Bitte ein PDF oder ein Foto wählen."); return; }
+      vorschlagZeigen(U.riLesen(erg.text), erg.art);
+    } catch (err) {
+      status("Einlesen hat nicht geklappt: " + (err && err.message ? err.message : "unbekannter Fehler") + ". Bitte die Werte von Hand eintragen.");
+    } finally { e.target.value = ""; }
+  });
+
+  $("ri-uebernehmen").addEventListener("click", () => {
+    let n = 0;
+    for (const inp of $("ri-felder").querySelectorAll("input[type=text]")) {
+      const cb = $("ri-cb-" + inp.dataset.feld);
+      if (!cb.checked || !inp.value.trim()) continue;
+      $(inp.dataset.feld).value = inp.value.trim();
+      n++;
+    }
+    $("form").dispatchEvent(new Event("input"));
+    for (const id of ["ri_datum", "ri_rentenwert"]) if ($(id).value) $("optional").open = true;
+    $("ri-vorschlag").hidden = true;
+    status(n ? `${n} Werte übernommen. Die Versicherungsjahre stehen nicht in der Renteninformation, bitte prüfen Sie sie selbst.` : "Nichts übernommen.");
+  });
+  $("ri-verwerfen").addEventListener("click", () => { $("ri-vorschlag").hidden = true; status("Verworfen. Es wurde nichts übernommen."); });
+})();

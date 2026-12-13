@@ -118,7 +118,49 @@
   /** ISO → „1. April 2035“ */
   const datumLang = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${d}. ${MONATE[m - 1]} ${y}`; };
 
-  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang };
+  // ---- Renteninformation einlesen: Text (aus PDF oder Texterkennung) nach bekannten Stellen durchsuchen ----
+  // Liefert nur Vorschläge; die Oberfläche zeigt sie zur Bestätigung. Nichts wird geraten, wenn das Stichwort fehlt.
+  const BETRAG = /(\d{1,2}(?:[.\s]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
+  const DATUM_T = /\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\b/g;
+  function riLesen(roh) {
+    const text = String(roh || "").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").slice(0, 200000);
+    const klein = text.toLowerCase();
+    const betraege = [];
+    for (const m of text.matchAll(BETRAG)) {
+      const v = Number(m[1].replace(/[.\s]/g, "") + "." + m[2]);
+      if (v > 0 && v < 100000) betraege.push({ wert: v, pos: m.index });
+    }
+    const daten = [];
+    for (const m of text.matchAll(DATUM_T)) {
+      const iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      if (gueltigesDatum(iso)) daten.push({ wert: iso, pos: m.index });
+    }
+    // erster Betrag nach dem ersten Vorkommen eines Stichworts (innerhalb von 400 Zeichen), Grenzen optional
+    const nach = (liste, stichworte, max = 400, filter = () => true) => {
+      for (const w of stichworte) {
+        const i = klein.indexOf(w);
+        if (i < 0) continue;
+        const t = liste.find((b) => b.pos > i && b.pos - i <= max && filter(b));
+        if (t) return t.wert;
+      }
+      return "";
+    };
+    const werte = {
+      ri_anwartschaft: nach(betraege, ["bereits erreichte rentenanwartschaft", "erreichte rentenanwartschaft", "rentenanwartschaft"], 400, (b) => b.wert >= 1 && b.wert < 10000),
+      ri_prognose: nach(betraege, ["höhe ihrer künftigen regelaltersrente", "künftigen regelaltersrente", "hochrechnung"], 600, (b) => b.wert >= 1 && b.wert < 10000),
+      ri_rentenwert: nach(betraege, ["aktuelle rentenwert", "aktuellen rentenwert", "aktueller rentenwert"], 200, (b) => b.wert >= 20 && b.wert < 100),
+      geburtsdatum: nach(daten, ["geburtsdatum", "geboren am", "geb."], 60),
+      ri_datum: daten.length ? daten[0].wert : "",
+    };
+    // Datum des Schreibens: erstes Datum im Text, aber nicht das Geburtsdatum
+    if (werte.ri_datum && werte.ri_datum === werte.geburtsdatum) werte.ri_datum = (daten.find((d) => d.wert !== werte.geburtsdatum) || { wert: "" }).wert;
+    const hinweise = [];
+    if (werte.ri_anwartschaft !== "" && werte.ri_prognose !== "" && werte.ri_anwartschaft > werte.ri_prognose) hinweise.push("Die Rentenanwartschaft ist größer als die Hochrechnung. Bitte beide Beträge prüfen.");
+    if (!betraege.length) hinweise.push("Im Text wurden keine Eurobeträge gefunden.");
+    return { werte, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
+  }
+
+  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

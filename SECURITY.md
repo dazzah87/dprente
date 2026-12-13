@@ -10,7 +10,8 @@ Bitte **nicht** als öffentliches Issue. Nutzen Sie stattdessen „Report a vuln
 - **Keine Fremd-Hosts.** Schrift, Icons und Skripte liegen im Repository. Es gibt kein CDN, keine Analyse und keine Werbung.
 - **Ausgaben werden maskiert.** Dynamische Werte gehen über `esc()` oder `textContent`. Externe Links nur über `link()`: nur https, `rel="noopener noreferrer"`.
 - **CSV-Import** bleibt lokal, ist auf 2 MB, 200 Zeilen und 30 Spalten begrenzt und übernimmt nur Zahlen in zwei feste Felder.
-- **Service Worker** cacht nur Dateien derselben Herkunft.
+- **Renteninformation einlesen** läuft komplett im Browser: pdf.js (mit `isEvalSupported: false`) und Tesseract.js liegen unverändert in `vendor/` (Versionen und Lizenzen in `vendor/README.md`) und werden erst beim ersten Einlesen geladen. Kein CDN, kein Blob-Worker, kein IndexedDB-Cache. Dateien bis 25 MB, PDF bis 6 Seiten. Erkannte Werte werden nur nach Bestätigung übernommen und laufen dann wie alle Eingaben durch `profilPruefen()`.
+- **Service Worker** cacht nur Dateien derselben Herkunft; die Bibliotheken in `vendor/` in einem eigenen Cache.
 - **Automatische Prüfungen** bei jedem Push (`.github/workflows/tests.yml`): `tests/sicherheit.test.js` prüft CSP, Inline-Code, Fremd-Hosts, Eingabeprüfung und Links.
 - **Quellen-Wächter** (`.github/workflows/quellen-waechter.yml`) hat nur Leserechte auf den Code und darf Issues anlegen. Er ändert keine Dateien.
 

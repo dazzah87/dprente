@@ -2,7 +2,7 @@
 const { chromium, devices } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
-const types = { ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const types = { ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".mjs": "text/javascript", ".gz": "application/gzip" };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0]) === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(d); } }); });
 const ok = (c, m) => { if (!c) { throw new Error("FEHLER: " + m); } console.log("ok -", m); };
 srv.listen(0, async () => {
@@ -96,6 +96,33 @@ srv.listen(0, async () => {
       await p.locator("button.thema:visible").first().click();
       ok((await bg()) === vorher, `${name}: zurück zum System-Schema`);
       ok(errs.length === 0, `${name}: keine Skriptfehler ${errs.join(" | ")}`);
+      await ctx.close();
+    }
+    // Renteninformation einlesen: PDF mit Textebene und Foto (Texterkennung), alles lokal
+    {
+      const brief = `<html><body style="font:16px Arial;padding:40px;width:700px;background:#fff;color:#000"><p>Deutsche Rentenversicherung Bund · Berlin, 01.08.2026</p><h2>Renteninformation</h2>
+        <h3>Rente wegen voller Erwerbsminderung</h3><p>Wären Sie heute voll erwerbsgemindert, bekämen Sie eine monatliche Rente von 1.402,17 EUR.</p>
+        <h3>Höhe Ihrer künftigen Regelaltersrente</h3><p>Sollten bis zum Erreichen der Regelaltersgrenze Beiträge wie im Durchschnitt der letzten fünf Kalenderjahre gezahlt werden, bekämen Sie eine monatliche Rente von 1.780,45 EUR.</p>
+        <p>Ihre bereits erreichte Rentenanwartschaft entspräche einer monatlichen Rente von 1.250,10 EUR.</p></body></html>`;
+      const hilf = await b.newPage(); await hilf.setContent(brief);
+      const pdf = await hilf.pdf({ format: "A4" }); const png = await hilf.screenshot({ fullPage: true }); await hilf.close();
+      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }); const p = await ctx.newPage();
+      const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+      const fremd = []; p.on("request", (r) => { if (!r.url().startsWith("http://localhost") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) fremd.push(r.url()); });
+      await p.goto(url); await p.click("#wiz-skip"); await p.click("#d-box summary");
+      await p.setInputFiles("#ri-datei", { name: "brief.pdf", mimeType: "application/pdf", buffer: pdf });
+      await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 30000 });
+      ok((await p.inputValue("#ri-w-ri_anwartschaft")) === "1.250,10" && (await p.inputValue("#ri-w-ri_prognose")) === "1.780,45" && (await p.inputValue("#ri-w-ri_datum")) === "01.08.2026", "Einlesen PDF: Anwartschaft, Hochrechnung und Datum gefunden, Erwerbsminderungsrente nicht verwechselt");
+      ok((await p.inputValue("#ri_anwartschaft")) !== "1.250,10", "Einlesen: nichts wird vor „Übernehmen“ ins Formular geschrieben");
+      await p.click("#ri-uebernehmen"); await p.waitForTimeout(200);
+      ok((await p.inputValue("#ri_anwartschaft")).startsWith("1.250,1") && (await p.inputValue("#ri_prognose")).startsWith("1.780,45"), "Einlesen: nach „Übernehmen“ stehen die Werte im Formular");
+      await p.setInputFiles("#ri-datei", { name: "foto.png", mimeType: "image/png", buffer: png });
+      await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 120000 });
+      const a = await p.inputValue("#ri-w-ri_anwartschaft"), h = await p.inputValue("#ri-w-ri_prognose");
+      console.log("  Texterkennung Foto:", a, "/", h, "/", await p.inputValue("#ri-w-ri_datum"));
+      ok(a === "1.250,10" && h === "1.780,45", "Einlesen Foto: Texterkennung findet beide Beträge");
+      ok(fremd.length === 0, "Einlesen: keine Anfrage an fremde Hosts " + fremd.join(" "));
+      ok(errs.length === 0, "Einlesen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }
   } catch (e) { console.error(e.message); process.exitCode = 1; }

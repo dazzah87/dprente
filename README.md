@@ -12,7 +12,7 @@ Gesetzliche Rente auf einen Blick: Brutto und Netto bei Regelaltersgrenze, früh
 - Tests: `node --test --experimental-test-coverage tests/*.test.js` und `node tests/e2e.js` (Browser). Beide laufen bei jedem Push automatisch (GitHub Actions, Browser-Test mit Chromium).
 
 ## Daten
-Eingaben aus der Renteninformation der DRV oder dem CSV-Export der Digitalen Rentenübersicht (rentenuebersicht.de, Login mit Online-Ausweis + Steuer-ID). Gespeichert wird nur im Browser (localStorage). Es gibt keinen Server und keine Weitergabe.
+Eingaben aus der Renteninformation der DRV (von Hand oder per „Renteninformation einlesen“: PDF-Text oder Foto mit Texterkennung, beides nur im Browser, Werte erst nach Bestätigung) oder dem CSV-Export der Digitalen Rentenübersicht (rentenuebersicht.de, Login mit Online-Ausweis + Steuer-ID). Gespeichert wird nur im Browser (localStorage). Es gibt keinen Server und keine Weitergabe.
 
 ## Datenschutz
 Keine Server-Seite, keine Cookies, kein Tracking, keine Fremdanbieter. Eingaben bleiben im Browser. Gehostet bei GitHub Pages, das beim Aufruf technische Daten (u. a. IP-Adresse) zu Sicherheitszwecken speichert. Details: [DATENSCHUTZ.md](DATENSCHUTZ.md).
@@ -29,9 +29,9 @@ Lücken bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 - `tests/sicherheit.test.js` prüft diese Regeln.
 
 ## Aktualität: Quellen-Wächter
-`.github/workflows/quellen-waechter.yml` läuft jeden Montag. Er öffnet jede Quelle aus `belege.json`, prüft, ob die zitierten Sätze noch dort stehen, und sucht nach einer neuen Rentenwertbestimmungsverordnung. Findet er etwas, öffnet er ein GitHub-Issue. Er ändert **nie** selbst Werte: neue Werte erst mit geöffneter Quelle in `belege.json`, dann in `params.js` eintragen.
+`.github/workflows/quellen-waechter.yml` läuft jeden Montag. Er öffnet jede Quelle aus `belege.json`, prüft, ob die zitierten Sätze noch dort stehen, und sucht nach einer neuen Rentenwertbestimmungsverordnung und Rechengrößenverordnung (Bezugsgröße). Findet er etwas, öffnet er ein GitHub-Issue. Er ändert **nie** selbst Werte: neue Werte erst mit geöffneter Quelle in `belege.json`, dann in `params.js` eintragen.
 
 Orientierung, keine Rentenauskunft. Verbindlich ist die Rentenauskunft der DRV.
 
 ## Lizenz
-Code: [MIT](LICENSE). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten amtlichen Quellen.
+Code: [MIT](LICENSE). Bibliotheken zum Einlesen in `vendor/` (pdf.js, Tesseract.js, deutsches Sprachmodell): Apache-2.0, siehe [vendor/README.md](vendor/README.md). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten amtlichen Quellen.

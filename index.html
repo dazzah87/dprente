@@ -108,6 +108,19 @@
   <p class="err" id="fehler" role="alert" hidden></p>
   <form id="form" autocomplete="off" novalidate>
   <details class="opt" id="d-box"><summary><span>Angaben ansehen und ändern</span></summary>
+    <div class="ri-box" id="ri-box">
+      <h3>Renteninformation einlesen</h3>
+      <p class="hinweis">PDF oder Foto Ihrer Renteninformation wählen. Die App sucht Rentenanwartschaft, Hochrechnung und Datum und zeigt sie Ihnen zur Kontrolle. Die Datei bleibt auf Ihrem Gerät.</p>
+      <label class="btn ghostlink datei" for="ri-datei">PDF oder Foto wählen<input type="file" id="ri-datei" accept="application/pdf,.pdf,image/*"></label>
+      <p class="small" id="ri-status" aria-live="polite"></p>
+      <div id="ri-vorschlag" hidden>
+        <div id="ri-felder" class="ri-felder"></div>
+        <p class="small soft" id="ri-betraege"></p>
+        <p class="err small" id="ri-hinweise" role="status"></p>
+        <p class="actions"><button type="button" id="ri-uebernehmen">Übernehmen</button><button type="button" id="ri-verwerfen" class="ghost">Verwerfen</button></p>
+      </div>
+      <details class="info"><summary>Wie genau ist das?</summary><p>Bei einem PDF aus den Online-Services liest die App den Text direkt, das ist praktisch fehlerfrei. Bei einem Foto erkennt die App den Text selbst; dabei kann eine Ziffer falsch sein. Deshalb wird nichts ohne Ihre Bestätigung übernommen. Tipp: Foto gerade von oben, gut beleuchtet, ganze Seite. Die Texterkennung lädt beim ersten Mal etwa 5 MB aus dieser App, nicht aus dem Internet von Dritten. Die Versicherungsjahre stehen nicht in der Renteninformation.</p></details>
+    </div>
     <fieldset id="pflicht"><legend>Pflichtangaben</legend>
     <div class="grid">
     <div class="feld"><label for="geburtsdatum">Geburtsdatum</label>
@@ -228,6 +241,7 @@
   <details class="opt" id="ds-box"><summary><span>Datenschutz, Sicherheit und KI</span></summary>
     <ul class="need">
       <li><b>Ihre Eingaben bleiben auf diesem Gerät.</b> Sie werden nur im Browser gespeichert und nie übertragen, ebenso Ihre Wahl hell/dunkel. Keine Cookies, kein Tracking, keine Werbung, keine Fremdanbieter.</li>
+      <li><b>Renteninformation einlesen:</b> PDF oder Foto wird nur in Ihrem Browser gelesen, mit Bibliotheken aus dieser App (pdf.js, Tesseract.js). Die Datei wird weder gespeichert noch übertragen; nur Werte, die Sie übernehmen.</li>
       <li><b>Hosting:</b> GitHub Pages. GitHub speichert beim Aufruf technische Daten wie die IP-Adresse zu Sicherheitszwecken.</li>
       <li><b>Löschen:</b> „Beispielwerte laden“ löscht Ihre eingegebenen Werte (Farbschema und „Assistent erledigt“ bleiben). Alles löschen: Website-Daten im Browser löschen.</li>
       <li><b>Entwickelt mit KI:</b> Code und Texte sind mit Claude (Anthropic) entstanden. Jeder Rechenwert ist trotzdem wörtlich aus einer amtlichen Quelle belegt und wird automatisch getestet. Im Betrieb nutzt die App keine KI.</li>
@@ -247,5 +261,6 @@
 <script src="faq.js"></script>
 <script src="calc.js"></script>
 <script src="app.js"></script>
+<script src="einlesen.js"></script>
 </body>
 </html>

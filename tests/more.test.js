@@ -341,3 +341,23 @@ test("Bezugsgröße 2027 (4.130 €) gilt erst, wenn sie nicht mehr Entwurf ist;
     assert.equal(C.rechne({ ...fall, heute: "2026-12-13" }, mi).freibetragKV, 197.75);
   } finally { b27.status = "entwurf"; }
 });
+
+test("riLesen(): findet Anwartschaft, Hochrechnung, Datum, Rentenwert, Geburtsdatum; Erwerbsminderungsrente wird nicht verwechselt", () => {
+  const t = `Berlin, 01.08.2026\nRenteninformation\nGeburtsdatum 15.03.1968\nRente wegen voller Erwerbsminderung … eine monatliche Rente von 1.402,17 EUR.\nHöhe Ihrer künftigen Regelaltersrente\n… eine monatliche Rente von 1.780,45 EUR.\nIhre bereits erreichte Rentenanwartschaft entspräche einer monatlichen Rente von 1.250,10 EUR.\nDer aktuelle Rentenwert beträgt 42,52 EUR.`;
+  const r = U.riLesen(t);
+  assert.deepEqual(r.werte, { ri_anwartschaft: 1250.1, ri_prognose: 1780.45, ri_rentenwert: 42.52, geburtsdatum: "1968-03-15", ri_datum: "2026-08-01" });
+  assert.deepEqual(r.hinweise, []);
+  // Texterkennung: Leerzeichen als Tausendertrenner, geschütztes Leerzeichen
+  assert.equal(U.riLesen("Rentenanwartschaft von 1 250,10 €").werte.ri_anwartschaft, 1250.1);
+  // Geburtsdatum zuerst im Text: Datum des Schreibens ist das nächste Datum
+  assert.equal(U.riLesen("geboren am 15.03.1968, Schreiben vom 01.08.2026").werte.ri_datum, "2026-08-01");
+  // Fehlt das Stichwort, wird nichts geraten
+  const leer = U.riLesen("Betrag 1.250,10 EUR");
+  assert.equal(leer.werte.ri_anwartschaft, ""); assert.equal(leer.werte.ri_prognose, "");
+  assert.deepEqual(U.riLesen("").hinweise, ["Im Text wurden keine Eurobeträge gefunden."]);
+  assert.equal(U.riLesen(null).werte.ri_datum, "");
+  // Unplausibel: Anwartschaft größer als Hochrechnung → Hinweis
+  assert.equal(U.riLesen("künftigen Regelaltersrente 900,00 EUR. Rentenanwartschaft 1.250,10 EUR").hinweise.length, 1);
+  // ungültige Daten und zu große Beträge werden ignoriert
+  assert.deepEqual(U.riLesen("31.02.2026 und 123.456,00").daten, []);
+});

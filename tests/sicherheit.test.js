@@ -74,7 +74,7 @@ test("Keine Fremd-Hosts für Skripte, Styles oder Schriften (Datenschutz)", () =
   for (const w of [300, 400, 600, 700]) assert.ok(fs.existsSync(path.join(root, `fonts/hanken-grotesk-latin-${w}-normal.woff2`)));
 });
 test("JS-Dateien: kein eval, new Function, document.write; innerHTML nur mit esc()/link() oder festen Texten", () => {
-  for (const f of ["app.js", "calc.js", "util.js", "params.js", "faq.js", "sw.js"]) {
+  for (const f of ["app.js", "calc.js", "util.js", "params.js", "faq.js", "sw.js", "einlesen.js"]) {
     const src = fs.readFileSync(path.join(root, f), "utf8");
     assert.ok(!/\beval\(|new Function|document\.write|insertAdjacentHTML|outerHTML\s*=/.test(src), f);
   }
@@ -89,7 +89,7 @@ test("FAQ und Wege: nur feste Links auf https, keine Skripte oder Handler", () =
 test("Service Worker cacht nur eigene Dateien und listet alle App-Dateien", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   assert.match(sw, /origin !== self\.location\.origin\) return/);
-  for (const f of ["index.html", "styles.css", "params.js", "util.js", "faq.js", "calc.js", "app.js"]) assert.ok(sw.includes(`"./${f}"`), f);
+  for (const f of ["index.html", "styles.css", "params.js", "util.js", "faq.js", "calc.js", "app.js", "einlesen.js"]) assert.ok(sw.includes(`"./${f}"`), f);
 });
 
 test("datumLesen(): deutsche Schreibweisen, ISO, unvollständig, ungültig", () => {
@@ -178,4 +178,12 @@ test("profilPruefen: Betriebsrente Art, Besteuerung und Kürzung nur in erlaubte
   assert.deepEqual(profil.betriebsrenten[0], { name: "VBL", betrag: 300, art: "vbl", steuer: "teil", anteilVoll: 40, kuerzung: "" });
   assert.deepEqual(profil.betriebsrenten[1], { name: "PK", betrag: 100, art: "andere", steuer: "voll", anteilVoll: "", kuerzung: 0.5 });
   assert.equal(fehler.length, 2);
+});
+
+test("Einlesen: Bibliotheken nur aus vendor/ (keine CDN), Texterkennung ohne Blob-Worker und ohne IndexedDB-Cache", () => {
+  const src = fs.readFileSync(path.join(root, "einlesen.js"), "utf8");
+  assert.ok(!/https?:\/\//.test(src), "einlesen.js enthält eine externe Adresse");
+  for (const k of ["pdf", "pdfWorker", "tesseract", "tWorker", "tCore", "tLang"]) assert.match(src, new RegExp(`${k}: "\\./vendor/`), k);
+  assert.match(src, /workerBlobURL: false/); assert.match(src, /cacheMethod: "none"/); assert.match(src, /isEvalSupported: false/);
+  for (const f of ["pdfjs/pdf.min.mjs", "pdfjs/pdf.worker.min.mjs", "tesseract/tesseract.min.js", "tesseract/worker.min.js", "tesseract-core/tesseract-core-lstm.wasm.js", "tesseract-core/tesseract-core-simd-lstm.wasm.js", "tesseract-core/tesseract-core-relaxedsimd-lstm.wasm.js", "tessdata/deu.traineddata.gz"]) assert.ok(fs.existsSync(path.join(root, "vendor", f)), f);
 });

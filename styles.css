@@ -284,3 +284,15 @@ summary:focus{outline:none}
 #bav .info{margin-bottom:10px}
 .bav-zeile select{width:100%}
 .bav-zeile .eingabe input.bav-betrag{padding-right:92px}.bav-zeile .eingabe input.bav-anteil{padding-right:70px}.bav-zeile .eingabe input.bav-kuerzung{padding-right:104px}
+/* Renteninformation einlesen */
+.ri-box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 18px;background:var(--hauch)}
+.ri-box h3{margin:0 0 4px;font-size:16px}
+.ri-box .datei{display:inline-flex;align-items:center;margin-top:10px;cursor:pointer}
+.ri-box .datei input{position:absolute;width:1px;height:1px;opacity:0}
+.ri-felder{display:grid;gap:10px;margin:12px 0}
+.ri-zeile{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,11em);gap:10px;align-items:center}
+.ri-zeile input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0}
+.ri-zeile input[type=text]{width:100%;text-align:right}
+.ri-zeile label{font-weight:600;font-size:15px}
+@media(max-width:600px){.ri-zeile{grid-template-columns:24px minmax(0,1fr)}.ri-zeile input[type=text]{grid-column:2}}
+.ri-box .datei:focus-within{outline:3px solid var(--fokus);outline-offset:2px}

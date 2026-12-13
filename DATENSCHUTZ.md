@@ -23,10 +23,13 @@ Beim Aufruf der App überträgt Ihr Browser technisch notwendige Daten an GitHub
 ### 3. Versionsprüfung
 Beim Start lädt die App die Datei `version.js` erneut von derselben Adresse, um zu prüfen, ob es eine neuere Version gibt. Dabei werden nur die unter Punkt 2 genannten technischen Daten an GitHub übertragen, keine Eingaben.
 
-### 4. Offline-Speicher
-Ein Service Worker speichert die Dateien der App auf Ihrem Gerät, damit sie offline startet. Er speichert keine Eingaben und lädt nichts von Fremd-Hosts.
+### 4. Renteninformation einlesen (PDF oder Foto)
+Wenn Sie eine Renteninformation als PDF oder Foto wählen, liest die App die Datei **nur in Ihrem Browser**: den Text eines PDF mit pdf.js, ein Foto mit der Texterkennung Tesseract.js. Beide Bibliotheken und das deutsche Sprachmodell liegen in der App selbst (Ordner `vendor/`) und werden von GitHub Pages geladen, nicht von Dritten. Die Datei und der erkannte Text werden **nicht gespeichert und nicht übertragen**. Gespeichert werden nur die Werte, die Sie nach Kontrolle mit „Übernehmen“ ins Formular schreiben (wie unter Punkt 1). Ihr Schreiben enthält weitere persönliche Angaben (Name, Anschrift, Versicherungsnummer); die App liest sie mit, verwendet sie aber nicht.
 
-### 5. Links zu anderen Seiten
+### 5. Offline-Speicher
+Ein Service Worker speichert die Dateien der App auf Ihrem Gerät, damit sie offline startet. Er speichert keine Eingaben und lädt nichts von Fremd-Hosts. Die Bibliotheken zum Einlesen werden erst beim ersten Einlesen geladen und dann ebenfalls auf dem Gerät gespeichert.
+
+### 6. Links zu anderen Seiten
 Links zu Gesetzen, zur Deutschen Rentenversicherung, zur Digitalen Rentenübersicht usw. öffnen die jeweilige Seite. Dort gelten deren Datenschutzhinweise. dpRente gibt dabei keinen Referrer weiter (`no-referrer`).
 
 ## Ihre Rechte

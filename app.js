@@ -395,8 +395,8 @@
   // ---- Geführter Einstieg ----
   const WKEY = "dprente.assistent.fertig";
   let wStep = 1;
-  const pflicht = $("pflicht"), csvBox = $("csv-box"), optional = $("optional");
-  const heim = { pflicht: [pflicht.parentNode, pflicht.nextSibling], csv: [csvBox.parentNode, csvBox.nextSibling], opt: [optional.parentNode, optional.nextSibling] };
+  const pflicht = $("pflicht"), csvBox = $("csv-box"), riBox = $("ri-box"), optional = $("optional");
+  const heim = { ri: [riBox.parentNode, riBox.nextSibling], pflicht: [pflicht.parentNode, pflicht.nextSibling], csv: [csvBox.parentNode, csvBox.nextSibling], opt: [optional.parentNode, optional.nextSibling] };
   function wizShow(n) {
     wStep = n;
     document.querySelectorAll("#wiz .pane").forEach((p) => (p.hidden = Number(p.dataset.step) !== n));
@@ -410,7 +410,7 @@
     window.scrollTo(0, 0);
   }
   function wizStart() {
-    $("wiz-slot3").append(pflicht, csvBox);
+    $("wiz-slot3").append(riBox, pflicht, csvBox);
     $("wiz-slot4").append(optional);
     optional.open = true;
     // Beispielwerte nicht in den Assistenten übernehmen, auch nicht die optionalen (sonst bleibt z. B. 2,9 % fest stehen)
@@ -422,6 +422,7 @@
   function wizEnde(beispiel) {
     heim.pflicht[0].insertBefore(pflicht, heim.pflicht[1]);
     heim.csv[0].insertBefore(csvBox, heim.csv[1]);
+    heim.ri[0].insertBefore(riBox, heim.ri[1]);
     heim.opt[0].insertBefore(optional, heim.opt[1]);
     optional.open = false;
     document.body.classList.remove("wizmode");
