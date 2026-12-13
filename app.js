@@ -127,6 +127,8 @@
     if (!liste[regelIdx].moeglich) { fehler(`Eine Altersrente ist nicht möglich: ${liste[regelIdx].arten[0].grund}. Bitte die Versicherungsjahre prüfen.`); return; }
     const sl = $("f-slider");
     sl.max = liste.length - 1;
+    // Markierungen am Regler: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
+    $("f-marken").innerHTML = ziele().map(([t, i]) => `<option value="${i}" label="${esc(t)}"></option>`).join("");
     if (idx > liste.length - 1 || idx === 0) idx = firstPossible();
     sl.value = idx;
     hero(liste[regelIdx], p);
@@ -168,7 +170,7 @@
 
   function hero(r, p) {
     zaehle($("h-netto"), r.netto);
-    $("h-brutto").textContent = eur2(r.bruttoGesamt);
+    $("h-brutto").textContent = eur(r.bruttoGesamt);
     $("h-beginn").textContent = datumLang(r.beginn);
     $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
@@ -182,8 +184,8 @@
   function frueher() {
     const r = liste[idx], reg = liste[regelIdx];
     const st = $("f-status");
-    st.textContent = r.moeglich ? "möglich" : "nicht möglich";
-    st.className = "pill " + (r.moeglich ? "ok" : "no");
+    st.textContent = r.moeglich ? "✓ möglich" : "✕ nicht möglich";
+    st.className = "status " + (r.moeglich ? "ja" : "nein");
     const alter = alterBei(profil.geburtsdatum, r.beginnMi);
     $("f-beginn").textContent = datumLang(r.beginn);
     $("f-wann").textContent = `Mit ${alterMit(alter)}, ab ${datumLang(r.beginn)}${r.moeglich ? ` · ${artText(r.rentenart)}` : ""}`;
@@ -444,7 +446,9 @@
     if (beispiel) { profil = { ...BEISPIEL }; istBeispiel = true; formFuellen(); }
     idx = 0; render();
     location.hash = "blick";
-    $("h-titel").tabIndex = -1; $("h-titel").focus();
+    $("h-titel").tabIndex = -1; $("h-titel").focus({ preventScroll: true });
+    // Ganz nach oben, damit der Hinweis „Sie sehen Beispielwerte“ nicht unter der Navigation verschwindet
+    window.scrollTo(0, 0);
   }
   $("wiz-next").addEventListener("click", () => {
     if (wStep === 3) {
@@ -517,6 +521,20 @@
     if (V.nummer < ziel) updateHinweis = " Das Update hat nicht geklappt: bitte die App einmal ganz schließen und neu öffnen.";
   })();
   versionPruefen();
+
+  // Navigation: den Bereich markieren, in dem man gerade liest
+  const navZiele = [...document.querySelectorAll("nav a.ziel")];
+  let navPlan = 0;
+  function navMarkieren() {
+    navPlan = 0;
+    const grenze = window.innerHeight * 0.35;
+    let aktiv = navZiele[0];
+    for (const a of navZiele) { const s = document.querySelector(a.getAttribute("href")); if (s && s.getBoundingClientRect().top <= grenze) aktiv = a; }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) aktiv = navZiele[navZiele.length - 1];
+    for (const a of navZiele) if (a === aktiv) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+  }
+  window.addEventListener("scroll", () => { if (!navPlan) navPlan = requestAnimationFrame(navMarkieren); }, { passive: true });
+  navMarkieren();
 
   // Abschnitte beim Scrollen sanft einblenden; Diagramm wächst, sobald es sichtbar wird
   if ("IntersectionObserver" in window && !ruhig()) {

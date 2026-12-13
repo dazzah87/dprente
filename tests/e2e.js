@@ -38,13 +38,13 @@ srv.listen(0, async () => {
       ok(await p.isVisible("#blick"), `${name}: Ergebnis nach Assistent sichtbar`);
       const netto = await p.textContent("#h-netto");
       ok(/\d/.test(netto), `${name}: Nettorente angezeigt (${netto.trim()})`);
-      ok((await p.textContent("#h-brutto")).includes("1.780,00"), `${name}: Brutto = Hochrechnung bei Regelalter`);
+      ok((await p.textContent("#h-brutto")) === "1.780 €", `${name}: Brutto = Hochrechnung bei Regelalter`);
       ok((await p.locator("#faq-list details").count()) >= 10, `${name}: FAQ vorhanden`);
       ok((await p.locator("#faq-list .q a").count()) >= 15, `${name}: FAQ-Antworten mit Quellen`);
       ok((await p.locator("#r-tab tbody tr").count()) === 11, `${name}: Rechenweg mit 11 Schritten`);
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name}: kein seitliches Scrollen`);
       await p.reload();
-      ok(!(await p.isVisible("#wiz")) && (await p.textContent("#h-brutto")).includes("1.780,00"), `${name}: nach Neuladen direkt Übersicht mit gespeicherten Werten`);
+      ok(!(await p.isVisible("#wiz")) && (await p.textContent("#h-brutto")) === "1.780 €", `${name}: nach Neuladen direkt Übersicht mit gespeicherten Werten`);
       await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
       ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: Geburtsdatum in deutscher Schreibweise`);
       ok((await p.textContent("#h-beginn")) === "1. April 2035", `${name}: Rentenbeginn in Worten`);

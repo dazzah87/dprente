@@ -88,7 +88,7 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
 .chk{flex-direction:row;align-items:center;gap:10px}
 .chk input{width:22px;height:22px;min-height:0}
-button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--sky);color:#0a2540;font-weight:600;cursor:pointer}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--pink);color:#0a2540;font-weight:700;cursor:pointer}
 button.ghost{background:transparent;color:var(--link);border:1px solid var(--line)}
 .note{border-left:3px solid var(--pink);padding:6px 12px;margin:12px 0;color:var(--soft);font-size:14px}
 .err{color:var(--pinktext);font-weight:600}
@@ -105,12 +105,17 @@ footer{color:var(--soft);font-size:14px}
 .satz b{color:var(--link)}.satz em{font-style:normal;color:var(--pinktext);font-weight:600}
 @media(max-width:760px){
   html{scroll-padding-top:16px}
-  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding-top:0;padding-bottom:env(safe-area-inset-bottom,0px)}
   nav .wrap{padding:4px 6px;gap:0;justify-content:space-around;overflow:visible}
   nav a.home,nav a.mehr{display:none}
-  nav a{flex:1;justify-content:center;text-align:center;font-size:13px;line-height:1.2;padding:8px 4px;min-height:52px}
+  nav a{flex:1;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 4px;min-height:56px;flex-direction:column;gap:3px}
+  nav .ic{display:block}
+  nav .nm{display:none}
 }
+nav .ic{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{color:var(--ink);font-weight:700}
+@media(max-width:760px){nav a[aria-current]{color:var(--link)}}
 footer p{max-width:none;margin:6px 0}
 footer .actions{margin-top:8px}
 footer b{color:var(--ink)}
@@ -135,13 +140,15 @@ details.opt>summary:hover{color:var(--ink)}
 .faq summary{color:var(--ink)}
 /* Animationen: dezent, abschaltbar über „Bewegung reduzieren“ */
 html{scroll-behavior:smooth}
-.pill{transition:background-color .25s,color .25s}
+.status{font-weight:700}.status.ja{color:var(--link)}.status.nein{color:var(--pinktext)}
+.fuss{margin:6px 0 0}
 button,.btn{transition:transform .12s,background-color .2s,color .2s,border-color .2s}
 button:active,.btn:active{transform:scale(.96)}
 summary,summary::after{transition:color .2s,transform .25s}
 details[open]>summary~*{animation:auf .3s ease-out}
 @keyframes auf{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #wiz .pane:not([hidden]){animation:rein .35s ease-out}
+#wiz .wrap{max-width:680px}
 @keyframes rein{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 .prog i{transition:width .45s cubic-bezier(.2,.8,.2,1)}
 .einblenden{opacity:0;transform:translateY(16px);transition:opacity .6s ease-out,transform .6s ease-out}
@@ -188,6 +195,8 @@ details[open]>summary~*{animation:auf .3s ease-out}
 .legende{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft)}
 .legende i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
 .legende b{color:var(--ink);font-weight:600}
+.chart-leg{margin:2px 0 4px}
+.chart-leg .l-netto{background:var(--c-netto)}.chart-leg .l-wahl{background:var(--c-kv)}.chart-leg .l-regel{background:var(--stark)}.chart-leg .l-grau{background:var(--grau)}
 .banner{max-width:none}
 .karte #chart{height:170px}
 .schnell button{flex:1 1 auto}
@@ -254,6 +263,12 @@ summary:focus{outline:none}
 .feld{display:flex;flex-direction:column;gap:6px;min-width:0}
 .feld>label{font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feld>label.chk{display:flex;white-space:normal;font-weight:400}
+/* „Wo steht das?“ rechts neben der Beschriftung; geöffnet steht der Text in voller Breite darunter */
+.feld:has(>.info){flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:12px}
+.feld:has(>.info)>*{flex:1 1 100%;order:2}
+.feld:has(>.info)>label{flex:1 1 auto;order:0}
+.feld:has(>.info)>.info{flex:0 0 auto;order:1}
+.feld:has(>.info)>.info[open]{flex-basis:100%}
 .eingabe{position:relative}
 .eingabe input{width:100%}
 .eingabe select{width:100%}

@@ -56,10 +56,10 @@
   <div class="actions"><button type="button" id="wiz-back" class="ghost" hidden>Zurück</button><button type="button" id="wiz-next">Los geht’s</button><button type="button" id="wiz-skip" class="link">Überspringen, Beispiel ansehen</button></div>
 </div></section>
 
-<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo"><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#mehr">Hilfe</a><button type="button" class="thema" aria-label="Hell: zum hellen Farbschema wechseln">Hell</button></div></nav>
+<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo"><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick" class="ziel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5a4.5 4.5 0 1 0 0 7M6.5 10.5h7M6.5 13.5h7"/></svg><span>Ergebnis</span></a><a href="#frueher" class="ziel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/></svg><span>Früher<span class="nm"> in Rente</span></span></a><a href="#daten" class="ziel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span><span class="nm">Meine </span>Daten</span></a><a href="#mehr" class="ziel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.3"/><path d="M12 16.8v.2"/></svg><span>Hilfe</span></a><button type="button" class="thema" aria-label="Hell: zum hellen Farbschema wechseln">Hell</button></div></nav>
 
 <section class="band start"><div class="wrap">
-  <p class="kopf"><span class="logo"><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span><button type="button" class="thema" aria-label="Farbschema wechseln">Hell</button></p>
+  <p class="kopf"><span class="logo"><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span><button type="button" class="thema" aria-label="Hell: zum hellen Farbschema wechseln">Hell</button></p>
   <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <button type="button" class="btn" id="b-eigene">Eigene Werte eintragen</button></p>
   <div class="dash">
   <div id="blick" class="held">
@@ -67,22 +67,23 @@
     <p class="eyebrow">mit <span id="h-alter">–</span>, Regelaltersgrenze</p>
     <div class="big" id="h-netto">–</div>
     <p class="sub">netto im Monat · brutto <b id="h-brutto">–</b></p>
+    <p class="fuss small soft">Orientierung, keine Rentenauskunft: heutige Werte und Beitragssätze, ohne künftige Rentenerhöhungen.</p>
     <div class="zusammen" id="h-box"><h3>So setzt sich das Netto zusammen</h3>
   <div class="stapel" id="h-stapel" aria-hidden="true"></div>
   <ul class="legende" id="h-leg" aria-label="So setzt sich Ihre Bruttorente zusammen"></ul>
-  <p class="small soft">Entgeltpunkte bei Regelaltersgrenze: <b id="h-ep">–</b>. Orientierung, keine Rentenauskunft: heutiger Rentenwert, heutige Beitragssätze, Steuertarif 2026, ohne künftige Rentenerhöhungen.</p>
 </div>
   </div>
   <div class="karte" id="frueher">
     <h2 id="f-titel">Früher in Rente?</h2>
     <div class="schnell" id="f-schnell" role="group" aria-label="Schnellauswahl Rentenbeginn"></div>
-    <div class="ctrl"><button type="button" class="step" id="f-minus" aria-label="Einen Monat früher">−</button><input type="range" id="f-slider" min="0" max="0" value="0" aria-label="Rentenbeginn wählen"><button type="button" class="step" id="f-plus" aria-label="Einen Monat später">+</button><span class="pill" id="f-status">–</span></div>
-    <p class="eyebrow" id="f-wann">–</p>
+    <div class="ctrl"><button type="button" class="step" id="f-minus" aria-label="Einen Monat früher">−</button><input type="range" id="f-slider" min="0" max="0" value="0" list="f-marken" aria-label="Rentenbeginn wählen"><datalist id="f-marken"></datalist><button type="button" class="step" id="f-plus" aria-label="Einen Monat später">+</button></div>
+    <p class="eyebrow"><span class="status" id="f-status">–</span> · <span id="f-wann">–</span></p>
     <div class="big mittel" id="f-gross">–</div>
     <p class="satz" id="f-satz" aria-live="polite"></p>
     <details class="opt" id="f-box"><summary><span>Diagramm: Netto je Rentenbeginn</span></summary>
   <svg id="chart" role="img" aria-label="Nettorente je möglichem Rentenbeginn"></svg>
-  <p class="small soft">Grau: mit Ihren Angaben nicht möglich. Rosa: Ihre Auswahl. Die Regelaltersgrenze ist unten beschriftet. Eine Säule antippen wählt den Beginn.</p>
+  <ul class="legende chart-leg"><li><i class="l-netto"></i>möglich</li><li><i class="l-wahl"></i>Ihre Auswahl</li><li><i class="l-regel"></i>Regelaltersgrenze</li><li><i class="l-grau"></i>nicht möglich</li></ul>
+  <p class="small soft">Eine Säule antippen wählt den Beginn.</p>
 </details>
     <details class="opt" id="f-zahlen"><summary><span>Alle Zahlen und Rentenarten</span></summary>
   <div class="cols">
@@ -90,6 +91,7 @@
     <div class="stat"><span>Netto im Monat</span><strong id="f-netto">–</strong><span id="f-netto-d"></span></div>
     <div class="stat"><span>Brutto im Monat</span><strong id="f-brutto">–</strong><span id="f-brutto-d"></span></div>
     <div class="stat"><span>Abschlag, lebenslang</span><strong id="f-abschlag">–</strong><span id="f-abschlag-d"></span></div>
+    <div class="stat"><span>Entgeltpunkte bei Regelaltersgrenze</span><strong id="h-ep">–</strong><span>gesammelt bis zum regulären Beginn</span></div>
     <div class="stat"><span>Fehlende Entgeltpunkte</span><strong id="f-ep">–</strong><span id="f-ep-d"></span></div>
     <div class="stat breit"><span>Weniger netto über 20 Jahre</span><strong id="f-20">–</strong><span>Monatliche Differenz × 240, ohne Rentenerhöhungen</span></div>
     <div class="stat breit"><span>Gleichstand erreicht mit</span><strong id="f-be">–</strong><span>Ab diesem Alter hat der spätere Beginn insgesamt mehr ausgezahlt</span></div>
@@ -111,7 +113,7 @@
     <div class="ri-box" id="ri-box">
       <h3>Renteninformation einlesen</h3>
       <p class="hinweis">PDF oder Foto Ihrer Renteninformation wählen. Die App sucht Rentenanwartschaft, Hochrechnung und Datum und zeigt sie Ihnen zur Kontrolle. Die Datei bleibt auf Ihrem Gerät.</p>
-      <label class="btn ghostlink datei" for="ri-datei">PDF oder Foto wählen<input type="file" id="ri-datei" accept="application/pdf,.pdf,image/*"></label>
+      <label class="btn datei" for="ri-datei">PDF oder Foto wählen<input type="file" id="ri-datei" accept="application/pdf,.pdf,image/*"></label>
       <p class="small" id="ri-status" aria-live="polite"></p>
       <div id="ri-vorschlag" hidden>
         <div id="ri-felder" class="ri-felder"></div>
@@ -130,30 +132,32 @@
       <details class="info"><summary>Wo steht das?</summary><p>In Ihrem Personalausweis. Die App braucht es, um Ihre Altersgrenzen zu bestimmen: wann Sie ohne Abschlag und wann frühestens in Rente gehen können.</p></details>
     </div>
     <div class="feld"><label for="ri_anwartschaft">Rentenanwartschaft<span class="sr"> in € / Monat</span></label>
-      <div class="eingabe mit zahl"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="1.250,00"><span class="einheit" aria-hidden="true">€ / Monat</span></div>
+      <div class="eingabe mit zahl"><input type="text" id="ri_anwartschaft" inputmode="decimal" required><span class="einheit" aria-hidden="true">€ / Monat</span></div>
       <p class="hinweis">Renteninformation: der kleinere Betrag.</p>
       <details class="info"><summary>Wo steht das?</summary><p>In der Renteninformation im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ als <b>Rentenanwartschaft</b>: die Rente aus den bisher gezahlten Beiträgen. Nicht die „Rente wegen voller Erwerbsminderung“ nehmen. Die Renteninformation schickt Ihnen die Deutsche Rentenversicherung per Post. Nicht zur Hand? In den Online-Services der Rentenversicherung können Sie sie abrufen: <span data-quelle="drvOd"></span></p></details>
     </div>
     <div class="feld"><label for="ri_prognose">Hochrechnung<span class="sr"> in € / Monat</span></label>
-      <div class="eingabe mit zahl"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="1.780,00"><span class="einheit" aria-hidden="true">€ / Monat</span></div>
+      <div class="eingabe mit zahl"><input type="text" id="ri_prognose" inputmode="decimal" required><span class="einheit" aria-hidden="true">€ / Monat</span></div>
       <p class="hinweis">Renteninformation: der größere Betrag.</p>
       <details class="info"><summary>Wo steht das?</summary><p>Gleicher Abschnitt „Höhe Ihrer künftigen Regelaltersrente“: die Rente, wenn Sie bis zur Regelaltersgrenze weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre. Sie ist immer größer als die Rentenanwartschaft, wenn Sie noch einzahlen.</p></details>
     </div>
     <div class="feld"><label for="wartezeit_heute">Versicherungsjahre<span class="sr"> in Jahre</span></label>
-      <div class="eingabe mit mittel zahl"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="38"><span class="einheit" aria-hidden="true">Jahre</span></div>
+      <div class="eingabe mit mittel zahl"><input type="text" id="wartezeit_heute" inputmode="decimal" required><span class="einheit" aria-hidden="true">Jahre</span></div>
       <p class="hinweis">Geschätzt reicht. Entscheidet über 35 oder 45 Jahre.</p>
       <details class="info"><summary>Wo steht das?</summary><p>Steht <b>nicht</b> in der Renteninformation, sondern im Versicherungsverlauf (kommt mit der ersten Renteninformation, jederzeit online abrufbar) oder ab 55 in der Rentenauskunft. Mitzählen: Jahre mit Beiträgen, Kindererziehung, Pflege. Den Versicherungsverlauf finden Sie in den Online-Services der Rentenversicherung: <span data-quelle="drvOd"></span></p></details>
     </div>
     </div></fieldset>
     <fieldset id="bav"><legend>Betriebsrenten und private Renten</legend>
-      <p class="hinweis">Optional. Je Vertrag eine Zeile: Name, Betrag brutto im Monat ab Regelaltersgrenze und Art. Hierher gehören Betriebsrenten, die VBL (Zusatzversorgung im öffentlichen Dienst), Riester-, Rürup- und private Renten.</p>
+      <p class="hinweis">Optional: Betriebsrenten, VBL, Riester-, Rürup- und private Renten. Je Vertrag eine Zeile mit Betrag brutto im Monat ab Regelaltersgrenze.</p>
       <div id="bav-liste" class="bav-liste"></div>
       <p class="actions"><button type="button" id="bav-neu" class="ghost">+ Vertrag hinzufügen</button></p>
-      <details class="info"><summary>Wo steht der Betrag?</summary><p><b>VBL:</b> Die VBL schickt einen jährlichen Kontoauszug mit Ihren Versorgungspunkten. Im Kundenportal „Meine VBL“ sehen Sie ihn jederzeit. <b>Alle Verträge zusammen</b> zeigt die Digitale Rentenübersicht: dort stehen neben der gesetzlichen Rente auch betriebliche Ansprüche. <b>Sonst:</b> die jährliche Mitteilung Ihrer Pensionskasse, Direktversicherung oder Ihres früheren Arbeitgebers. Tragen Sie die monatliche Rente ab Regelaltersgrenze ein, vor Abzügen. Zur Digitalen Rentenübersicht: <span data-quelle="rueApp"></span></p></details>
-      <details class="info"><summary>Früher in Rente: wird gekürzt?</summary><p><b>VBL:</b> Die Betriebsrente mindert sich für jeden Monat, für den die gesetzliche Rente einen Abschlag hat, um <span data-wert="vblJe">0,3 %</span>, höchstens um <span data-wert="vblMax">10,8 %</span> (VBL-Satzung § 35 Abs. 3). Einen Zuschlag für späteren Beginn sieht § 35 nicht vor. <b>Andere Verträge:</b> Die Regel steht in Ihren Vertragsbedingungen. Tragen Sie die Kürzung je Monat ein; leer bleibt der Betrag ungekürzt. Ein Beginn vor der Regelaltersgrenze kann außerdem weniger angesparte Punkte bedeuten; das ist nicht eingerechnet.</p></details>
-      <details class="info"><summary>Riester, Rürup, private Rente: was gilt?</summary><p><b>Wo steht der Betrag?</b> In der jährlichen Standmitteilung Ihres Anbieters; alle Verträge zusammen zeigt auch die Digitale Rentenübersicht. <b>Steuer</b> setzt die App nach dem Gesetz (§ 22 EStG): Riester-Rente voll, Rürup-Rente (Basisrente) mit demselben Anteil wie die gesetzliche Rente, private Rentenversicherung nur mit dem Ertragsanteil. <b>Kranken- und Pflegeversicherung:</b> Wer gesetzlich pflichtversichert ist, zahlt darauf keine Beiträge, weil es keine Betriebsrenten sind. <b>Früher in Rente:</b> Die Kürzung steht in Ihren Vertragsbedingungen; tragen Sie sie je Monat ein, leer bleibt der Betrag ungekürzt. Quellen: <span data-quelle="estg22"></span>, <span data-quelle="s229"></span></p></details>
-      <details class="info"><summary>Welche Besteuerung wähle ich?</summary><p>Soweit eine Betriebsrente auf steuerfreien oder geförderten Beiträgen beruht, ist sie voll steuerpflichtig, sonst nur mit dem Ertragsanteil (§ 22 Nr. 5 EStG). Der Ertragsanteil hängt vom Alter bei Rentenbeginn ab, zum Beispiel <span data-wert="ea63">20 %</span> mit 63, <span data-wert="ea67">17 %</span> mit 67. Die Aufteilung teilt Ihnen der Anbieter mit, sobald Sie die Rente beziehen (Mitteilung nach § 22 Nr. 5 Satz 7 EStG). Wenn Sie es nicht wissen: „voll“ ist die vorsichtige Wahl.</p></details>
-      <p class="hinweis">Krankenversicherung: voller Beitragssatz auf den Teil über dem Freibetrag (<span data-wert="fbJahr">2026</span>: <span data-wert="fb">197,75 €</span>, einmal für alle Betriebsrenten zusammen). Pflegeversicherung: ganzer Betrag, sobald er diesen Wert übersteigt. Der Wert ist 1/20 der Bezugsgröße und ändert sich jedes Jahr. Gilt für Pflichtversicherte in der Krankenversicherung der Rentner.</p>
+      <details class="opt hilfe" id="bav-hilfe"><summary><span>Hilfe zu Betriebs- und privaten Renten</span></summary>
+        <details class="info"><summary>Wo steht der Betrag?</summary><p><b>VBL:</b> Die VBL schickt einen jährlichen Kontoauszug mit Ihren Versorgungspunkten. Im Kundenportal „Meine VBL“ sehen Sie ihn jederzeit. <b>Alle Verträge zusammen</b> zeigt die Digitale Rentenübersicht: dort stehen neben der gesetzlichen Rente auch betriebliche Ansprüche. <b>Sonst:</b> die jährliche Mitteilung Ihrer Pensionskasse, Direktversicherung oder Ihres früheren Arbeitgebers. Tragen Sie die monatliche Rente ab Regelaltersgrenze ein, vor Abzügen. Zur Digitalen Rentenübersicht: <span data-quelle="rueApp"></span></p></details>
+        <details class="info"><summary>Früher in Rente: wird gekürzt?</summary><p><b>VBL:</b> Die Betriebsrente mindert sich für jeden Monat, für den die gesetzliche Rente einen Abschlag hat, um <span data-wert="vblJe">0,3 %</span>, höchstens um <span data-wert="vblMax">10,8 %</span> (VBL-Satzung § 35 Abs. 3). Einen Zuschlag für späteren Beginn sieht § 35 nicht vor. <b>Andere Verträge:</b> Die Regel steht in Ihren Vertragsbedingungen. Tragen Sie die Kürzung je Monat ein; leer bleibt der Betrag ungekürzt. Ein Beginn vor der Regelaltersgrenze kann außerdem weniger angesparte Punkte bedeuten; das ist nicht eingerechnet.</p></details>
+        <details class="info"><summary>Riester, Rürup, private Rente: was gilt?</summary><p><b>Wo steht der Betrag?</b> In der jährlichen Standmitteilung Ihres Anbieters; alle Verträge zusammen zeigt auch die Digitale Rentenübersicht. <b>Steuer</b> setzt die App nach dem Gesetz (§ 22 EStG): Riester-Rente voll, Rürup-Rente (Basisrente) mit demselben Anteil wie die gesetzliche Rente, private Rentenversicherung nur mit dem Ertragsanteil. <b>Kranken- und Pflegeversicherung:</b> Wer gesetzlich pflichtversichert ist, zahlt darauf keine Beiträge, weil es keine Betriebsrenten sind. <b>Früher in Rente:</b> Die Kürzung steht in Ihren Vertragsbedingungen; tragen Sie sie je Monat ein, leer bleibt der Betrag ungekürzt. Quellen: <span data-quelle="estg22"></span>, <span data-quelle="s229"></span></p></details>
+        <details class="info"><summary>Welche Besteuerung wähle ich?</summary><p>Soweit eine Betriebsrente auf steuerfreien oder geförderten Beiträgen beruht, ist sie voll steuerpflichtig, sonst nur mit dem Ertragsanteil (§ 22 Nr. 5 EStG). Der Ertragsanteil hängt vom Alter bei Rentenbeginn ab, zum Beispiel <span data-wert="ea63">20 %</span> mit 63, <span data-wert="ea67">17 %</span> mit 67. Die Aufteilung teilt Ihnen der Anbieter mit, sobald Sie die Rente beziehen (Mitteilung nach § 22 Nr. 5 Satz 7 EStG). Wenn Sie es nicht wissen: „voll“ ist die vorsichtige Wahl.</p></details>
+        <p class="hinweis">Krankenversicherung: voller Beitragssatz auf den Teil über dem Freibetrag (<span data-wert="fbJahr">2026</span>: <span data-wert="fb">197,75 €</span>, einmal für alle Betriebsrenten zusammen). Pflegeversicherung: ganzer Betrag, sobald er diesen Wert übersteigt. Der Wert ist 1/20 der Bezugsgröße und ändert sich jedes Jahr. Gilt für Pflichtversicherte in der Krankenversicherung der Rentner.</p>
+      </details>
     </fieldset>
     <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto</span></summary>
     <div class="grid">
