@@ -13,6 +13,18 @@ test("pruefe(): ok, nur Zahl, fehlt", () => {
   assert.equal(W.pruefe(b, W.text("<p>Rentenwert: 40,79 Euro</p>")), "zahl");
   assert.equal(W.pruefe(b, W.text("<p>Rentenwert: 41,00 Euro</p>")), "fehlt");
 });
+test("pruefe(): Inline-Tags und Tabellenzeilen", () => {
+  const b = { zitat: "In der Pflegeversicherung (PV) ist der gesamte Bezug beitragspflichtig.", zahlImZitat: "PV" };
+  assert.equal(W.pruefe(b, W.text("<p>In der Pflegeversicherung (<abbr>PV</abbr>) ist der <strong>gesamte</strong> Bezug beitragspflichtig.</p>")), "ok");
+  const t = { zitat: "KV/PV/RV/ALV | 4.130 | 3.955", zahlImZitat: "4.130" };
+  assert.equal(W.pruefe(t, W.text("<table><tr><td>KV/PV/RV/ALV</td><td>4.130</td><td>3.955</td></tr></table>")), "ok");
+  assert.equal(W.pruefe(t, W.text("<table><tr><td>KV/PV/RV/ALV</td><td>3.955</td><td>4.130</td></tr></table>")), "zahl", "andere Reihenfolge ist kein Treffer");
+});
+test("grund(): Ursache aus e.cause", () => {
+  assert.equal(W.grund(new Error("fetch failed", { cause: { code: "ECONNRESET" } })), "fetch failed: ECONNRESET");
+  assert.equal(W.grund(new Error("fetch failed", { cause: new Error("certificate has expired") })), "fetch failed: certificate has expired");
+  assert.equal(W.grund(new Error("offline")), "offline");
+});
 test("lauf(): meldet geänderte Werte, HTTP-Fehler, neue Verordnung; Bericht ist Markdown-Checkliste", async () => {
   const belege = { werte: [
     { id: "a", url: "https://x/a", zitat: "Wert ist 1,0", zahlImZitat: "1,0" },

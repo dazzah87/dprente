@@ -24,9 +24,21 @@ function norm(s) {
 
 /** Prüft einen Beleg gegen den Seitentext. ok | zahl (nur die Zahl gefunden) | fehlt */
 function pruefe(beleg, seitentext) {
-  if (seitentext.includes(norm(beleg.zitat))) return "ok";
+  const z = norm(beleg.zitat);
+  if (seitentext.includes(z)) return "ok";
+  // Inline-Tags (<abbr>, <strong>, Links) erzeugen beim Entfernen zusätzliche Leerzeichen: ohne Leerzeichen vergleichen
+  const kompakt = (s) => s.replace(/ /g, "");
+  if (kompakt(seitentext).includes(kompakt(z))) return "ok";
+  // Tabellenzeilen sind als „Zelle | Zelle | Zelle“ zitiert: Zellen müssen in dieser Reihenfolge direkt nacheinander stehen
+  if (z.includes(" | ") && seitentext.includes(z.split(" | ").join(" "))) return "ok";
   if (seitentext.includes(norm(beleg.zahlImZitat))) return "zahl";
   return "fehlt";
+}
+
+/** Fehlertext mit Ursache (Node-fetch meldet nur „fetch failed“, der Grund steht in e.cause). */
+function grund(e) {
+  const c = e && e.cause;
+  return [e && e.message, c && (c.code || c.message)].filter(Boolean).join(": ");
 }
 
 async function holen(url, fetchFn) {
@@ -43,7 +55,7 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
     if (!nachUrl.has(b.url)) nachUrl.set(b.url, []); nachUrl.get(b.url).push(b); }
   for (const [url, liste] of nachUrl) {
     let seite;
-    try { seite = await holen(url, fetchFn); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${e.message})`); continue; }
+    try { seite = await holen(url, fetchFn); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${grund(e)})`); continue; }
     if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
     const t = text(seite.body);
     for (const b of liste) {
@@ -62,7 +74,7 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
       try {
         const s = await holen(url, fetchFn);
         if (s.status === 200) funde.push(`Neue ${name} ${j} veröffentlicht: ${url} – ${wert} in belege.json und params.js nachtragen.`);
-      } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${e.message})`); }
+      } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grund(e)})`); }
     }
   }
   return { funde, hinweise };
@@ -77,7 +89,7 @@ function bericht({ funde, hinweise }, datum) {
   return z.join("\n");
 }
 
-module.exports = { text, norm, pruefe, lauf, bericht };
+module.exports = { text, norm, pruefe, grund, lauf, bericht };
 
 if (require.main === module) {
   (async () => {
