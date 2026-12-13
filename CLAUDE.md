@@ -14,7 +14,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - `calc.js` – reine Rechenfunktionen, kein DOM. Monatsindex `Jahr*12+Monat-1`, keine `Date`-Zeitzonen.
 - `app.js` – Oberfläche, rechnet nichts selbst. Dynamische Werte immer über `esc()` oder `textContent`.
 - `index.html` – nur Markup. CSS in `styles.css` (Farben: #0a2540, #8fd3ff, #ff5c8a), Schrift Hanken Grotesk lokal in `fonts/` (OFL).
-- `sw.js`, `manifest.webmanifest`, Icons – PWA. Bei Dateiänderungen `VERSION` in `sw.js` erhöhen und neue Dateien in `FILES` eintragen (Test prüft das).
+- `sw.js`, `manifest.webmanifest`, Icons – PWA. Bei Dateiänderungen `nummer` und `datum` in `version.js` erhöhen (Cache-Name des Service Workers, Anzeige unten in der App mit Abgleich gegen GitHub Pages) und neue Dateien in `FILES` eintragen (Test prüft das).
 - `scripts/quellen-waechter.js` + `.github/workflows/quellen-waechter.yml` – wöchentlich: Zitate aus `belege.json` an der Quelle prüfen, neue RWBestV suchen, bei Fund Issue (Label `quellen-waechter`). Ändert nie Werte.
 - `util.js` – reine Hilfsfunktionen (Zahlen mit Komma, CSV-Parser, Escaping).
 - `faq.js` – FAQ und Schritt-für-Schritt-Wege mit Direktlinks; jede Antwort mit Quelle.

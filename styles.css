@@ -119,3 +119,7 @@ footer{color:var(--soft);font-size:14px}
   nav b,nav a.mehr{display:none}
   nav a{flex:1;justify-content:center;text-align:center;font-size:13px;line-height:1.2;padding:8px 4px;min-height:52px}
 }
+footer p{max-width:none;margin:6px 0}
+footer .actions{margin-top:8px}
+footer b{color:var(--ink)}
+.btn.ghostlink{background:transparent;color:var(--sky);border:1px solid var(--line);font-weight:600}

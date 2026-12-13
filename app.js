@@ -362,6 +362,32 @@
   $("wiz-skip").addEventListener("click", () => wizEnde(!laden()));
   $("wiz-start").addEventListener("click", wizStart);
 
+  // ---- Version: installierte Nummer anzeigen und mit GitHub Pages vergleichen ----
+  const V = window.DP_VERSION || { nummer: 0, datum: "" };
+  $("v-nr").textContent = V.nummer;
+  $("v-datum").textContent = datumText(V.datum);
+  async function versionPruefen() {
+    const st = $("v-status");
+    st.textContent = "wird geprüft …";
+    try {
+      const res = await fetch(`version.js?pruefen=${Date.now()}`, { cache: "no-store" });
+      const m = res.ok ? /nummer:\s*(\d+)/.exec(await res.text()) : null;
+      if (!m) throw new Error("keine Versionsnummer");
+      const online = Number(m[1]);
+      $("v-update").hidden = online <= V.nummer;
+      st.textContent = online > V.nummer ? `Version ${online} ist verfügbar.` : "aktuell ✓";
+    } catch (e) {
+      st.textContent = "Prüfung gerade nicht möglich (offline?).";
+    }
+  }
+  $("v-pruefen").addEventListener("click", versionPruefen);
+  $("v-update").addEventListener("click", async () => {
+    try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch (e) { /* */ }
+    try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) { /* */ }
+    location.reload();
+  });
+  versionPruefen();
+
   extLinks();
   $("wege").innerHTML = wegeHtml();
   $("wiz-wege").innerHTML = wegeHtml();

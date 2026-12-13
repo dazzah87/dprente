@@ -149,9 +149,14 @@
   <div class="scroll"><table class="stack" id="q-tab"><thead><tr><th>Wert</th><th>Höhe</th><th>Status</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
   </details>
   <p class="note">Nicht berechnet: Hinzuverdienst, Erwerbsminderungsrente, Ausgleichszahlungen für Abschläge, Betriebs- und Privatrenten (außer als weitere Einkünfte), private Krankenversicherung, Zusammenveranlagung, Solidaritätszuschlag über der Freigrenze. Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
-  <footer>dpRente · Ihre Daten bleiben auf diesem Gerät.</footer>
+  <footer id="version">
+    <p>dpRente <b>Version <span id="v-nr">–</span></b> vom <span id="v-datum">–</span> · <span id="v-status" aria-live="polite">wird geprüft …</span></p>
+    <p class="actions"><button type="button" id="v-update" hidden>Jetzt aktualisieren</button><button type="button" id="v-pruefen" class="ghost">Auf neue Version prüfen</button><a class="btn ghostlink" href="https://github.com/dazzah87/dprente/commits/main">Änderungen auf GitHub</a></p>
+    <p>Ihre Daten bleiben auf diesem Gerät.</p>
+  </footer>
 </div></section>
 
+<script src="version.js"></script>
 <script src="params.js"></script>
 <script src="util.js"></script>
 <script src="faq.js"></script>

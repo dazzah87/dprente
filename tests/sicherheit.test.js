@@ -109,3 +109,14 @@ test("datumLesen(): deutsche Schreibweisen, ISO, unvollständig, ungültig", () 
   assert.equal(U.datumText("abc"), "abc");
   assert.equal(U.datumLang("2035-04-01"), "1. April 2035");
 });
+
+test("Version: version.js wird zuerst geladen, vom Service Worker genutzt und gecacht", () => {
+  const v = fs.readFileSync(path.join(root, "version.js"), "utf8");
+  assert.match(v, /self\.DP_VERSION = \{ nummer: \d+, datum: "\d{4}-\d{2}-\d{2}" \};/);
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.match(sw, /importScripts\("\.\/version\.js"\)/);
+  assert.ok(sw.includes('"./version.js"'));
+  assert.match(sw, /searchParams\.has\("pruefen"\)\) return/);
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.ok(html.indexOf('src="version.js"') < html.indexOf('src="app.js"'));
+});
