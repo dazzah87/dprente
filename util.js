@@ -102,6 +102,15 @@
    * Datum aus Nutzereingabe: „15.03.1968“, „15.3.1968“, „15031968“ oder ISO „1968-03-15“ → ISO.
    * Unvollständig → "" (noch offen). Vollständig, aber kein echtes Datum → Rohtext (wird als Fehler gemeldet).
    */
+  /** Eingabehilfe für Datumsfelder: setzt beim Tippen die Punkte („18111987“ → „18.11.1987“).
+   *  Wer selbst Punkte an anderer Stelle tippt („1.3.1968“), wird nicht korrigiert. */
+  function datumMaske(v) {
+    const s = String(v == null ? "" : v).replace(/\.{2,}/g, ".");
+    if (!/^[\d.]*$/.test(s) || [...s].some((c, i) => c === "." && i !== 2 && i !== 5)) return s;
+    const d = s.replace(/\./g, "").slice(0, 8);
+    return d.slice(0, 2) + (d.length >= 2 ? "." : "") + d.slice(2, 4) + (d.length >= 4 ? "." : "") + d.slice(4);
+  }
+
   function datumLesen(s) {
     const t = String(s == null ? "" : s).trim();
     if (!t) return "";
@@ -204,7 +213,7 @@
     return { werte, kontrolle, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
   }
 
-  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang, riLesen };
+  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -2,7 +2,7 @@
 {
   const C = window.DP_CALC, P = window.DP_PARAMS;
   const $ = (id) => document.getElementById(id);
-  const { esc, zahl, zahlText, csvParse, profilPruefen, link, datumLesen, datumText, datumLang } = window.DP_UTIL;
+  const { esc, zahl, zahlText, csvParse, profilPruefen, link, datumLesen, datumText, datumLang, datumMaske } = window.DP_UTIL;
   const CSV_MAX_BYTES = 2 * 1024 * 1024, CSV_MAX_ROWS = 200, CSV_MAX_COLS = 30;
   const KEY = "dprente.profil.v1";
 
@@ -368,6 +368,15 @@
   }
 
   function formGeaendert() { kvArtZeigen(); profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); }
+  // Datumsfelder: Punkte beim Tippen automatisch setzen (iPhone-Zifferntastatur hat keinen Punkt).
+  // Läuft vor der Berechnung (capture); beim Löschen und beim Ändern mitten im Text bleibt die Eingabe, wie sie ist.
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!(DATEN.includes(el.id) || (el.dataset && el.dataset.typ === "datum"))) return;
+    if ((e.inputType || "").startsWith("delete") || el.selectionStart !== el.value.length) return;
+    const neu = datumMaske(el.value);
+    if (neu !== el.value) el.value = neu;
+  }, true);
   $("form").addEventListener("input", formGeaendert);
   $("bav-neu").addEventListener("click", () => { const z = bavZeile(null); $("bav-liste").append(z); bavKnopf(); z.querySelector("input").focus(); });
   $("form").addEventListener("submit", (e) => e.preventDefault());

@@ -20,7 +20,12 @@ srv.listen(0, async () => {
       await p.click("#wiz-next");
       await p.click("#wiz-next");
       ok(await p.isVisible("#wiz-err"), `${name}: Pflichtfelder werden geprüft`);
-      await p.fill("#geburtsdatum", "15.03.1968");
+      await p.click("#geburtsdatum"); await p.keyboard.type("15031968");
+      ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: Geburtsdatum ohne Punkte getippt, Punkte werden gesetzt`);
+      await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace"); await p.keyboard.press("Backspace");
+      ok((await p.inputValue("#geburtsdatum")) === "15.03", `${name}: Löschen entfernt auch Punkte`);
+      await p.keyboard.type("1968");
+      ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: nach Löschen weiter tippen`);
       await p.click("#csv-box summary");
       await p.setInputFiles("#csv", { name: "export.csv", mimeType: "text/csv", buffer: Buffer.from("Anbieter;Art;Betrag\nDeutsche Rentenversicherung;erreicht;\"1.250,00\"\nDeutsche Rentenversicherung;Hochrechnung;\"1.780,00\"\n") });
       await p.click('#csv-tab button:has-text("1.250,00")');

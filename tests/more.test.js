@@ -435,3 +435,17 @@ test("riLesen(): Kasten mit gesammelten Beträgen (echtes Layout, anonymisiert) 
   assert.ok(U.riLesen("Rente wegen voller Erwerbsminderung 900,00 EUR").hinweise.length === 0);
   assert.ok(U.riLesen("Rentenanwartschaft 900,00 EUR. Hochrechnung 900,00 EUR").hinweise.some((h) => /gleich/.test(h)));
 });
+
+test("datumMaske(): Punkte werden beim Tippen gesetzt, eigene Punkte bleiben", () => {
+  const schritte = []; let v = "";
+  for (const z of "18111987") { v = U.datumMaske(v + z); schritte.push(v); }
+  assert.deepEqual(schritte, ["1", "18.", "18.1", "18.11.", "18.11.1", "18.11.19", "18.11.198", "18.11.1987"]);
+  assert.equal(U.datumMaske("18111987"), "18.11.1987");       // eingefügt
+  assert.equal(U.datumMaske("181119870"), "18.11.1987");      // höchstens 8 Ziffern
+  assert.equal(U.datumMaske("18.."), "18.");                   // Punkt doppelt getippt
+  assert.equal(U.datumMaske("1.3.1968"), "1.3.1968");          // eigene Punkte an anderer Stelle
+  assert.equal(U.datumMaske("15.3.1968"), "15.3.1968");
+  assert.equal(U.datumMaske("1968-03-15"), "1968-03-15");      // ISO bleibt
+  assert.equal(U.datumMaske(null), "");
+  assert.equal(U.datumLesen(U.datumMaske("18111987")), "1987-11-18");
+});
