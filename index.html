@@ -56,7 +56,7 @@
   <div class="actions"><button type="button" id="wiz-back" class="ghost" hidden>Zurück</button><button type="button" id="wiz-next">Los geht’s</button><button type="button" id="wiz-skip" class="link">Überspringen, Beispiel ansehen</button></div>
 </div></section>
 
-<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo"><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#mehr">Hilfe</a><button type="button" class="thema" aria-label="Farbschema wechseln">Hell</button></div></nav>
+<nav aria-label="Bereiche"><div class="wrap"><a href="#blick" class="home" aria-label="dpRente, zum Ergebnis"><span class="logo"><img src="icon.svg" alt="" width="28" height="28"><span class="wort"><b>dp</b>Rente</span></span></a><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#mehr">Hilfe</a><button type="button" class="thema" aria-label="Hell: zum hellen Farbschema wechseln">Hell</button></div></nav>
 
 <section class="band start"><div class="wrap">
   <p class="kopf"><span class="logo"><img src="icon.svg" alt="" width="34" height="34"><span class="wort"><b>dp</b>Rente</span></span><button type="button" class="thema" aria-label="Farbschema wechseln">Hell</button></p>
@@ -150,10 +150,10 @@
       <div id="bav-liste" class="bav-liste"></div>
       <p class="actions"><button type="button" id="bav-neu" class="ghost">+ Vertrag hinzufügen</button></p>
       <details class="info"><summary>Wo steht der Betrag?</summary><p><b>VBL:</b> Die VBL schickt einen jährlichen Kontoauszug mit Ihren Versorgungspunkten. Im Kundenportal „Meine VBL“ sehen Sie ihn jederzeit. <b>Alle Verträge zusammen</b> zeigt die Digitale Rentenübersicht: dort stehen neben der gesetzlichen Rente auch betriebliche Ansprüche. <b>Sonst:</b> die jährliche Mitteilung Ihrer Pensionskasse, Direktversicherung oder Ihres früheren Arbeitgebers. Tragen Sie die monatliche Rente ab Regelaltersgrenze ein, vor Abzügen. Zur Digitalen Rentenübersicht: <span data-quelle="rueApp"></span></p></details>
-      <details class="info"><summary>Früher in Rente: wird gekürzt?</summary><p><b>VBL:</b> Die Betriebsrente mindert sich für jeden Monat, für den die gesetzliche Rente einen Abschlag hat, um 0,3 %, höchstens um 10,8 % (VBL-Satzung § 35 Abs. 3). Einen Zuschlag für späteren Beginn sieht § 35 nicht vor. <b>Andere Verträge:</b> Die Regel steht in Ihren Vertragsbedingungen. Tragen Sie die Kürzung je Monat ein; leer bleibt der Betrag ungekürzt. Ein Beginn vor der Regelaltersgrenze kann außerdem weniger angesparte Punkte bedeuten; das ist nicht eingerechnet.</p></details>
+      <details class="info"><summary>Früher in Rente: wird gekürzt?</summary><p><b>VBL:</b> Die Betriebsrente mindert sich für jeden Monat, für den die gesetzliche Rente einen Abschlag hat, um <span data-wert="vblJe">0,3 %</span>, höchstens um <span data-wert="vblMax">10,8 %</span> (VBL-Satzung § 35 Abs. 3). Einen Zuschlag für späteren Beginn sieht § 35 nicht vor. <b>Andere Verträge:</b> Die Regel steht in Ihren Vertragsbedingungen. Tragen Sie die Kürzung je Monat ein; leer bleibt der Betrag ungekürzt. Ein Beginn vor der Regelaltersgrenze kann außerdem weniger angesparte Punkte bedeuten; das ist nicht eingerechnet.</p></details>
       <details class="info"><summary>Riester, Rürup, private Rente: was gilt?</summary><p><b>Wo steht der Betrag?</b> In der jährlichen Standmitteilung Ihres Anbieters; alle Verträge zusammen zeigt auch die Digitale Rentenübersicht. <b>Steuer</b> setzt die App nach dem Gesetz (§ 22 EStG): Riester-Rente voll, Rürup-Rente (Basisrente) mit demselben Anteil wie die gesetzliche Rente, private Rentenversicherung nur mit dem Ertragsanteil. <b>Kranken- und Pflegeversicherung:</b> Wer gesetzlich pflichtversichert ist, zahlt darauf keine Beiträge, weil es keine Betriebsrenten sind. <b>Früher in Rente:</b> Die Kürzung steht in Ihren Vertragsbedingungen; tragen Sie sie je Monat ein, leer bleibt der Betrag ungekürzt. Quellen: <span data-quelle="estg22"></span>, <span data-quelle="s229"></span></p></details>
-      <details class="info"><summary>Welche Besteuerung wähle ich?</summary><p>Soweit eine Betriebsrente auf steuerfreien oder geförderten Beiträgen beruht, ist sie voll steuerpflichtig, sonst nur mit dem Ertragsanteil (§ 22 Nr. 5 EStG). Der Ertragsanteil hängt vom Alter bei Rentenbeginn ab, zum Beispiel 20 % mit 63, 17 % mit 67. Die Aufteilung teilt Ihnen der Anbieter mit, sobald Sie die Rente beziehen (Mitteilung nach § 22 Nr. 5 Satz 7 EStG). Wenn Sie es nicht wissen: „voll“ ist die vorsichtige Wahl.</p></details>
-      <p class="hinweis">Krankenversicherung: voller Beitragssatz auf den Teil über dem Freibetrag (2026: 197,75 €, einmal für alle Betriebsrenten zusammen). Pflegeversicherung: ganzer Betrag, sobald er diesen Wert übersteigt. Der Wert ist 1/20 der Bezugsgröße und ändert sich jedes Jahr. Gilt für Pflichtversicherte in der Krankenversicherung der Rentner.</p>
+      <details class="info"><summary>Welche Besteuerung wähle ich?</summary><p>Soweit eine Betriebsrente auf steuerfreien oder geförderten Beiträgen beruht, ist sie voll steuerpflichtig, sonst nur mit dem Ertragsanteil (§ 22 Nr. 5 EStG). Der Ertragsanteil hängt vom Alter bei Rentenbeginn ab, zum Beispiel <span data-wert="ea63">20 %</span> mit 63, <span data-wert="ea67">17 %</span> mit 67. Die Aufteilung teilt Ihnen der Anbieter mit, sobald Sie die Rente beziehen (Mitteilung nach § 22 Nr. 5 Satz 7 EStG). Wenn Sie es nicht wissen: „voll“ ist die vorsichtige Wahl.</p></details>
+      <p class="hinweis">Krankenversicherung: voller Beitragssatz auf den Teil über dem Freibetrag (<span data-wert="fbJahr">2026</span>: <span data-wert="fb">197,75 €</span>, einmal für alle Betriebsrenten zusammen). Pflegeversicherung: ganzer Betrag, sobald er diesen Wert übersteigt. Der Wert ist 1/20 der Bezugsgröße und ändert sich jedes Jahr. Gilt für Pflichtversicherte in der Krankenversicherung der Rentner.</p>
     </fieldset>
     <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto</span></summary>
     <div class="grid">
@@ -167,9 +167,9 @@
       <p class="hinweis" id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</p>
       <details class="info"><summary>Was ist das?</summary><p>Der Eurobetrag, den ein Entgeltpunkt im Monat an Rente bringt. Die App setzt ihn passend zum Datum Ihrer Renteninformation selbst ein. Nur ändern, wenn Ihre Renteninformation ausdrücklich einen anderen aktuellen Rentenwert nennt.</p></details>
     </div>
-    <div class="feld"><label for="kinder">Geburtsjahre Ihrer Kinder</label>
-      <div class="eingabe"><input type="text" id="kinder" placeholder="2004, 2008" inputmode="numeric"></div>
-      <p class="hinweis">Leer = kinderlos, Pflegeversicherung dann 4,2 %.</p>
+    <div class="feld"><label for="kinder">Geburtsjahr Ihrer Kinder</label>
+      <div class="eingabe"><input type="text" id="kinder" placeholder="2004, 03.2008" inputmode="decimal"></div>
+      <p class="hinweis">Leer = kinderlos, Pflegeversicherung dann <span data-wert="pvOhne">4,2 %</span>. Geburtsjahr genügt; mit Monat (03.2004) rechnet die App den Abschlag für Kinder unter 25 genauer.</p>
       <details class="info"><summary>Wozu?</summary><p>Wer Kinder hat, zahlt weniger Pflegeversicherung. Ab dem zweiten Kind wird es für jedes Kind unter 25 Jahren noch etwas weniger. Die Geburtsjahre stehen zum Beispiel in der Geburtsurkunde.</p></details>
     </div>
     <div class="feld"><label for="kv_art">Krankenversicherung im Ruhestand</label>
@@ -191,7 +191,7 @@
     </div>
     <div class="feld"><label for="kv_zusatz">Zusatzbeitrag Krankenkasse<span class="sr"> in %</span></label>
       <div class="eingabe mit kurz zahl"><input type="text" id="kv_zusatz" inputmode="decimal" placeholder="2,9"><span class="einheit" aria-hidden="true">%</span></div>
-      <p class="hinweis" id="kv-hint">Leer: Durchschnitt 2,9 %.</p>
+      <p class="hinweis" id="kv-hint">Leer: Durchschnitt aller Krankenkassen.</p>
       <details class="info"><summary>Wo steht das?</summary><p>Jede Krankenkasse hat ihren eigenen Zusatzbeitrag. Er steht auf der Website Ihrer Kasse und im Brief, mit dem sie eine Änderung ankündigt. Wenn Sie ihn nicht kennen: leer lassen, dann rechnet die App mit dem amtlichen Durchschnitt.</p></details>
     </div>
     <div class="feld"><label for="kirchensteuer">Kirchensteuer<span class="sr"> in %</span></label>

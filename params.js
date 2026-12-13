@@ -94,7 +94,7 @@
     },
     // Betriebsrenten und Zusatzversorgung (z. B. VBL) sind Versorgungsbezüge (KVdR-Pflichtversicherte)
     versorgung: {
-      bezugsgroesseMonat: { wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
+      bezugsgroesseMonat: { jahr: 2026, wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
       // Bezugsgröße nach Jahr: gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf. Freibetrag KV und PV-Grenze = 1/20 davon.
       bezugsgroesse2027: { jahr: 2027, wert: 4130, status: "entwurf", quelle: Q.tk27, hinweis: "Bundesrat hat am 20.11.2026 zugestimmt; Verkündung im Bundesgesetzblatt noch nicht geprüft. Dann ab 1.1.2027 Freibetrag/Grenze 4.130 € ÷ 20 = 206,50 €." },
       anteilBezugsgroesse: { wert: 20, status: "festgelegt", quelle: Q.tkVb, hinweis: "Grenze = 1/20 der monatlichen Bezugsgröße." },
@@ -118,8 +118,8 @@
 
     // Einkommensteuer
     steuer: {
-      // Ertragsanteil § 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG, nach vollendetem Lebensjahr bei Rentenbeginn (Auszug 60–70)
-      ertragsanteil: { tabelle: { 60: 22, 61: 22, 62: 21, 63: 20, 64: 19, 65: 18, 66: 18, 67: 17, 68: 16, 69: 15, 70: 15 }, status: "gesetz", quelle: Q.estg(22) },
+      // Ertragsanteil § 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG, nach vollendetem Lebensjahr bei Rentenbeginn (vollständig 0 bis „ab 97“)
+      ertragsanteil: { tabelle: { 0: 59, 1: 59, 2: 58, 3: 58, 4: 57, 5: 57, 6: 56, 7: 56, 8: 56, 9: 55, 10: 55, 11: 54, 12: 54, 13: 53, 14: 53, 15: 52, 16: 52, 17: 51, 18: 51, 19: 50, 20: 50, 21: 49, 22: 49, 23: 48, 24: 48, 25: 47, 26: 47, 27: 46, 28: 45, 29: 45, 30: 44, 31: 44, 32: 43, 33: 42, 34: 42, 35: 41, 36: 40, 37: 40, 38: 39, 39: 38, 40: 38, 41: 37, 42: 36, 43: 35, 44: 35, 45: 34, 46: 33, 47: 33, 48: 32, 49: 31, 50: 30, 51: 29, 52: 29, 53: 28, 54: 27, 55: 26, 56: 26, 57: 25, 58: 24, 59: 23, 60: 22, 61: 22, 62: 21, 63: 20, 64: 19, 65: 18, 66: 18, 67: 17, 68: 16, 69: 15, 70: 15, 71: 14, 72: 13, 73: 13, 74: 12, 75: 11, 76: 10, 77: 10, 78: 9, 79: 9, 80: 8, 81: 7, 82: 7, 83: 6, 84: 6, 85: 5, 86: 5, 87: 5, 88: 4, 89: 4, 90: 4, 91: 4, 92: 3, 93: 3, 94: 2, 95: 2, 96: 2, 97: 1 }, ab: 97, status: "gesetz", quelle: Q.estg(22) },
       besteuerungsanteil: { basisJahr: 2023, basisWert: 0.825, schritt: 0.005, vollAb: 2058, status: "gesetz", quelle: Q.estg(22), quelle2: Q.drvSteuer },
       werbungskostenPauschale: { wert: 102, status: "gesetz", quelle: Q.estg("9a") },
       sonderausgabenPauschale: { wert: 36, status: "gesetz", quelle: Q.estg("10c") },

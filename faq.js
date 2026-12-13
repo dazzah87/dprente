@@ -75,6 +75,34 @@
     },
   ];
 
+  // Zahlen in den Antworten kommen aus params.js, damit sie bei einer Wertänderung nicht still veralten
+  const P = root.DP_PARAMS || (typeof require !== "undefined" ? require("./params.js") : null);
+  const de = (x, d = 2) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: d });
+  const proz = (x, d = 2) => de(x * 100, d) + " %";
+  const euro = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const rwNeu = P.rentenwerte[P.rentenwerte.length - 1];
+  // Freibetrag/Grenze für Versorgungsbezüge: 1/20 der Bezugsgröße des laufenden Jahres (Entwurf zählt nicht)
+  const V = P.versorgung, b27 = V.bezugsgroesse2027;
+  const bg = b27 && b27.status !== "entwurf" && new Date().getFullYear() >= b27.jahr ? b27 : V.bezugsgroesseMonat;
+  const W = {
+    fb: euro(bg.wert / V.anteilBezugsgroesse.wert),
+    fbJahr: String(bg.jahr),
+    zf: proz(P.zugangsfaktor.proMonatFrueher, 1),
+    vblMax: proz(P.versorgung.vblAbschlagHoechstens.wert, 1),
+    rw: euro(rwNeu.wert),
+    rwAb: `${Number(rwNeu.ab.slice(8))}. ${["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"][Number(rwNeu.ab.slice(5, 7)) - 1]} ${rwNeu.ab.slice(0, 4)}`,
+    abschlag48: proz(48 * P.zugangsfaktor.proMonatFrueher, 1),
+    kv: proz(P.kv.allgemein.wert, 1),
+    pv: proz(P.pv.satz.wert, 1),
+    pvOhne: proz(P.pv.satz.wert + P.pv.kinderlosZuschlag.wert, 1),
+    ba26: proz(P.steuer.besteuerungsanteil.basisWert + P.steuer.besteuerungsanteil.schritt * (2026 - P.steuer.besteuerungsanteil.basisJahr), 1),
+    baSchritt: de(P.steuer.besteuerungsanteil.schritt * 100) + " Punkte",
+    baVoll: String(P.steuer.besteuerungsanteil.vollAb),
+    ea63: P.steuer.ertragsanteil.tabelle[63] + " %",
+    ea67: P.steuer.ertragsanteil.tabelle[67] + " %",
+    vblJe: proz(P.versorgung.vblAbschlagJeMonat.wert, 1),
+  };
+
   const FAQ = [
     { thema: "Daten besorgen", frage: "Woher kommen die Zahlen, mit denen die App rechnet?", antwort: "Zwei Quellen. <b>Ihre Angaben</b> stammen aus Ihren Unterlagen, vor allem der Renteninformation; sie bleiben auf Ihrem Gerät. <b>Die Rechenwerte</b> (aktueller Rentenwert, Altersgrenzen, Abschläge, Beiträge zur Kranken- und Pflegeversicherung, Steuer) stammen aus Gesetzen und amtlichen Bekanntmachungen: gesetze-im-internet.de, Deutsche Rentenversicherung, Bundesgesundheitsministerium, Bundesregierung. Jeder Wert steht mit Link unter Hilfe › Rechenwerte und Quellen. Ein automatischer Wächter prüft jede Woche, ob die Quellen noch dasselbe sagen.", quellen: [Q.s64, Q.drvAnp] },
     { thema: "Daten besorgen", frage: "Woher bekomme ich meine Rentendaten?", antwort: `Am einfachsten aus der Renteninformation, die die Rentenversicherung ab dem 27. Geburtstag jedes Jahr schickt. Online zeigt die Digitale Rentenübersicht dieselben Werte und dazu angebundene Betriebs- und Privatrenten. Anleitung unter „Meine Daten“.`, quellen: [Q.drvPost, Q.rueStart] },
@@ -86,21 +114,22 @@
     { thema: "Daten besorgen", frage: "Welche Zahlen aus der Renteninformation trage ich wo ein?", antwort: "Im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ stehen zwei Beträge. Der kleinere ist die Rentenanwartschaft aus den bisher gezahlten Beiträgen: in das Feld „Rentenanwartschaft“. Der größere ist die Hochrechnung, wenn Sie bis zur Regelaltersgrenze weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre: in das Feld „Hochrechnung“. Die „Rente wegen voller Erwerbsminderung“ braucht die App nicht. Ihre Versicherungsjahre stehen nicht in der Renteninformation, sondern im Versicherungsverlauf, den Sie mit der ersten Renteninformation bekommen haben.", quellen: [Q.drvPost] },
     { thema: "Früher in Rente", frage: "Kann ich den Abschlag mit einer Einzahlung ausgleichen?", antwort: "Ja. Ab 50 Jahren können Sie zusätzliche Beiträge einzahlen, die den Abschlag ganz oder teilweise ausgleichen. Dafür müssen Sie die Voraussetzungen für eine vorgezogene Altersrente erfüllen. Zuerst beantragen Sie bei der Rentenversicherung eine Auskunft, wie hoch die Zahlung höchstens sein darf; diese Auskunft verpflichtet Sie zu nichts. Zahlen können Sie einmal oder in Teilbeträgen, bis zur Regelaltersgrenze. Gezahlte Beiträge werden nicht erstattet. Den Betrag rechnet die App nicht aus, weil er von den Rechengrößen des Zahlungsjahres abhängt: Er steht in der Auskunft.", quellen: [Q.drvAusgleich, Q.s187a] },
     { thema: "Früher in Rente", frage: "Darf ich neben einer früheren Altersrente arbeiten?", antwort: "Ja. Seit dem 1. Januar 2023 können Sie unbegrenzt zu Ihrer Altersrente hinzuverdienen, auch zu einer vorgezogenen Altersrente. Die Rente wird deshalb nicht gekürzt. Der Lohn erhöht aber Ihre Steuer; die App rechnet ihn nicht ein. Wenn Sie ihn berücksichtigen möchten, tragen Sie ihn unter „Weitere Einkünfte“ ein.", quellen: [Q.drvHinzu] },
-    { thema: "Abzüge und Genauigkeit", frage: "Wie werden Betriebsrenten und die VBL berechnet?", antwort: "Betriebsrenten und die Zusatzversorgung im öffentlichen Dienst (zum Beispiel VBL) sind Versorgungsbezüge. Krankenversicherung: allgemeiner Beitragssatz plus Zusatzbeitrag, voll von Ihnen, aber nur auf den Teil über dem Freibetrag von 197,75 € im Monat (2026). Der Freibetrag gilt einmal für alle Verträge zusammen und nur für Pflichtversicherte. Pflegeversicherung: auf den ganzen Betrag, sobald er 1/20 der Bezugsgröße (197,75 €) übersteigt. Steuer: Sie wählen je Vertrag „voll“, „nur Ertragsanteil“ (z. B. 20 % bei Beginn mit 63, 17 % mit 67) oder „teils“. Welcher Teil wie besteuert wird, steht in der Mitteilung Ihres Versorgungsträgers nach § 22 Nr. 5 Satz 7 EStG. Früher in Rente: Die VBL kürzt um 0,3 % je Monat, für den der Zugangsfaktor der gesetzlichen Rente gemindert ist, höchstens um 10,8 %. Für andere Verträge tragen Sie die Kürzung aus Ihren Vertragsbedingungen ein.", quellen: [Q.tkVb, Q.tkBav, Q.svbezgrv26, Q.vblSatzung, Q.estg22] },
+    { thema: "Abzüge und Genauigkeit", frage: "Wie werden Betriebsrenten und die VBL berechnet?", antwort: "Betriebsrenten und die Zusatzversorgung im öffentlichen Dienst (zum Beispiel VBL) sind Versorgungsbezüge. Krankenversicherung: allgemeiner Beitragssatz plus Zusatzbeitrag, voll von Ihnen, aber nur auf den Teil über dem Freibetrag von " + W.fb + " im Monat (" + W.fbJahr + "). Der Freibetrag gilt einmal für alle Verträge zusammen und nur für Pflichtversicherte. Pflegeversicherung: auf den ganzen Betrag, sobald er 1/20 der Bezugsgröße (" + W.fb + ") übersteigt. Steuer: Sie wählen je Vertrag „voll“, „nur Ertragsanteil“ (z. B. " + W.ea63 + " bei Beginn mit 63, " + W.ea67 + " mit 67) oder „teils“. Welcher Teil wie besteuert wird, steht in der Mitteilung Ihres Versorgungsträgers nach § 22 Nr. 5 Satz 7 EStG. Früher in Rente: Die VBL kürzt um " + W.vblJe + " je Monat, für den der Zugangsfaktor der gesetzlichen Rente gemindert ist, höchstens um " + W.vblMax + ". Für andere Verträge tragen Sie die Kürzung aus Ihren Vertragsbedingungen ein.", quellen: [Q.tkVb, Q.tkBav, Q.svbezgrv26, Q.vblSatzung, Q.estg22] },
     { thema: "Daten besorgen", frage: "Wo finde ich die Höhe meiner Betriebsrenten und der VBL?", antwort: "Die VBL schickt einen jährlichen Kontoauszug, im Kundenportal „Meine VBL“ ist er jederzeit abrufbar. Alle Verträge zusammen zeigt die Digitale Rentenübersicht: Sie enthält neben der gesetzlichen Rente auch betriebliche und private Ansprüche. Sonst hilft die jährliche Mitteilung Ihrer Pensionskasse oder Direktversicherung.", quellen: [Q.vbl, Q.drvRi] },
     { thema: "Begriffe", frage: "Was bedeutet „Rentenanwartschaft“?", antwort: "Die monatliche Rente, die Sie bekämen, wenn ab heute keine Beiträge mehr gezahlt würden. Es ist ein Bruttobetrag.", quellen: [Q.drvPost] },
     { thema: "Begriffe", frage: "Was bedeutet die Hochrechnung der Regelaltersrente?", antwort: "Die voraussichtliche Rente bei Regelaltersgrenze, wenn Sie weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre. Auch das ist ein Bruttobetrag, Krankenversicherung, Pflegeversicherung und Steuern gehen noch ab.", quellen: [Q.drvPost] },
-    { thema: "Begriffe", frage: "Was sind Entgeltpunkte?", antwort: "Die Rente ist Entgeltpunkte × Zugangsfaktor × Rentenartfaktor × aktueller Rentenwert. Ein Entgeltpunkt ist seit 1. Juli 2026 42,52 € Monatsrente wert. Wer ein Jahr lang genau den Durchschnittsverdienst hat, bekommt einen Punkt.", quellen: [Q.s64, Q.drvAnp] },
-    { thema: "Früher in Rente", frage: "Wie viel kostet es, früher in Rente zu gehen?", antwort: "Für jeden Monat vor der Altersgrenze sinkt die Rente um 0,3 %, lebenslang. Mit 63 statt 67 sind das 48 Monate, also 14,4 %. Dazu kommen die Entgeltpunkte, die Sie in den fehlenden Jahren nicht mehr sammeln.", quellen: [Q.s77] },
+    { thema: "Begriffe", frage: "Was sind Entgeltpunkte?", antwort: "Die Rente ist Entgeltpunkte × Zugangsfaktor × Rentenartfaktor × aktueller Rentenwert. Ein Entgeltpunkt ist seit " + W.rwAb + " " + W.rw + " Monatsrente wert. Wer ein Jahr lang genau den Durchschnittsverdienst hat, bekommt einen Punkt.", quellen: [Q.s64, Q.drvAnp] },
+    { thema: "Früher in Rente", frage: "Wie viel kostet es, früher in Rente zu gehen?", antwort: "Für jeden Monat vor der Altersgrenze sinkt die Rente um " + W.zf + ", lebenslang. Mit 63 statt 67 sind das 48 Monate, also " + W.abschlag48 + ". Dazu kommen die Entgeltpunkte, die Sie in den fehlenden Jahren nicht mehr sammeln.", quellen: [Q.s77] },
     { thema: "Früher in Rente", frage: "Wann kann ich frühestens in Rente gehen?", antwort: "Ab Jahrgang 1964: mit 35 Versicherungsjahren ab 63 mit Abschlag, mit 45 Jahren ab 65 ohne Abschlag, bei Schwerbehinderung und 35 Jahren ab 62 mit Abschlag oder ab 65 ohne. Ältere Jahrgänge haben Übergangswerte, die App berücksichtigt sie.", quellen: [Q.s36, Q.s38, Q.s37, Q.s50] },
     { thema: "Früher in Rente", frage: "Ab wann wird die Rente gezahlt?", antwort: "Ab dem Kalendermonat, zu dessen Beginn alle Voraussetzungen erfüllt sind, wenn Sie innerhalb von drei Monaten den Antrag stellen. Später beantragt, beginnt die Rente erst im Antragsmonat.", quellen: [Q.s99] },
-    { thema: "Abzüge und Genauigkeit", frage: "Was geht von der Bruttorente ab?", antwort: "Die Hälfte des Krankenkassenbeitrags (14,6 % plus Zusatzbeitrag), die andere Hälfte zahlt die Rentenversicherung. Die Pflegeversicherung (3,6 %, kinderlos 4,2 %) zahlen Rentner allein. Dazu kommt gegebenenfalls Einkommensteuer.", quellen: [Q.bmg, Q.sgb11_59] },
-    { thema: "Abzüge und Genauigkeit", frage: "Muss ich auf die Rente Steuern zahlen?", antwort: "Ein Teil der Rente ist steuerpflichtig. Bei Rentenbeginn 2026 sind es 84 %, für jeden späteren Jahrgang 0,5 Punkte mehr, ab 2058 100 %. Der steuerfreie Betrag bleibt danach in Euro fest. Steuer fällt nur an, wenn das zu versteuernde Einkommen über dem Grundfreibetrag liegt.", quellen: [Q.e22] },
+    { thema: "Abzüge und Genauigkeit", frage: "Was geht von der Bruttorente ab?", antwort: "Die Hälfte des Krankenkassenbeitrags (" + W.kv + " plus Zusatzbeitrag), die andere Hälfte zahlt die Rentenversicherung. Die Pflegeversicherung (" + W.pv + ", kinderlos " + W.pvOhne + ") zahlen Rentner allein. Dazu kommt gegebenenfalls Einkommensteuer.", quellen: [Q.bmg, Q.sgb11_59] },
+    { thema: "Abzüge und Genauigkeit", frage: "Muss ich auf die Rente Steuern zahlen?", antwort: "Ein Teil der Rente ist steuerpflichtig. Bei Rentenbeginn 2026 sind es " + W.ba26 + ", für jeden späteren Jahrgang " + W.baSchritt + " mehr, ab " + W.baVoll + " 100 %. Der steuerfreie Betrag bleibt danach in Euro fest. Steuer fällt nur an, wenn das zu versteuernde Einkommen über dem Grundfreibetrag liegt.", quellen: [Q.e22] },
     { thema: "Abzüge und Genauigkeit", frage: "Wie genau ist das Ergebnis?", antwort: "Es ist eine Orientierung mit heutigen Werten. Künftige Rentenerhöhungen, Beitrags- und Steueränderungen sind nicht eingerechnet. <b>Inflation:</b> Alle Beträge sind in heutigen Euro, also mit der Kaufkraft von heute. Bis zum Rentenbeginn steigen meist Preise und Renten; wie stark, weiß heute niemand. Deshalb rechnet die App keine geschätzte Inflation ein. Verbindlich ist nur die Rentenauskunft der Deutschen Rentenversicherung.", quellen: [Q.drvPost] },
   ];
 
   root.DP_FAQ = FAQ;
+  root.DP_WERTE = W;
   root.DP_WEGE = WEGE;
   root.DP_QUELLEN = Q;
-  if (typeof module !== "undefined") module.exports = { FAQ, WEGE, Q };
+  if (typeof module !== "undefined") module.exports = { FAQ, WEGE, Q, W };
 })(typeof globalThis !== "undefined" ? globalThis : this);

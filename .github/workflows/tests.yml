@@ -6,8 +6,8 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Unit- und Beleg-Tests mit Abdeckung
@@ -15,11 +15,11 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Playwright installieren (feste Version, nur Chromium)
-        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
-      - name: Browser-Test (iPhone und Desktop)
+      - name: Playwright und axe-core installieren (feste Versionen, nur Chromium)
+        run: npm install --no-save --no-package-lock playwright@1.63.0 axe-core@4.14.1 && npx playwright install --with-deps chromium
+      - name: Browser-Test (iPhone und Desktop, Barrierefreiheit mit axe)
         run: node tests/e2e.js

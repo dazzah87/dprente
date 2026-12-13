@@ -87,7 +87,7 @@
   // Text im Datumsfeld, aber kein vollständiges Datum: sagen, wie es aussehen soll
   const datumHinweis = (id) => ($(id).value.trim() ? "Geburtsdatum vollständig als TT.MM.JJJJ (vierstelliges Jahr)" : "Geburtsdatum");
   function fuerRechnung(p) {
-    return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[^0-9]+/).filter(Boolean).map(Number) };
+    return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[,;\s]+/).filter(Boolean) };
   }
 
   const eur = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 0 }) + " €";
@@ -202,7 +202,7 @@
       $("f-brutto").textContent = eur(r.bruttoGesamt);
       $("f-brutto-d").textContent = diff(r.bruttoGesamt, reg.bruttoGesamt);
       $("f-abschlag").innerHTML = r.monateFrueh ? `<em>${esc(C.pct(1 - r.zugangsfaktor, 1))}</em>` : r.zuschlagMonate ? `+ ${esc(C.pct(r.zugangsfaktor - 1, 1))}` : "keiner";
-      $("f-abschlag-d").textContent = r.monateFrueh ? `${r.monateFrueh} Monate × 0,3 %` : r.zuschlagMonate ? `Zuschlag: ${r.zuschlagMonate} Monate × 0,5 %` : "abschlagsfrei";
+      $("f-abschlag-d").textContent = r.monateFrueh ? `${r.monateFrueh} Monate × ${C.pct(P.zugangsfaktor.proMonatFrueher, 1)}` : r.zuschlagMonate ? `Zuschlag: ${r.zuschlagMonate} Monate × ${C.pct(P.zugangsfaktor.proMonatSpaeter, 1)}` : "abschlagsfrei";
       const minus20 = (reg.netto - r.netto) * 240;
       $("f-20").textContent = minus20 > 0 ? eur(minus20) : "–";
       const be = C.breakEven(r, reg);
@@ -269,7 +269,7 @@
     const bars = liste.map((r, i) => {
       const v = r.moeglich ? r.netto : max * 0.08;
       const bh = (v / max) * (h - pad * 2);
-      const fill = i === idx ? "var(--pink)" : !r.moeglich ? "var(--grau)" : i === regelIdx ? "var(--stark)" : "var(--sky)";
+      const fill = i === idx ? "var(--c-kv)" : !r.moeglich ? "var(--grau)" : i === regelIdx ? "var(--stark)" : "var(--c-netto)";
       return `<rect x="${(i * bw + bw * 0.12).toFixed(1)}" y="${(h - pad - bh).toFixed(1)}" width="${Math.max(1, bw * 0.76).toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}" data-i="${i}"/>`;
     }).join("");
     const lbl = (i, t, anchor) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h - 4}" fill="var(--soft)" font-size="13" text-anchor="${anchor}">${esc(t)}</text>`;
@@ -320,6 +320,8 @@
   function faq() {
     const L = (q) => link(q.url, q.titel);
     // Direktlinks in den „Wo steht das?“-Hinweisen: nur feste Quellen aus faq.js, über link()
+    // Zahlen in festen Texten aus params.js (über faq.js), Vorgabe im HTML nur als Rückfall
+    document.querySelectorAll("[data-wert]").forEach((e) => { const w = (window.DP_WERTE || {})[e.dataset.wert]; if (w != null) e.textContent = w; });
     document.querySelectorAll("[data-quelle]").forEach((e) => { const q = (window.DP_QUELLEN || {})[e.dataset.quelle]; if (q) e.innerHTML = link(q.url, q.titel); });
     $("faq-list").className = "faq";
     // Nach Thema gruppiert, kompakt: nur die Fragen sichtbar, Antwort per Antippen
@@ -330,19 +332,21 @@
   function quellen() {
     $("q-stand").textContent = `Stand der Werte: ${P.stand.split("-").reverse().join(".")}. Entwürfe werden angezeigt, aber nicht verrechnet.`;
     const pr = (x) => C.pct(x, 2);
+    const pk = (x) => (x * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Punkte";
+    const ganz = (x) => x.toLocaleString("de-DE") + " €";
     const z = [
       ...P.rentenwerte.map((r) => ["Aktueller Rentenwert ab " + r.ab.split("-").reverse().join("."), eur2(r.wert), r.status, r.quelle]),
-      ["Rentenartfaktor Altersrente", "1,0", P.rentenartfaktor.status, P.rentenartfaktor.quelle],
-      ["Zugangsfaktor je Monat früher / später", "− 0,003 / + 0,005", P.zugangsfaktor.status, P.zugangsfaktor.quelle],
+      ["Rentenartfaktor Altersrente", C.num(P.rentenartfaktor.wert, 1), P.rentenartfaktor.status, P.rentenartfaktor.quelle],
+      ["Zugangsfaktor je Monat früher / später", `− ${C.num(P.zugangsfaktor.proMonatFrueher, 3)} / + ${C.num(P.zugangsfaktor.proMonatSpaeter, 3)}`, P.zugangsfaktor.status, P.zugangsfaktor.quelle],
       ["Rentenbeginn", "Monat, zu dessen Beginn das Alter erreicht ist", P.rentenbeginn.status, P.rentenbeginn.quelle],
-      ["Regelaltersgrenze ab Jahrgang 1964", "67 Jahre", P.regelalter.status, P.regelalter.quelle[0]],
-      ["Langjährig Versicherte (35 J.)", "abschlagsfrei 67, frühestens 63", P.langjaehrig.status, P.langjaehrig.quelle[0]],
-      ["Schwerbehinderte (35 J.)", "abschlagsfrei 65, frühestens 62", P.schwerbehindert.status, P.schwerbehindert.quelle[0]],
-      ["Besonders langjährig (45 J.)", "abschlagsfrei 65, nicht früher", P.besondersLangjaehrig.status, P.besondersLangjaehrig.quelle[0]],
+      ["Regelaltersgrenze ab Jahrgang 1964", `${P.regelalter.ab1964[0]} Jahre`, P.regelalter.status, P.regelalter.quelle[0]],
+      ["Langjährig Versicherte (35 J.)", `abschlagsfrei ${P.langjaehrig.ab1964[0]}, frühestens ${P.langjaehrig.fruehestens[0]}`, P.langjaehrig.status, P.langjaehrig.quelle[0]],
+      ["Schwerbehinderte (35 J.)", `abschlagsfrei ${P.schwerbehindert.ab1964.grenze[0]}, frühestens ${P.schwerbehindert.ab1964.frueh[0]}`, P.schwerbehindert.status, P.schwerbehindert.quelle[0]],
+      ["Besonders langjährig (45 J.)", `abschlagsfrei ${P.besondersLangjaehrig.ab1964[0]}, nicht früher`, P.besondersLangjaehrig.status, P.besondersLangjaehrig.quelle[0]],
       ["KV allgemeiner Beitragssatz", pr(P.kv.allgemein.wert), P.kv.allgemein.status, P.kv.allgemein.quelle],
       ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
       ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
-      ["Bezugsgröße 2026 je Monat", eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
+      [`Bezugsgröße ${P.versorgung.bezugsgroesseMonat.jahr} je Monat`, eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
       ["Bezugsgröße 2027 je Monat (gilt erst nach Verkündung)", eur2(P.versorgung.bezugsgroesse2027.wert), P.versorgung.bezugsgroesse2027.status, P.versorgung.bezugsgroesse2027.quelle],
       ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(P.versorgung.freibetragKV.wert), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
@@ -350,18 +354,18 @@
       ["VBL / Zusatzversorgung öffentlicher Dienst", "zählt wie Betriebsrente", P.versorgung.zusatzversorgungZaehlt.status, P.versorgung.zusatzversorgungZaehlt.quelle],
       ["Privat krankenversichert: Zuschuss der Rentenversicherung", "halber allg. Satz + halber Ø-Zusatzbeitrag, höchstens ½ Beitrag", P.kv.pkvZuschuss.status, P.kv.pkvZuschuss.quelle],
       ["VBL: Kürzung bei früherem Beginn", pr(P.versorgung.vblAbschlagJeMonat.wert) + " je Monat, höchstens " + pr(P.versorgung.vblAbschlagHoechstens.wert), P.versorgung.vblAbschlagJeMonat.status, P.versorgung.vblAbschlagJeMonat.quelle],
-      ["Ertragsanteil (§ 22 EStG), Beginn mit 60 / 63 / 67 / 70", [60, 63, 67, 70].map(a => P.steuer.ertragsanteil.tabelle[a] + " %").join(" / "), P.steuer.ertragsanteil.status, P.steuer.ertragsanteil.quelle],
+      ["Ertragsanteil (§ 22 EStG), Beginn mit 60 / 63 / 67 / 70 / 75", [60, 63, 67, 70, 75].map(a => P.steuer.ertragsanteil.tabelle[a] + " %").join(" / "), P.steuer.ertragsanteil.status, P.steuer.ertragsanteil.quelle],
       ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, P.pv.satz.quelle],
-      ["PV Zuschlag kinderlos", "+ 0,6 Punkte", P.pv.kinderlosZuschlag.status, P.pv.kinderlosZuschlag.quelle],
-      ["PV Zuschlag kinderlos ab 2027", "+ 0,9 Punkte", P.pv.kinderlosZuschlagEntwurf2027.status, P.pv.kinderlosZuschlagEntwurf2027.quelle],
-      ["PV Abschlag je Kind (2.–5., unter 25)", "− 0,25 Punkte", P.pv.abschlagJeKind.status, P.pv.abschlagJeKind.quelle],
-      ["Besteuerungsanteil", "84 % (2026), + 0,5 Punkte je Jahr, 100 % ab 2058", P.steuer.besteuerungsanteil.status, P.steuer.besteuerungsanteil.quelle],
-      ["Werbungskosten-Pauschbetrag", "102 €", P.steuer.werbungskostenPauschale.status, P.steuer.werbungskostenPauschale.quelle],
-      ["Sonderausgaben-Pauschbetrag", "36 €", P.steuer.sonderausgabenPauschale.status, P.steuer.sonderausgabenPauschale.quelle],
+      ["PV Zuschlag kinderlos", "+ " + pk(P.pv.kinderlosZuschlag.wert), P.pv.kinderlosZuschlag.status, P.pv.kinderlosZuschlag.quelle],
+      ["PV Zuschlag kinderlos ab 2027", "+ " + pk(P.pv.kinderlosZuschlagEntwurf2027.wert), P.pv.kinderlosZuschlagEntwurf2027.status, P.pv.kinderlosZuschlagEntwurf2027.quelle],
+      [`PV Abschlag je Kind (${P.pv.abschlagJeKind.abKind}.–${P.pv.abschlagJeKind.bisKind}., unter ${P.pv.abschlagJeKind.unterAlter})`, "− " + pk(P.pv.abschlagJeKind.wert), P.pv.abschlagJeKind.status, P.pv.abschlagJeKind.quelle],
+      ["Besteuerungsanteil", `${pr(C.besteuerungsanteil(2026))} (2026), + ${pk(P.steuer.besteuerungsanteil.schritt)} je Jahr, 100 % ab ${P.steuer.besteuerungsanteil.vollAb}`, P.steuer.besteuerungsanteil.status, P.steuer.besteuerungsanteil.quelle],
+      ["Werbungskosten-Pauschbetrag", ganz(P.steuer.werbungskostenPauschale.wert), P.steuer.werbungskostenPauschale.status, P.steuer.werbungskostenPauschale.quelle],
+      ["Sonderausgaben-Pauschbetrag", ganz(P.steuer.sonderausgabenPauschale.wert), P.steuer.sonderausgabenPauschale.status, P.steuer.sonderausgabenPauschale.quelle],
       ["KV/PV als Sonderausgaben", "voll", P.steuer.vorsorgeKvPv.status, P.steuer.vorsorgeKvPv.quelle],
-      ["Grundfreibetrag 2026", "12.348 €", P.steuer.tarif2026.status, P.steuer.tarif2026.quelle],
-      ["Grundfreibetrag 2027", "12.564 €", P.steuer.grundfreibetrag2027Entwurf.status, P.steuer.grundfreibetrag2027Entwurf.quelle],
-      ["Soli-Freigrenze", "20.350 € Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
+      ["Grundfreibetrag 2026", ganz(P.steuer.tarif2026.grundfreibetrag), P.steuer.tarif2026.status, P.steuer.tarif2026.quelle],
+      ["Grundfreibetrag 2027", ganz(P.steuer.grundfreibetrag2027Entwurf.wert), P.steuer.grundfreibetrag2027Entwurf.status, P.steuer.grundfreibetrag2027Entwurf.quelle],
+      ["Soli-Freigrenze", ganz(P.steuer.soliFreigrenze.wert) + " Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
     ];
     const label = { gesetz: "Gesetz", festgelegt: "festgelegt", entwurf: "Entwurf, nicht verrechnet" };
     $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${link(q.url, q.titel)}</td></tr>`).join("");
@@ -528,7 +532,7 @@
     const hell = istHell();
     for (const b of document.querySelectorAll("button.thema")) {
       b.textContent = hell ? "☾ Dunkel" : "☀ Hell";
-      b.setAttribute("aria-label", hell ? "Dunkles Farbschema verwenden" : "Helles Farbschema verwenden");
+      b.setAttribute("aria-label", hell ? "Dunkel: zum dunklen Farbschema wechseln" : "Hell: zum hellen Farbschema wechseln");
     }
     draw();
   }

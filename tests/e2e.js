@@ -146,6 +146,24 @@ srv.listen(0, async () => {
       ok(errs.length === 0, "Einlesen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }
+    // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen
+    {
+      const axeQuelle = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+      const alle = [];
+      for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1280, height: 900 } }]]) {
+        for (const schema of ["light", "dark"]) {
+          const ctx = await b.newContext({ ...opts, colorScheme: schema, bypassCSP: true }); const p = await ctx.newPage();
+          await p.goto(url); await p.click("#wiz-skip");
+          await p.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
+          await p.waitForTimeout(900); // Übergänge abwarten (Farben, Balken)
+          await p.evaluate(axeQuelle);
+          const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`));
+          if (v.length) alle.push(`${name} ${schema}: ${v.join(" | ")}`); else console.log(`ok - Barrierefreiheit ${name} ${schema === "light" ? "hell" : "dunkel"}: keine axe-Verstöße`);
+          await ctx.close();
+        }
+      }
+      ok(alle.length === 0, "Barrierefreiheit (axe): " + alle.join(" || "));
+    }
   } catch (e) { console.error(e.message); process.exitCode = 1; }
   await b.close(); srv.close();
 });

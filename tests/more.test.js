@@ -449,3 +449,71 @@ test("datumMaske(): Punkte werden beim Tippen gesetzt, eigene Punkte bleiben", (
   assert.equal(U.datumMaske(null), "");
   assert.equal(U.datumLesen(U.datumMaske("18111987")), "1987-11-18");
 });
+
+// Audit #8: Zahlen aus params.js dürfen in Anzeigetexten nicht fest eingetippt sein (sonst veralten sie still).
+test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js; Rückfallwerte im HTML = params.js", () => {
+  const fs = require("fs"), path = require("path");
+  
+  const { W } = require("../faq.js");
+  const de = (x, d = 2) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: d });
+  const proz = (x) => de(x * 100) + " %", pkt = (x) => de(x * 100) + " Punkte", euro2 = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 2 });
+  const verboten = new Set([
+    proz(P.kv.allgemein.wert), proz(P.pv.satz.wert), proz(P.pv.satz.wert + P.pv.kinderlosZuschlag.wert),
+    pkt(P.pv.kinderlosZuschlag.wert), pkt(P.pv.kinderlosZuschlagEntwurf2027.wert), pkt(P.pv.abschlagJeKind.wert),
+    proz(P.zugangsfaktor.proMonatFrueher), proz(P.zugangsfaktor.proMonatSpaeter), de(P.zugangsfaktor.proMonatFrueher, 3), de(P.zugangsfaktor.proMonatSpaeter, 3),
+    proz(P.versorgung.vblAbschlagHoechstens.wert), euro2(P.versorgung.freibetragKV.wert), euro2(P.versorgung.bezugsgroesse2027.wert / 20),
+    ...P.rentenwerte.map((r) => euro2(r.wert)), ...P.kv.zusatzDurchschnitt.map((z) => proz(z.wert)),
+    de(P.steuer.werbungskostenPauschale.wert) + " €", de(P.steuer.sonderausgabenPauschale.wert) + " €",
+    de(P.steuer.tarif2026.grundfreibetrag), de(P.steuer.grundfreibetrag2027Entwurf.wert), de(P.steuer.soliFreigrenze.wert),
+    de(P.versorgung.bezugsgroesseMonat.wert), de(P.versorgung.bezugsgroesse2027.wert),
+  ]);
+  const ohneKommentare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+  const funde = [];
+  for (const f of ["calc.js", "app.js", "faq.js", "util.js", "einlesen.js", "index.html"]) {
+    let t = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    if (f.endsWith(".js")) t = ohneKommentare(t);
+    else {
+      // Rückfallwerte in <span data-wert="…"> müssen dem Wert aus params.js entsprechen, danach zählen sie nicht
+      for (const m of t.matchAll(/<span data-wert="(\w+)">([^<]*)<\/span>/g)) assert.equal(m[2], W[m[1]], `index.html data-wert="${m[1]}"`);
+      t = t.replace(/<span data-wert="\w+">[^<]*<\/span>/g, "");
+    }
+    for (const v of verboten) if (t.includes(v)) funde.push(`${f}: „${v}“`);
+  }
+  assert.deepEqual(funde, []);
+});
+
+test("PV-Abschlag für Kinder unter 25: nach Monat genau, ohne Monat vorsichtig; Wegfall wird genannt (Audit #14)", () => {
+  // Beginn Regelaltersgrenze 1968-03-15 → 01.04.2035. Zwei Kinder: das zweite zählt für den Abschlag.
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kv_zusatz: 2.9 };
+  const G = C.grenzen(fall.geburtsdatum);
+  assert.equal(C.mStr(G.regel.monat), "04.2035");
+  const satz = (kinder) => Math.round(C.rechne({ ...fall, kinder }, G.regel.monat).pvSatz * 1e4) / 1e4;
+  const voll = Math.round(P.pv.satz.wert * 1e4) / 1e4, mitAbschlag = Math.round((P.pv.satz.wert - P.pv.abschlagJeKind.wert) * 1e4) / 1e4;
+  assert.equal(satz(["2000", "05.2010"]), mitAbschlag);   // wird 25 im Mai 2035: Abschlag im April noch da
+  assert.equal(satz(["2000", "03.2010"]), voll);          // wurde 25 im März 2035: im April kein Abschlag mehr
+  assert.equal(satz(["2000", "04.2010"]), mitAbschlag);   // Monat der Vollendung zählt noch („bis zum Ablauf des Monats“)
+  assert.equal(satz(["2000", "2010"]), voll);              // nur Jahr: vorsichtig bis Januar 2035
+  assert.equal(satz(["2000", "2011"]), mitAbschlag);
+  assert.equal(satz(["2000", "2010-05"]), mitAbschlag);    // ISO-Schreibweise
+  const r = C.rechne({ ...fall, kinder: ["2000", "05.2010"] }, G.regel.monat);
+  assert.match(r.pvText, /ab 06\.2035 entfällt/);
+  // Eingabeprüfung: Jahr oder Monat.Jahr, ungültige Monate werden gemeldet
+  assert.equal(U.profilPruefen({ ...fall, kinder: "1998; 3.2001 2004" }).profil.kinder, "1998, 03.2001, 2004");
+  assert.ok(U.profilPruefen({ ...fall, kinder: "13.2001" }).fehler.some((f) => /Kinder/.test(f)));
+});
+
+test("Ertragsanteil: ganze Tabelle § 22 EStG, auch nach 70 (Audit #13)", () => {
+  const T = P.steuer.ertragsanteil.tabelle;
+  assert.equal(T[71], 14); assert.equal(T[75], 11); assert.equal(T[97], 1); assert.equal(T[0], 59);
+  assert.equal(Object.keys(T).length, 98);
+});
+
+test("Jahreswechsel: Werte gelten nach Datum; Zusatzbeitrag nach heutigem Jahr, nicht nach Beginnjahr (Audit #16, #22)", () => {
+  assert.equal(C.rentenwertAm("2026-06-30").wert, 40.79);
+  assert.equal(C.rentenwertAm("2026-07-01").wert, 42.52);
+  const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: "" };
+  const G = C.grenzen(fall.geburtsdatum);
+  assert.equal(C.rechne(fall, G.regel.monat).kvZusatz, C.zusatzDurchschnitt(2026).wert);
+  // Bezugsgröße: 2027 erst nach Verkündung (Entwurf zählt nicht)
+  assert.equal(C.bezugsgroesse(2027), P.versorgung.bezugsgroesse2027.status === "entwurf" ? P.versorgung.bezugsgroesseMonat.wert : P.versorgung.bezugsgroesse2027.wert);
+});

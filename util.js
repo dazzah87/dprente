@@ -63,9 +63,14 @@
       if (!ok) fehler.push(`${LABEL[f]} muss zwischen ${lo} und ${hi.toLocaleString("de-DE")} liegen.`);
       p[f] = ok ? v : "";
     }
-    const kinder = String(r.kinder ?? "").split(/[^0-9]+/).filter(Boolean).map(Number);
-    const kOk = kinder.filter((k) => k >= 1940 && k <= hj + 1);
-    if (kOk.length !== kinder.length) fehler.push("Geburtsjahre der Kinder: bitte vierstellige Jahre angeben.");
+    // Kinder: Geburtsjahr („1998“) oder Monat und Jahr („03.1998“), getrennt durch Komma, Semikolon oder Leerzeichen
+    const kinder = String(r.kinder ?? "").split(/[,;\s]+/).filter(Boolean);
+    const kOk = kinder.map((k) => {
+      const m = /^(?:(\d{1,2})[./])?(\d{4})$/.exec(k);
+      if (!m || +m[2] < 1940 || +m[2] > hj + 1 || (m[1] && (+m[1] < 1 || +m[1] > 12))) return null;
+      return m[1] ? `${m[1].padStart(2, "0")}.${m[2]}` : m[2];
+    }).filter(Boolean);
+    if (kOk.length !== kinder.length) fehler.push("Kinder: bitte das Geburtsjahr (z. B. 1998) oder Monat und Jahr (z. B. 03.1998) angeben.");
     p.kinder = kOk.slice(0, 20).join(", ");
     p.schwerbehindert = r.schwerbehindert === true;
     // Krankenversicherung im Ruhestand: gesetzlich pflichtversichert (KVdR) oder privat

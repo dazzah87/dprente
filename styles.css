@@ -2,10 +2,10 @@
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hanken-grotesk-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--fokus:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74;--link:#8fd3ff;--pinktext:#ff5c8a;--feld:#06192d;--stark:#ffffff;--grau:#3a5577;--steuer:#c8d6e6;--hauch:rgba(143,211,255,.05);--chev:url(chevron.svg);--schatten:none}
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--fokus:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74;--link:#8fd3ff;--pinktext:#ff86a9;--feld:#06192d;--stark:#ffffff;--grau:#6a86a8;--steuer:#c8d6e6;--c-netto:#8fd3ff;--c-kv:#ff5c8a;--c-pv:#ff9ab6;--hauch:rgba(143,211,255,.05);--chev:url(chevron.svg);--schatten:none}
 /* Helles Schema: folgt dem System, außer der Nutzer hat „dunkel“ gewählt; oder ausdrücklich „hell“ */
-@media(prefers-color-scheme:light){:root:not([data-thema=dunkel]){color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#c9d6e4;--steuer:#9fb2c8;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}}
-:root[data-thema=hell]{color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#c9d6e4;--steuer:#9fb2c8;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}
+@media(prefers-color-scheme:light){:root:not([data-thema=dunkel]){color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#74869c;--steuer:#6f8399;--c-netto:#1f7fc4;--c-kv:#e0406f;--c-pv:#a8244d;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}}
+:root[data-thema=hell]{color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#74869c;--steuer:#6f8399;--c-netto:#1f7fc4;--c-kv:#e0406f;--c-pv:#a8244d;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:72px;background:var(--bg)}
@@ -181,9 +181,9 @@ details[open]>summary~*{animation:auf .3s ease-out}
 /* Auf einen Blick: Brutto-Netto-Stapel, Vergleich, Kennzahlen */
 .stapel{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--bg3);margin:14px 0 8px}
 .stapel i{display:block;height:100%;transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.stapel .s-netto,.legende .s-netto{background:var(--sky)}
-.stapel .s-kv,.legende .s-kv{background:var(--pink)}
-.stapel .s-pv,.legende .s-pv{background:#ff9ab6}
+.stapel .s-netto,.legende .s-netto{background:var(--c-netto)}
+.stapel .s-kv,.legende .s-kv{background:var(--c-kv)}
+.stapel .s-pv,.legende .s-pv{background:var(--c-pv)}
 .stapel .s-st,.legende .s-st{background:var(--steuer)}
 .legende{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft)}
 .legende i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
