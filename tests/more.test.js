@@ -365,9 +365,73 @@ test("riLesen(): findet Anwartschaft, Hochrechnung, Datum, Rentenwert, Geburtsda
 test("riLesen(): Entgeltpunkte und Erwerbsminderungsrente nur zur Kontrolle, mit Plausibilitätsprüfung", () => {
   const t = "Rente wegen voller Erwerbsminderung … 1.402,17 EUR. Ihre bereits erreichte Rentenanwartschaft … 1.250,10 EUR. Entgeltpunkte bisher 29,4003. Der aktuelle Rentenwert beträgt 42,52 EUR.";
   const r = U.riLesen(t);
-  assert.deepEqual(r.kontrolle, { entgeltpunkte: 29.4003, erwerbsminderung: 1402.17 });
+  assert.deepEqual(r.kontrolle, { entgeltpunkte: 29.4003, erwerbsminderung: 1402.17, beginn: "", beitragSelbst: "", beitragArbeitgeber: "" });
   assert.deepEqual(r.hinweise, []);
   const falsch = U.riLesen(t.replace("29,4003", "39,4003"));
   assert.ok(falsch.hinweise.some((h) => /Entgeltpunkte/.test(h)));
   assert.equal(U.riLesen("ohne Punkte").kontrolle.entgeltpunkte, "");
+});
+
+// Anonymisierter Nachbau einer echten Renteninformation (2026): Die Beträge im Kasten stehen im PDF-Text
+// gesammelt HINTER den drei Beschriftungen. Name, Anschrift und Versicherungsnummer sind erfunden bzw. entfernt.
+const NACHBAU_BLOCK = `Versicherungsnummer, Kennzeichen
+00 000000 X 000
+Datum 03.06.2026
+Deutsche Rentenversicherung Bund 10704 Berlin
+DV 06.26 0,95 Deutsche Post
+*09.06.26*
+Frau
+Erika Muster
+Ihre Renteninformation
+in dieser Renteninformation haben wir die für Sie vom 01.09.1990 bis zum 31.12.2025 gespeicherten
+Daten und das geltende Rentenrecht berücksichtigt. Ihre Regelaltersrente würde am 01.04.2035 beginnen.
+Rente wegen voller Erwerbsminderung
+Wären Sie heute wegen gesundheitlicher Einschränkungen voll
+erwerbsgemindert, bekämen Sie von uns eine monatliche Rente von:
+Höhe Ihrer künftigen Regelaltersrente
+Ihre bislang erreichte Rentenanwartschaft entspräche nach heutigem Stand
+einer monatlichen Rente von:
+Sollten bis zum Rentenbeginn Beiträge wie im Durchschnitt der letzten fünf
+Kalenderjahre gezahlt werden, bekämen Sie ohne Berücksichtigung von
+Rentenanpassungen von uns eine monatliche Rente von:
+Rentenanpassung
+1.512,40 EUR
+1.223,73 EUR
+1.498,02 EUR
+Aufgrund zukünftiger Rentenanpassungen kann die errechnete Rente in Höhe von 1.498,02 EUR
+tatsächlich höher ausfallen.
+monatliche Rente von etwa 1.650 EUR.
+aktuellen Rentenwert vervielfältigt. Der aktuelle Rentenwert beträgt zurzeit 40,79 EUR.
+Rentenbeiträge und Entgeltpunkte
+Bisher haben wir für Ihr Rentenkonto folgende Beiträge erhalten:
+Von Ihnen
+Von Ihrem/n Arbeitgeber/n
+Aus den erhaltenen Beiträgen und Ihren sonstigen
+Versicherungszeiten haben Sie bisher insgesamt Entgeltpunkte in
+folgender Höhe erworben:
+Rente wegen voller Erwerbsminderung
+101.234,56 EUR
+99.876,54 EUR
+30,0007`;
+
+test("riLesen(): Kasten mit gesammelten Beträgen (echtes Layout, anonymisiert) wird der Reihe nach zugeordnet", () => {
+  const r = U.riLesen(NACHBAU_BLOCK);
+  assert.deepEqual(r.werte, { ri_anwartschaft: 1223.73, ri_prognose: 1498.02, ri_rentenwert: 40.79, geburtsdatum: "", ri_datum: "2026-06-03" });
+  assert.deepEqual(r.kontrolle, { entgeltpunkte: 30.0007, erwerbsminderung: 1512.4, beginn: "2035-04-01", beitragSelbst: 101234.56, beitragArbeitgeber: 99876.54 });
+  assert.deepEqual(r.hinweise, []);
+  // Dieselben Angaben, Beträge direkt hinter der Beschriftung (z. B. Texterkennung eines Fotos)
+  const zeilen = NACHBAU_BLOCK.replace(/\n1\.512,40 EUR\n1\.223,73 EUR\n1\.498,02 EUR/, "")
+    .replace("eine monatliche Rente von:\nHöhe", "eine monatliche Rente von: 1.512,40 EUR\nHöhe")
+    .replace("einer monatlichen Rente von:", "einer monatlichen Rente von: 1.223,73 EUR")
+    .replace("Rentenanpassungen von uns eine monatliche Rente von:", "Rentenanpassungen von uns eine monatliche Rente von: 1.498,02 EUR");
+  const z = U.riLesen(zeilen);
+  assert.equal(z.werte.ri_anwartschaft, 1223.73);
+  assert.equal(z.werte.ri_prognose, 1498.02);
+  assert.equal(z.kontrolle.erwerbsminderung, 1512.4);
+  // Beträge über 100.000 € werden vollständig gelesen, nicht abgeschnitten
+  assert.ok(r.betraege.includes(101234.56));
+  assert.ok(!r.betraege.includes(1234.56));
+  // Verdächtig: Anwartschaft = Erwerbsminderungsrente bzw. = Hochrechnung → Hinweis
+  assert.ok(U.riLesen("Rente wegen voller Erwerbsminderung 900,00 EUR").hinweise.length === 0);
+  assert.ok(U.riLesen("Rentenanwartschaft 900,00 EUR. Hochrechnung 900,00 EUR").hinweise.some((h) => /gleich/.test(h)));
 });

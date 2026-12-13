@@ -120,7 +120,7 @@
 
   // ---- Renteninformation einlesen: Text (aus PDF oder Texterkennung) nach bekannten Stellen durchsuchen ----
   // Liefert nur Vorschläge; die Oberfläche zeigt sie zur Bestätigung. Nichts wird geraten, wenn das Stichwort fehlt.
-  const BETRAG = /(\d{1,2}(?:[.\s]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
+  const BETRAG = /(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+|\d{1,4}),(\d{2})(?!\d)/g;
   const DATUM_T = /\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\b/g;
   function riLesen(roh) {
     const text = String(roh || "").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").slice(0, 200000);
@@ -128,7 +128,7 @@
     const betraege = [];
     for (const m of text.matchAll(BETRAG)) {
       const v = Number(m[1].replace(/[.\s]/g, "") + "." + m[2]);
-      if (v > 0 && v < 100000) betraege.push({ wert: v, pos: m.index });
+      if (v > 0 && v < 1000000) betraege.push({ wert: v, pos: m.index });
     }
     const daten = [];
     for (const m of text.matchAll(DATUM_T)) {
@@ -145,24 +145,60 @@
       }
       return "";
     };
+    // Erstes Vorkommen des ersten passenden Stichworts
+    const stelle = (stichworte, ab = 0) => {
+      for (const w of stichworte) { const i = klein.indexOf(w, ab); if (i >= 0) return i; }
+      return -1;
+    };
+    // Kasten der Renteninformation: Erwerbsminderung, Anwartschaft, Hochrechnung. Je nach PDF stehen die Beträge
+    // direkt hinter ihrem Text oder gesammelt dahinter. Darum der Reihe nach: jede Beschriftung bekommt den ersten
+    // noch nicht vergebenen Betrag dahinter (höchstens 900 Zeichen entfernt).
+    const reihe = (beschriftungen, liste, filter, max = 900) => {
+      const gefunden = beschriftungen.map((b) => ({ ...b, pos: stelle(b.worte, b.ab || 0) })).filter((b) => b.pos >= 0).sort((a, b) => a.pos - b.pos);
+      const vergeben = new Set(), aus = {};
+      for (const b of gefunden) {
+        const t = liste.find((x) => !vergeben.has(x) && x.pos > b.pos && x.pos - b.pos <= max && filter(x));
+        if (t) { vergeben.add(t); aus[b.key] = t.wert; }
+      }
+      return aus;
+    };
+    const monatsrente = (b) => b.wert >= 1 && b.wert < 10000;
+    const kasten = reihe([
+      { key: "em", worte: ["rente wegen voller erwerbsminderung", "voller erwerbsminderung"] },
+      { key: "anw", worte: ["bislang erreichte rentenanwartschaft", "bereits erreichte rentenanwartschaft", "erreichte rentenanwartschaft", "rentenanwartschaft"] },
+      { key: "hoch", worte: ["sollten bis zum", "im durchschnitt der letzten fünf", "hochrechnung", "höhe ihrer künftigen regelaltersrente", "künftigen regelaltersrente"] },
+    ], betraege, monatsrente);
+    const datumNach = (re, max) => { const m = re.exec(klein); return m ? (daten.find((d) => d.pos >= m.index && d.pos - m.index <= max) || { wert: "" }).wert : ""; };
     const werte = {
-      ri_anwartschaft: nach(betraege, ["bereits erreichte rentenanwartschaft", "erreichte rentenanwartschaft", "rentenanwartschaft"], 400, (b) => b.wert >= 1 && b.wert < 10000),
-      ri_prognose: nach(betraege, ["höhe ihrer künftigen regelaltersrente", "künftigen regelaltersrente", "hochrechnung"], 600, (b) => b.wert >= 1 && b.wert < 10000),
+      ri_anwartschaft: kasten.anw ?? "",
+      ri_prognose: kasten.hoch ?? "",
       ri_rentenwert: nach(betraege, ["aktuelle rentenwert", "aktuellen rentenwert", "aktueller rentenwert"], 200, (b) => b.wert >= 20 && b.wert < 100),
       geburtsdatum: nach(daten, ["geburtsdatum", "geboren am", "geb."], 60),
-      ri_datum: daten.length ? daten[0].wert : "",
+      // „Datum 02.06.2026“ im Briefkopf (nicht „Geburtsdatum“), sonst das erste Datum im Text
+      ri_datum: datumNach(/(?<![a-zäöüß])datum\b/, 30) || (daten.length ? daten[0].wert : ""),
     };
-    // Nur zur Kontrolle (nicht gespeichert): Entgeltpunkte bisher (Zahl mit 4 Nachkommastellen) und Rente wegen voller Erwerbsminderung
+    // Nur zur Kontrolle (nicht gespeichert): Entgeltpunkte bisher (Zahl mit 4 Nachkommastellen), Rente wegen voller
+    // Erwerbsminderung, Beginn der Regelaltersrente laut Brief und die bisher gezahlten Beiträge
     const ep = [];
     for (const m of text.matchAll(/(\d{1,3}),(\d{4})(?!\d)/g)) ep.push({ wert: Number(m[1] + "." + m[2]), pos: m.index });
+    const erhalten = stelle(["beiträge erhalten"]);
+    const beitr = erhalten < 0 ? {} : reihe([
+      { key: "selbst", worte: ["von ihnen"], ab: erhalten },
+      { key: "ag", worte: ["von ihrem/n arbeitgeber", "von ihrem arbeitgeber", "von ihren arbeitgeber", "arbeitgeber"], ab: erhalten },
+    ], betraege, (b) => b.wert > 0, 600);
     const kontrolle = {
-      entgeltpunkte: nach(ep, ["entgeltpunkte"], 300, (b) => b.wert > 0 && b.wert < 200),
-      erwerbsminderung: nach(betraege, ["voller erwerbsminderung", "erwerbsminderung"], 400, (b) => b.wert >= 1 && b.wert < 10000),
+      entgeltpunkte: nach(ep, ["insgesamt entgeltpunkte", "entgeltpunkte in folgender höhe", "entgeltpunkte"], 300, (b) => b.wert > 0 && b.wert < 200),
+      erwerbsminderung: kasten.em ?? "",
+      beginn: datumNach(/regelaltersrente (?:würde|wird) am/, 40),
+      beitragSelbst: beitr.selbst ?? "",
+      beitragArbeitgeber: beitr.ag ?? "",
     };
-    // Datum des Schreibens: erstes Datum im Text, aber nicht das Geburtsdatum
+    // Datum des Schreibens: nicht das Geburtsdatum
     if (werte.ri_datum && werte.ri_datum === werte.geburtsdatum) werte.ri_datum = (daten.find((d) => d.wert !== werte.geburtsdatum) || { wert: "" }).wert;
     const hinweise = [];
     if (werte.ri_anwartschaft !== "" && werte.ri_prognose !== "" && werte.ri_anwartschaft > werte.ri_prognose) hinweise.push("Die Rentenanwartschaft ist größer als die Hochrechnung. Bitte beide Beträge prüfen.");
+    if (werte.ri_anwartschaft !== "" && werte.ri_anwartschaft === werte.ri_prognose) hinweise.push("Rentenanwartschaft und Hochrechnung sind gleich. Bitte beide Beträge prüfen.");
+    if (werte.ri_anwartschaft !== "" && werte.ri_anwartschaft === kontrolle.erwerbsminderung) hinweise.push("Die Rentenanwartschaft ist so hoch wie die Erwerbsminderungsrente. Bitte prüfen.");
     if (!betraege.length) hinweise.push("Im Text wurden keine Eurobeträge gefunden.");
     if (kontrolle.entgeltpunkte !== "" && werte.ri_anwartschaft !== "" && werte.ri_rentenwert !== "" && Math.abs(kontrolle.entgeltpunkte * werte.ri_rentenwert - werte.ri_anwartschaft) > 1) hinweise.push("Entgeltpunkte × aktueller Rentenwert ergibt nicht die Rentenanwartschaft. Bitte die Werte prüfen.");
     return { werte, kontrolle, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };

@@ -80,6 +80,12 @@
     return { text: await erkennen(bilder), art: "Texterkennung (gescanntes PDF)" };
   }
 
+  function rentenwertPasst(w) {
+    if (w.ri_rentenwert === "" || !w.ri_datum || !C || !C.rentenwertAm) return false;
+    const r = C.rentenwertAm(w.ri_datum);
+    return !!r && Math.abs(r.wert - w.ri_rentenwert) <= 0.005;
+  }
+
   function vorschlagZeigen(erg, art) {
     const box = $("ri-vorschlag"), liste = $("ri-felder");
     liste.replaceChildren();
@@ -95,7 +101,8 @@
       inp.placeholder = v === "" ? "nicht gefunden" : "";
       inp.setAttribute("aria-label", label + " übernehmen als");
       inp.addEventListener("input", () => { cb.checked = inp.value.trim() !== ""; });
-      if (id === "ri_rentenwert") cb.checked = false; // setzt die App selbst passend zum Datum; nur bei Abweichung bewusst übernehmen
+      // Rentenwert nur vorab anhaken, wenn er zum Datum des Schreibens passt (sonst setzt die App ihn selbst)
+      if (id === "ri_rentenwert") cb.checked = v !== "" && rentenwertPasst(erg.werte);
       zeile.append(cb, lab, inp);
       liste.append(zeile);
       if (v !== "") gefunden++;
@@ -113,6 +120,20 @@
       extra.push(`Entgeltpunkte bisher: ${k.entgeltpunkte.toLocaleString("de-DE", { minimumFractionDigits: 4 })}${ok === true ? " (passt zur Rentenanwartschaft ✓)" : ok === false ? " (passt nicht zur Rentenanwartschaft, bitte prüfen)" : ""}`);
     }
     if (k.erwerbsminderung !== "" && k.erwerbsminderung != null) extra.push(`Rente wegen voller Erwerbsminderung: ${geld(k.erwerbsminderung)} € (nur zur Information, die App rechnet damit nicht)`);
+    if (k.beginn) {
+      // Beginn laut Brief mit der eigenen Rechnung vergleichen (Geburtsdatum aus dem Brief oder aus dem Formular)
+      const geb = erg.werte.geburtsdatum || U.datumLesen($("geburtsdatum").value);
+      let vergleich = "";
+      if (geb && U.gueltigesDatum(geb) && C && C.grenzen) {
+        const b = C.parse(k.beginn), eigen = C.grenzen(geb).regel.monat;
+        vergleich = C.mIdx(b.y, b.m) === eigen ? " (stimmt mit der Rechnung der App überein ✓)" : ` (die App rechnet mit ${C.mStr(eigen)}, bitte Geburtsdatum prüfen)`;
+      }
+      extra.push(`Beginn der Regelaltersrente laut Schreiben: ${U.datumText(k.beginn)}${vergleich}`);
+    }
+    if (k.beitragSelbst !== "" && k.beitragSelbst != null && k.beitragArbeitgeber !== "" && k.beitragArbeitgeber != null) {
+      extra.push(`Bisher eingezahlte Beiträge: ${geld(k.beitragSelbst + k.beitragArbeitgeber)} € (Sie ${geld(k.beitragSelbst)} €, Arbeitgeber ${geld(k.beitragArbeitgeber)} €; nur zur Information)`);
+    }
+    if (!erg.werte.geburtsdatum && !$("geburtsdatum").value) hinweise.push("Das Geburtsdatum steht meist nicht in der Renteninformation. Bitte tragen Sie es unter „Meine Daten“ selbst ein.");
     $("ri-kontrolle").textContent = extra.join(" · ");
     $("ri-hinweise").textContent = hinweise.join(" ");
     $("ri-betraege").textContent = erg.betraege.length ? "Alle gefundenen Beträge: " + erg.betraege.map((b) => geld(b) + " €").join(" · ") : "";

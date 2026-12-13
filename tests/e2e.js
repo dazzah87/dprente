@@ -121,6 +121,22 @@ srv.listen(0, async () => {
       const a = await p.inputValue("#ri-w-ri_anwartschaft"), h = await p.inputValue("#ri-w-ri_prognose");
       console.log("  Texterkennung Foto:", a, "/", h, "/", await p.inputValue("#ri-w-ri_datum"));
       ok(a === "1.250,10" && h === "1.780,45", "Einlesen Foto: Texterkennung findet beide Beträge");
+      // Layout wie im echten Brief (anonymisiert): Beträge im Kasten rechts, im PDF-Text gesammelt hinter den Beschriftungen
+      const brief2 = `<html><body style="font:14px Arial;padding:40px;width:700px;background:#fff;color:#000"><p>Datum 03.06.2026</p><h2>Ihre Renteninformation</h2>
+        <p>Ihre Regelaltersrente würde am 01.04.2035 beginnen.</p>
+        <div style="display:grid;grid-template-columns:480px 160px"><div><b>Rente wegen voller Erwerbsminderung</b><br>bekämen Sie von uns eine monatliche Rente von:<br><b>Höhe Ihrer künftigen Regelaltersrente</b><br>Ihre bislang erreichte Rentenanwartschaft entspräche nach heutigem Stand<br>einer monatlichen Rente von:<br>Sollten bis zum Rentenbeginn Beiträge wie im Durchschnitt der letzten fünf<br>Kalenderjahre gezahlt werden, bekämen Sie eine monatliche Rente von:</div>
+        <div style="border:1px solid #000;text-align:right;padding-top:18px;line-height:2.2">1.512,40 EUR<br><br>1.223,73 EUR<br><br>1.498,02 EUR</div></div>
+        <p>Der aktuelle Rentenwert beträgt zurzeit 40,79 EUR.</p><p>Bisher haben wir folgende Beiträge erhalten: Von Ihnen 101.234,56 EUR, Von Ihrem/n Arbeitgeber/n 99.876,54 EUR. Entgeltpunkte insgesamt 30,0007</p></body></html>`;
+      const hilf2 = await b.newPage(); await hilf2.setContent(brief2);
+      const pdf2 = await hilf2.pdf({ format: "A4" }); await hilf2.close();
+      await p.fill("#geburtsdatum", "15.03.1968");
+      await p.setInputFiles("#ri-datei", { name: "brief2.pdf", mimeType: "application/pdf", buffer: pdf2 });
+      await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 30000 });
+      ok((await p.inputValue("#ri-w-ri_anwartschaft")) === "1.223,73" && (await p.inputValue("#ri-w-ri_prognose")) === "1.498,02", "Einlesen PDF (Kasten-Layout): Anwartschaft und Hochrechnung richtig zugeordnet");
+      ok(await p.isChecked("#ri-cb-ri_rentenwert"), "Einlesen: Rentenwert passend zum Datum ist angehakt");
+      const kt = await p.textContent("#ri-kontrolle");
+      ok(/Beginn der Regelaltersrente laut Schreiben: 01\.04\.2035 \(stimmt/.test(kt) && /Bisher eingezahlte Beiträge: 201\.111,10/.test(kt), "Einlesen: Beginn mit eigener Rechnung verglichen, Beiträge angezeigt");
+      await p.click("#ri-verwerfen");
       ok(fremd.length === 0, "Einlesen: keine Anfrage an fremde Hosts " + fremd.join(" "));
       ok(errs.length === 0, "Einlesen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
