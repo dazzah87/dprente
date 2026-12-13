@@ -205,3 +205,7 @@ test("vendor/: jede Datei hat die Prüfsumme aus vendor/README.md", () => {
     assert.equal(h, liste.get(p), `Prüfsumme ${p}`);
   }
 });
+
+test("index.html: mobile-web-app-capable gesetzt (apple-… allein ist veraltet)", () => {
+  assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/);
+});
