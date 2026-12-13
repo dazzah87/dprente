@@ -14,6 +14,8 @@
     wartezeit_heute: 38, kinder: "1998, 2001", kv_zusatz: 2.9, kirchensteuer: 0, weitere_einkuenfte: 0, schwerbehindert: false,
   };
   const FELDER = Object.keys(BEISPIEL);
+  const EURO = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert"];
+  const feldText = (f, n) => (EURO.includes(f) && n !== "" && n != null ? Number(n).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : zahlText(n));
   const ZAHLEN = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte"];
   const DATEN = ["geburtsdatum", "ri_datum"];
 
@@ -29,7 +31,7 @@
   function formFuellen() {
     for (const f of FELDER) {
       const el = $(f);
-      if (el.type === "checkbox") el.checked = !!profil[f]; else el.value = ZAHLEN.includes(f) ? zahlText(profil[f]) : DATEN.includes(f) ? datumText(profil[f]) : profil[f] ?? "";
+      if (el.type === "checkbox") el.checked = !!profil[f]; else el.value = ZAHLEN.includes(f) ? feldText(f, profil[f]) : DATEN.includes(f) ? datumText(profil[f]) : profil[f] ?? "";
     }
   }
   function formLesen() {
@@ -71,7 +73,7 @@
     const fehlt = [];
     if (!p.geburtsdatum) fehlt.push(datumHinweis("geburtsdatum"));
     if (!(p.ri_anwartschaft >= 0) || p.ri_anwartschaft === "") fehlt.push("Rentenanwartschaft");
-    if (!(p.ri_prognose > 0)) fehlt.push("hochgerechnete Regelaltersrente");
+    if (!(p.ri_prognose > 0)) fehlt.push("Hochrechnung");
     if (p.wartezeit_heute === "") fehlt.push("Versicherungsjahre");
     if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
     if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
@@ -184,7 +186,7 @@
     }
     const d = Math.round(r.netto - reg.netto);
     if (idx === regelIdx) return `Das ist Ihre Regelaltersgrenze: ohne Abschlag.`;
-    if (d < 0) return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang. ${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag, ${esc(C.num(r.epEntgangen, 2))} Rentenpunkte weniger.`;
+    if (d < 0) return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang. ${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag, ${esc(C.num(r.epEntgangen, 2))} Entgeltpunkte weniger.`;
     return d > 0 ? `<b>${esc(eur(d))} mehr</b> im Monat als mit der Regelaltersgrenze${r.zuschlagMonate ? `, ${esc(C.pct(r.zugangsfaktor - 1, 1))} Zuschlag` : ""}.` : "Genauso viel wie mit der Regelaltersgrenze.";
   }
 
@@ -263,7 +265,7 @@
     const b = e.target.closest("button[data-v]"); if (!b) return;
     const ziel = (document.querySelector('input[name="ziel"]:checked') || {}).value || "ri_anwartschaft";
     if (ziel !== "ri_anwartschaft" && ziel !== "ri_prognose") return;
-    $(ziel).value = zahlText(Number(b.dataset.v));
+    $(ziel).value = feldText(ziel, Number(b.dataset.v));
     $("csv-msg").textContent = `${b.textContent} übernommen als ${ziel === "ri_anwartschaft" ? "Rentenanwartschaft" : "Hochrechnung"}.`;
     if (ziel === "ri_anwartschaft") { const r = document.querySelector('input[name="ziel"][value="ri_prognose"]'); if (r) r.checked = true; }
     $("form").dispatchEvent(new Event("input"));
@@ -314,7 +316,7 @@
   // Beim Verlassen eines Feldes einheitlich anzeigen: „1250“ → „1.250“, „15031968“ → „15.03.1968“
   document.addEventListener("change", (e) => {
     const el = e.target;
-    if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = zahlText(n); }
+    if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = feldText(el.id, n); }
     if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
   });
   $("reset").addEventListener("click", () => { profil = { ...BEISPIEL }; istBeispiel = true; try { localStorage.removeItem(KEY); } catch (e) { /* */ } formFuellen(); idx = 0; render(); });

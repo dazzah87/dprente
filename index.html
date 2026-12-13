@@ -70,7 +70,7 @@
     <div class="zusammen" id="h-box"><h3>So setzt sich das Netto zusammen</h3>
   <div class="stapel" id="h-stapel" aria-hidden="true"></div>
   <ul class="legende" id="h-leg" aria-label="So setzt sich Ihre Bruttorente zusammen"></ul>
-  <p class="small soft">Rentenpunkte bei Regelaltersgrenze: <b id="h-ep">–</b>. Orientierung, keine Rentenauskunft: heutiger Rentenwert, heutige Beitragssätze, Steuertarif 2026, ohne künftige Rentenerhöhungen.</p>
+  <p class="small soft">Entgeltpunkte bei Regelaltersgrenze: <b id="h-ep">–</b>. Orientierung, keine Rentenauskunft: heutiger Rentenwert, heutige Beitragssätze, Steuertarif 2026, ohne künftige Rentenerhöhungen.</p>
 </div>
   </div>
   <div class="karte" id="frueher">
@@ -90,7 +90,7 @@
     <div class="stat"><span>Netto im Monat</span><strong id="f-netto">–</strong><span id="f-netto-d"></span></div>
     <div class="stat"><span>Brutto im Monat</span><strong id="f-brutto">–</strong><span id="f-brutto-d"></span></div>
     <div class="stat"><span>Abschlag, lebenslang</span><strong id="f-abschlag">–</strong><span id="f-abschlag-d"></span></div>
-    <div class="stat"><span>Fehlende Rentenpunkte</span><strong id="f-ep">–</strong><span id="f-ep-d"></span></div>
+    <div class="stat"><span>Fehlende Entgeltpunkte</span><strong id="f-ep">–</strong><span id="f-ep-d"></span></div>
     <div class="stat breit"><span>Weniger netto über 20 Jahre</span><strong id="f-20">–</strong><span>Monatliche Differenz × 240, ohne Rentenerhöhungen</span></div>
     <div class="stat breit"><span>Gleichstand erreicht mit</span><strong id="f-be">–</strong><span>Ab diesem Alter hat der spätere Beginn insgesamt mehr ausgezahlt</span></div>
   </div>
@@ -109,19 +109,55 @@
   <details class="opt" id="d-box"><summary><span>Angaben ansehen und ändern<span class="tip">Tippen zum Aufklappen</span></span></summary>
     <fieldset id="pflicht"><legend>Pflichtangaben</legend>
     <div class="grid">
-    <label for="geburtsdatum">Geburtsdatum<input type="text" id="geburtsdatum" inputmode="numeric" autocomplete="bday" placeholder="TT.MM.JJJJ" required></label>
-    <label for="ri_anwartschaft">Rentenanwartschaft (ohne weitere Beiträge)<span class="unit"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="z. B. 1.250,00"><i>€ / Monat</i></span><small>Steht in der Renteninformation unter „Höhe Ihrer künftigen Regelaltersrente“ als <b>Rentenanwartschaft</b>: die Rente aus den bisher gezahlten Beiträgen, der <b>kleinere</b> der beiden Beträge. Nicht die „Rente wegen voller Erwerbsminderung“ nehmen.</small></label>
-    <label for="ri_prognose">Höhe Ihrer künftigen Regelaltersrente (Hochrechnung)<span class="unit"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="z. B. 1.780,00"><i>€ / Monat</i></span><small>Gleicher Abschnitt der Renteninformation, der <b>größere</b> Betrag: die Rente, wenn Sie bis zur Regelaltersgrenze weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre.</small></label>
-    <label for="wartezeit_heute">Versicherungsjahre bis heute (geschätzt)<span class="unit"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="z. B. 38"><i>Jahre</i></span><small>Steht <b>nicht</b> in der Renteninformation. Die Zeiten stehen im Versicherungsverlauf (kommt mit der ersten Renteninformation, jederzeit online abrufbar) oder ab 55 in der Rentenauskunft. Grob reicht: Jahre mit Beiträgen, Kindererziehung, Pflege. Entscheidet, ob 35 oder 45 Jahre erfüllt sind.</small></label>
+    <div class="feld"><label for="geburtsdatum">Geburtsdatum</label>
+      <div class="eingabe"><input type="text" id="geburtsdatum" inputmode="numeric" autocomplete="bday" placeholder="TT.MM.JJJJ" required></div>
+      <p class="hinweis">Als TT.MM.JJJJ, zum Beispiel 15.03.1968.</p>
+    </div>
+    <div class="feld"><label for="ri_anwartschaft">Rentenanwartschaft<span class="sr"> in € / Monat</span></label>
+      <div class="eingabe mit zahl"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="1.250,00"><span class="einheit" aria-hidden="true">€ / Monat</span></div>
+      <p class="hinweis">Renteninformation: der kleinere Betrag.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>In der Renteninformation im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ als <b>Rentenanwartschaft</b>: die Rente aus den bisher gezahlten Beiträgen. Nicht die „Rente wegen voller Erwerbsminderung“ nehmen.</p></details>
+    </div>
+    <div class="feld"><label for="ri_prognose">Hochrechnung<span class="sr"> in € / Monat</span></label>
+      <div class="eingabe mit zahl"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="1.780,00"><span class="einheit" aria-hidden="true">€ / Monat</span></div>
+      <p class="hinweis">Renteninformation: der größere Betrag.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Gleicher Abschnitt „Höhe Ihrer künftigen Regelaltersrente“: die Rente, wenn Sie bis zur Regelaltersgrenze weiter so einzahlen wie im Durchschnitt der letzten fünf Kalenderjahre.</p></details>
+    </div>
+    <div class="feld"><label for="wartezeit_heute">Versicherungsjahre<span class="sr"> in Jahre</span></label>
+      <div class="eingabe mit mittel zahl"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="38"><span class="einheit" aria-hidden="true">Jahre</span></div>
+      <p class="hinweis">Geschätzt reicht. Entscheidet über 35 oder 45 Jahre.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Steht <b>nicht</b> in der Renteninformation, sondern im Versicherungsverlauf (kommt mit der ersten Renteninformation, jederzeit online abrufbar) oder ab 55 in der Rentenauskunft. Mitzählen: Jahre mit Beiträgen, Kindererziehung, Pflege.</p></details>
+    </div>
     </div></fieldset>
     <details class="opt" id="optional"><summary><span>Optionale Angaben für ein genaueres Netto<span class="tip">Tippen zum Aufklappen</span></span></summary>
     <div class="grid">
-    <label for="ri_datum">Datum der Renteninformation<input type="text" id="ri_datum" inputmode="numeric" placeholder="TT.MM.JJJJ"><small>Bestimmt den Rentenwert, mit dem die Rentenversicherung gerechnet hat. Leer: heute.</small></label>
-    <label for="ri_rentenwert">Rentenwert laut Schreiben<span class="unit"><input type="text" id="ri_rentenwert" inputmode="decimal"><i>€</i></span><small id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</small></label>
-    <label for="kinder">Geburtsjahre Ihrer Kinder<input type="text" id="kinder" placeholder="z. B. 2004, 2008" inputmode="numeric"><small>Leer = kinderlos, Pflegeversicherung dann 4,2 %.</small></label>
-    <label for="kv_zusatz">Zusatzbeitrag Ihrer Krankenkasse<span class="unit"><input type="text" id="kv_zusatz" inputmode="decimal" placeholder="2,9"><i>%</i></span><small id="kv-hint">Leer: Durchschnitt 2,9 %. Ihr Satz steht auf der Website Ihrer Kasse.</small></label>
-    <label for="kirchensteuer">Kirchensteuer<span class="unit"><input type="text" id="kirchensteuer" inputmode="numeric" placeholder="0"><i>%</i></span><small>Leer oder 0, wenn Sie keine zahlen.</small></label>
-    <label for="weitere_einkuenfte">Weitere steuerpflichtige Einkünfte im Rentenalter<span class="unit"><input type="text" id="weitere_einkuenfte" inputmode="numeric" placeholder="0"><i>€ / Jahr</i></span><small>Zum Beispiel Betriebsrente. Erhöht den Steuersatz.</small></label>
+    <div class="feld"><label for="ri_datum">Datum der Renteninformation</label>
+      <div class="eingabe"><input type="text" id="ri_datum" inputmode="numeric" placeholder="TT.MM.JJJJ"></div>
+      <p class="hinweis">Leer: heute.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Bestimmt den Rentenwert, mit dem die Rentenversicherung gerechnet hat. Das Datum steht oben im Schreiben.</p></details>
+    </div>
+    <div class="feld"><label for="ri_rentenwert">Aktueller Rentenwert<span class="sr"> in €</span></label>
+      <div class="eingabe mit kurz zahl"><input type="text" id="ri_rentenwert" inputmode="decimal"><span class="einheit" aria-hidden="true">€</span></div>
+      <p class="hinweis" id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</p>
+      <details class="info"><summary>Was ist das?</summary><p>Der Eurobetrag, den ein Entgeltpunkt im Monat an Rente bringt. Die App setzt ihn passend zum Datum Ihrer Renteninformation selbst ein. Nur ändern, wenn Ihre Renteninformation ausdrücklich einen anderen aktuellen Rentenwert nennt.</p></details>
+    </div>
+    <div class="feld"><label for="kinder">Geburtsjahre Ihrer Kinder</label>
+      <div class="eingabe"><input type="text" id="kinder" placeholder="2004, 2008" inputmode="numeric"></div>
+      <p class="hinweis">Leer = kinderlos, Pflegeversicherung dann 4,2 %.</p>
+    </div>
+    <div class="feld"><label for="kv_zusatz">Zusatzbeitrag Krankenkasse<span class="sr"> in %</span></label>
+      <div class="eingabe mit kurz zahl"><input type="text" id="kv_zusatz" inputmode="decimal" placeholder="2,9"><span class="einheit" aria-hidden="true">%</span></div>
+      <p class="hinweis" id="kv-hint">Leer: Durchschnitt 2,9 %.</p>
+    </div>
+    <div class="feld"><label for="kirchensteuer">Kirchensteuer<span class="sr"> in %</span></label>
+      <div class="eingabe mit kurz zahl"><input type="text" id="kirchensteuer" inputmode="numeric" placeholder="0"><span class="einheit" aria-hidden="true">%</span></div>
+      <p class="hinweis">Leer oder 0, wenn Sie keine zahlen.</p>
+    </div>
+    <div class="feld"><label for="weitere_einkuenfte">Weitere Einkünfte<span class="sr"> in € / Jahr</span></label>
+      <div class="eingabe mit zahl"><input type="text" id="weitere_einkuenfte" inputmode="numeric" placeholder="0"><span class="einheit" aria-hidden="true">€ / Jahr</span></div>
+      <p class="hinweis">Steuerpflichtig, z. B. Betriebsrente.</p>
+      <details class="info"><summary>Wo steht das?</summary><p>Erhöht den Steuersatz auf die Rente. Jahresbetrag vor Steuern.</p></details>
+    </div>
     <label class="chk" for="schwerbehindert"><input type="checkbox" id="schwerbehindert">Als schwerbehinderter Mensch anerkannt (GdB ab 50)</label>
     </div></details>
     <details class="opt" id="csv-box"><summary><span>Werte aus CSV-Export der Digitalen Rentenübersicht übernehmen<span class="tip">Tippen zum Aufklappen</span></span></summary>

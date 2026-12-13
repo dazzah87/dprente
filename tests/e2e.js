@@ -25,7 +25,7 @@ srv.listen(0, async () => {
       await p.setInputFiles("#csv", { name: "export.csv", mimeType: "text/csv", buffer: Buffer.from("Anbieter;Art;Betrag\nDeutsche Rentenversicherung;erreicht;\"1.250,00\"\nDeutsche Rentenversicherung;Hochrechnung;\"1.780,00\"\n") });
       await p.click('#csv-tab button:has-text("1.250,00")');
       await p.click('#csv-tab button:has-text("1.780,00")');
-      ok((await p.inputValue("#ri_anwartschaft")) === "1.250" && (await p.inputValue("#ri_prognose")) === "1.780", `${name}: CSV-Werte übernommen`);
+      ok((await p.inputValue("#ri_anwartschaft")) === "1.250,00" && (await p.inputValue("#ri_prognose")) === "1.780,00", `${name}: CSV-Werte übernommen`);
       await p.fill("#wartezeit_heute", "38");
       await p.click("#wiz-next");
       await p.fill("#kinder", "1998, 2001");
