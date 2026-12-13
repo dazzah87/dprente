@@ -20,7 +20,7 @@ srv.listen(0, async () => {
       await p.click("#wiz-next");
       await p.click("#wiz-next");
       ok(await p.isVisible("#wiz-err"), `${name}: Pflichtfelder werden geprüft`);
-      await p.fill("#geburtsdatum", "1968-03-15");
+      await p.fill("#geburtsdatum", "15.03.1968");
       await p.click("#csv-box summary");
       await p.setInputFiles("#csv", { name: "export.csv", mimeType: "text/csv", buffer: Buffer.from("Anbieter;Art;Betrag\nDeutsche Rentenversicherung;erreicht;\"1.250,00\"\nDeutsche Rentenversicherung;Hochrechnung;\"1.780,00\"\n") });
       await p.click('#csv-tab button:has-text("1.250,00")');
@@ -41,7 +41,18 @@ srv.listen(0, async () => {
       await p.reload();
       ok(!(await p.isVisible("#wiz")) && (await p.textContent("#h-brutto")).includes("1.780,00"), `${name}: nach Neuladen direkt Übersicht mit gespeicherten Werten`);
       await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
-      await p.fill("#geburtsdatum", "1962-01-15");
+      ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: Geburtsdatum in deutscher Schreibweise`);
+      ok((await p.textContent("#h-beginn")) === "1. April 2035", `${name}: Rentenbeginn in Worten`);
+      ok(await p.isVisible("#h-frueh"), `${name}: Hinweis auf frühestmöglichen Beginn`);
+      await p.click('#f-schnell button:has-text("Frühestmöglich")');
+      const satz = await p.textContent("#f-satz");
+      ok(/weniger/.test(satz) && /lebenslang/.test(satz), `${name}: Klartext-Satz zum früheren Beginn (${satz.slice(0, 50)})`);
+      await p.click('#f-schnell button:has-text("Regelaltersgrenze")');
+      ok(/Regelaltersgrenze/.test(await p.textContent("#f-satz")), `${name}: Schnellwahl Regelaltersgrenze`);
+      await p.click("#f-minus");
+      ok(/weniger/.test(await p.textContent("#f-satz")), `${name}: Ein Monat früher per Knopf`);
+      if (name === "iPhone") ok(await p.evaluate(() => getComputedStyle(document.querySelector("nav")).position === "fixed"), `${name}: Navigation unten am Handy`);
+      await p.fill("#geburtsdatum", "15.01.1962");
       await p.fill("#wartezeit_heute", "1");
       const fe = (await p.isVisible("#fehler")) ? await p.textContent("#fehler") : "";
       ok(fe.includes("nicht möglich"), `${name}: Wartezeit unter 5 Jahren zeigt Hinweis statt Absturz (${fe.trim().slice(0, 60)})`);

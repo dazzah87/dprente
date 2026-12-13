@@ -1,7 +1,7 @@
 /* dpRente Service Worker: Offline-Cache nur für eigene Dateien.
  * Strategie: zuerst Cache (schnell, offline), im Hintergrund neu laden (Updates kommen beim nächsten Start an).
  * Bei jeder Änderung an Dateien VERSION erhöhen. */
-const VERSION = "dprente-v4";
+const VERSION = "dprente-v5";
 const FILES = ["./", "./index.html", "./styles.css", "./params.js", "./util.js", "./faq.js", "./calc.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-512.png",
   "./fonts/hanken-grotesk-latin-300-normal.woff2", "./fonts/hanken-grotesk-latin-400-normal.woff2", "./fonts/hanken-grotesk-latin-600-normal.woff2", "./fonts/hanken-grotesk-latin-700-normal.woff2"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));

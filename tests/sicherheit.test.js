@@ -91,3 +91,21 @@ test("Service Worker cacht nur eigene Dateien und listet alle App-Dateien", () =
   assert.match(sw, /origin !== self\.location\.origin\) return/);
   for (const f of ["index.html", "styles.css", "params.js", "util.js", "faq.js", "calc.js", "app.js"]) assert.ok(sw.includes(`"./${f}"`), f);
 });
+
+test("datumLesen(): deutsche Schreibweisen, ISO, unvollständig, ungültig", () => {
+  const U = require("../util.js");
+  assert.equal(U.datumLesen("15.03.1968"), "1968-03-15");
+  assert.equal(U.datumLesen("5.3.1968"), "1968-03-05");
+  assert.equal(U.datumLesen("15031968"), "1968-03-15");
+  assert.equal(U.datumLesen("1968-03-15"), "1968-03-15");
+  assert.equal(U.datumLesen(" 15/03/1968 "), "1968-03-15");
+  assert.equal(U.datumLesen("15.03.19"), "");
+  assert.equal(U.datumLesen(""), "");
+  assert.equal(U.datumLesen(null), "");
+  assert.equal(U.datumLesen("31.02.1968"), "31.02.1968");
+  assert.equal(U.profilPruefen({ geburtsdatum: U.datumLesen("31.02.1968") }, "2026-12-13").fehler.length, 1);
+  assert.equal(U.datumText("1968-03-15"), "15.03.1968");
+  assert.equal(U.datumText(""), "");
+  assert.equal(U.datumText("abc"), "abc");
+  assert.equal(U.datumLang("2035-04-01"), "1. April 2035");
+});

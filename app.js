@@ -2,7 +2,7 @@
 {
   const C = window.DP_CALC, P = window.DP_PARAMS;
   const $ = (id) => document.getElementById(id);
-  const { esc, zahl, zahlText, csvParse, profilPruefen, link } = window.DP_UTIL;
+  const { esc, zahl, zahlText, csvParse, profilPruefen, link, datumLesen, datumText, datumLang } = window.DP_UTIL;
   const CSV_MAX_BYTES = 2 * 1024 * 1024, CSV_MAX_ROWS = 200, CSV_MAX_COLS = 30;
   const KEY = "dprente.profil.v1";
 
@@ -15,6 +15,7 @@
   };
   const FELDER = Object.keys(BEISPIEL);
   const ZAHLEN = ["ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute", "kv_zusatz", "kirchensteuer", "weitere_einkuenfte"];
+  const DATEN = ["geburtsdatum", "ri_datum"];
 
   let letzteFehler = [];
   let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
@@ -28,14 +29,14 @@
   function formFuellen() {
     for (const f of FELDER) {
       const el = $(f);
-      if (el.type === "checkbox") el.checked = !!profil[f]; else el.value = ZAHLEN.includes(f) ? zahlText(profil[f]) : profil[f] ?? "";
+      if (el.type === "checkbox") el.checked = !!profil[f]; else el.value = ZAHLEN.includes(f) ? zahlText(profil[f]) : DATEN.includes(f) ? datumText(profil[f]) : profil[f] ?? "";
     }
   }
   function formLesen() {
     const p = {};
     for (const f of FELDER) {
       const el = $(f);
-      p[f] = el.type === "checkbox" ? el.checked : ZAHLEN.includes(f) ? zahl(el.value) : el.value;
+      p[f] = el.type === "checkbox" ? el.checked : ZAHLEN.includes(f) ? zahl(el.value) : DATEN.includes(f) ? datumLesen(el.value) : el.value;
     }
     const { profil: sauber, fehler } = profilPruefen(p, heute);
     letzteFehler = fehler;
@@ -48,6 +49,8 @@
   const eur = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 0 }) + " €";
   const eur2 = C.eur;
   const alterText = ([j, m]) => (m ? `${j} J. ${m} M.` : `${j} Jahre`);
+  const alterMit = ([j, m]) => `${j} Jahren` + (m ? ` und ${m} ${m === 1 ? "Monat" : "Monaten"}` : "");
+  const artText = (n) => (n.startsWith("Regelalters") ? "Regelaltersrente" : "Rente für " + n.charAt(0).toLowerCase() + n.slice(1));
   const alterBei = (geb, mi) => { const g = C.parse(geb); const mon = mi - C.mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1); return [Math.floor(mon / 12), mon % 12]; };
 
   // Durchschnittlicher Zusatzbeitrag aus params.js (BMG), nicht fest im Markup
@@ -89,9 +92,14 @@
   function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; }
 
   function hero(r, p) {
-    $("h-netto").innerHTML = `${esc(eur(r.netto))}<small> netto</small>`;
+    $("h-netto").textContent = eur(r.netto);
     $("h-brutto").textContent = eur2(r.brutto);
-    $("h-beginn").textContent = r.beginn.split("-").reverse().join(".");
+    $("h-beginn").textContent = datumLang(r.beginn);
+    const f = liste[firstPossible()], hf = $("h-frueh");
+    hf.hidden = !(f && f.moeglich && f.beginnMi < r.beginnMi);
+    if (!hf.hidden) {
+      hf.innerHTML = `Frühestens möglich: mit ${esc(alterMit(alterBei(p.geburtsdatum, f.beginnMi)))} ab ${esc(datumLang(f.beginn))}, dann ${esc(eur(f.netto))} netto${f.monateFrueh ? ` (${esc(C.pct(1 - f.zugangsfaktor, 1))} Abschlag)` : ""}. <a href="#frueher">Früher in Rente ansehen</a>`;
+    }
     $("h-alter").textContent = alterText(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
     const rows = [
@@ -111,8 +119,12 @@
     st.textContent = r.moeglich ? "möglich" : "nicht möglich";
     st.className = "pill " + (r.moeglich ? "ok" : "no");
     const alter = alterBei(profil.geburtsdatum, r.beginnMi);
-    $("f-beginn").textContent = r.beginn.split("-").reverse().join(".");
-    $("f-art").textContent = r.moeglich ? `${r.rentenart}, mit ${alterText(alter)}` : `mit ${alterText(alter)}`;
+    $("f-beginn").textContent = datumLang(r.beginn);
+    $("f-satz").innerHTML = satz(r, reg, alter);
+    schnell();
+    $("f-minus").disabled = idx <= 0;
+    $("f-plus").disabled = idx >= liste.length - 1;
+    $("f-art").textContent = r.moeglich ? `${artText(r.rentenart)}, mit ${alterMit(alter)}` : `mit ${alterMit(alter)}`;
     const diff = (a, b) => (a - b >= 0 ? "+" : "−") + " " + eur(Math.abs(a - b)) + " zur Regelaltersrente";
     if (r.moeglich) {
       $("f-netto").textContent = eur(r.netto);
@@ -137,8 +149,39 @@
     draw();
   }
 
+  // Ein Satz in Klartext zur Auswahl (alle Werte über esc)
+  function satz(r, reg, alter) {
+    const wann = `Ab ${esc(datumLang(r.beginn))} (mit ${esc(alterMit(alter))})`;
+    if (!r.moeglich) {
+      const f = liste[firstPossible()];
+      return `${wann} ist mit Ihren Angaben noch keine Altersrente möglich.` + (f && f.moeglich ? ` Frühestens geht es ab ${esc(datumLang(f.beginn))}.` : "");
+    }
+    const d = Math.round(r.netto - reg.netto);
+    if (idx === regelIdx) return `${wann} erreichen Sie die Regelaltersgrenze: <b>${esc(eur(r.netto))} netto</b> im Monat, ohne Abschlag.`;
+    if (d < 0) return `${wann} bekommen Sie <b>${esc(eur(r.netto))} netto</b> im Monat (${esc(artText(r.rentenart))}). Das sind <em>${esc(eur(-d))} weniger</em> als bei der Regelaltersgrenze, und zwar lebenslang.`;
+    return `${wann} bekommen Sie <b>${esc(eur(r.netto))} netto</b> im Monat` + (d > 0 ? `, ${esc(eur(d))} mehr als bei der Regelaltersgrenze.` : ", genauso viel wie bei der Regelaltersgrenze.");
+  }
+
+  // Schnellauswahl: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
+  function ziele() {
+    const z = [];
+    const f = firstPossible();
+    if (liste[f] && liste[f].moeglich && f < regelIdx) z.push(["Frühestmöglich", f]);
+    const ohne = liste.findIndex((r) => r.moeglich && !r.monateFrueh);
+    if (ohne >= 0 && ohne < regelIdx && ohne !== f) z.push(["Frühestens ohne Abschlag", ohne]);
+    z.push(["Regelaltersgrenze", regelIdx]);
+    return z;
+  }
+  function schnell() {
+    $("f-schnell").innerHTML = ziele().map(([t, i]) => `<button type="button" data-i="${i}" aria-pressed="${i === idx}">${esc(t)}</button>`).join("");
+  }
+  const waehle = (i) => { idx = Math.max(0, Math.min(liste.length - 1, i)); $("f-slider").value = idx; frueher(); };
+  $("f-schnell").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) waehle(Number(b.dataset.i)); });
+  $("f-minus").addEventListener("click", () => waehle(idx - 1));
+  $("f-plus").addEventListener("click", () => waehle(idx + 1));
+
   function rechenweg(r) {
-    $("r-sub").textContent = `Für Rentenbeginn ${r.beginn.split("-").reverse().join(".")} (${r.rentenart}). Jede Zeile mit der Norm oder amtlichen Quelle.`;
+    $("r-sub").textContent = `Für Rentenbeginn ${datumLang(r.beginn)} (${r.rentenart}). Jede Zeile mit der Norm oder amtlichen Quelle.`;
     $("r-tab").tBodies[0].innerHTML = r.rechenweg.map((s) => `<tr><td>${esc(s.schritt)}</td><td>${esc(s.formel)}</td><td class="n">${esc(s.ergebnis)}</td><td>${s.quelle ? link(s.quelle.url, s.quelle.titel) : ""}</td></tr>`).join("");
     const soli = $("r-soli"); soli.hidden = !r.soliHinweis; soli.textContent = r.soliHinweis || "";
   }
@@ -239,6 +282,12 @@
 
   $("form").addEventListener("input", () => { profil = formLesen(); istBeispiel = false; speichern(); idx = 0; render(); });
   $("form").addEventListener("submit", (e) => e.preventDefault());
+  // Beim Verlassen eines Feldes einheitlich anzeigen: „1250“ → „1.250“, „15031968“ → „15.03.1968“
+  $("form").addEventListener("change", (e) => {
+    const el = e.target;
+    if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = zahlText(n); }
+    if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
+  });
   $("reset").addEventListener("click", () => { profil = { ...BEISPIEL }; istBeispiel = true; try { localStorage.removeItem(KEY); } catch (e) { /* */ } formFuellen(); idx = 0; render(); });
 
   const gespeichert = laden();

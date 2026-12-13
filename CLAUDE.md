@@ -38,6 +38,9 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 
 ## Oberfläche
 - Erster Start: Assistent in 4 Schritten (Bedarf, Daten besorgen mit Direktlinks, 4 Pflichtwerte/CSV, optional). Überspringbar, unter „Meine Daten“ neu startbar. Flag `dprente.assistent.fertig` in localStorage.
+- Reihenfolge: Ergebnis → Früher in Rente → Meine Daten → Fragen → Rechenweg (eingeklappt) → Quellen. Am Handy (≤ 760 px) Navigation unten mit 4 Einträgen.
+- Früher in Rente: Schnellwahl (frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze), ± 1 Monat, Klartext-Satz `#f-satz`.
+- Datumsfelder sind Textfelder „TT.MM.JJJJ“ (`datumLesen`/`datumText` in util.js), intern ISO. Kein `type=date` (iOS-Rad für Geburtsjahr ist mühsam).
 - CSV-Import: Format der Rentenübersicht ist nicht öffentlich beschrieben; der Nutzer tippt die Beträge in der angezeigten Tabelle an. Kein Spalten-Raten.
 
 ## Offene Punkte

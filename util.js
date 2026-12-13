@@ -74,7 +74,27 @@
   /** Externe Links: nur https, öffnen ohne Referrer und ohne Zugriff auf diese Seite. */
   const link = (url, text) => (/^https:\/\//.test(url) ? `<a href="${esc(url)}" rel="noopener noreferrer external">${esc(text)}</a>` : esc(text));
 
-  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link };
+  /**
+   * Datum aus Nutzereingabe: „15.03.1968“, „15.3.1968“, „15031968“ oder ISO „1968-03-15“ → ISO.
+   * Unvollständig → "" (noch offen). Vollständig, aber kein echtes Datum → Rohtext (wird als Fehler gemeldet).
+   */
+  function datumLesen(s) {
+    const t = String(s == null ? "" : s).trim();
+    if (!t) return "";
+    let m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t))) return t;
+    m = /^(\d{1,2})[.\/ -](\d{1,2})[.\/ -](\d{4})$/.exec(t) || /^(\d{2})(\d{2})(\d{4})$/.exec(t);
+    if (!m) return "";
+    const iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    return gueltigesDatum(iso) ? iso : t;
+  }
+  /** ISO → „15.03.1968“ für die Anzeige im Formular. */
+  const datumText = (iso) => (DATUM.test(String(iso || "")) ? iso.split("-").reverse().join(".") : String(iso || ""));
+  const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  /** ISO → „1. April 2035“ */
+  const datumLang = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${d}. ${MONATE[m - 1]} ${y}`; };
+
+  const api = { esc, zahl, zahlText, csvParse, profilPruefen, gueltigesDatum, link, datumLesen, datumText, datumLang };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

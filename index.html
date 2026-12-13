@@ -47,7 +47,7 @@
   <div class="actions"><button type="button" id="wiz-back" class="ghost" hidden>Zurück</button><button type="button" id="wiz-next">Los geht’s</button><button type="button" id="wiz-skip" class="link">Überspringen, Beispiel ansehen</button></div>
 </div></section>
 
-<nav><div class="wrap"><b>dpRente</b><a href="#blick">Ergebnis</a><a href="#daten">Meine Daten</a><a href="#frueher">Früher in Rente</a><a href="#faq">Fragen</a><a href="#rechenweg">Rechenweg</a><a href="#quellen">Quellen</a></div></nav>
+<nav aria-label="Bereiche"><div class="wrap"><b>dpRente</b><a href="#blick">Ergebnis</a><a href="#frueher">Früher in Rente</a><a href="#daten">Meine Daten</a><a href="#faq">Fragen</a><a href="#rechenweg" class="mehr">Rechenweg</a><a href="#quellen" class="mehr">Quellen</a></div></nav>
 
 <section class="band" id="blick"><div class="wrap">
   <p class="banner" id="beispiel" hidden><span>Sie sehen Beispielwerte.</span> <a class="btn" href="#daten">Eigene Werte eintragen</a></p>
@@ -56,6 +56,7 @@
       <h1 id="h-titel">Ihre Rente bei Regelaltersgrenze</h1>
       <div class="big" id="h-netto">–</div>
       <p class="soft" id="h-sub">netto im Monat, in heutigen Werten</p>
+      <p class="frueh" id="h-frueh" hidden></p>
       <div class="kv">
         <div><span>Brutto</span><strong id="h-brutto">–</strong></div>
         <div><span>Rentenbeginn</span><strong id="h-beginn">–</strong></div>
@@ -68,21 +69,43 @@
   <p class="note">Orientierung, keine Rentenauskunft. Gerechnet wird mit dem heutigen Rentenwert, heutigen Beitragssätzen und dem Steuertarif 2026. Künftige Rentenerhöhungen sind nicht eingerechnet.</p>
 </div></section>
 
-<section class="band s2" id="daten"><div class="wrap">
+<section class="band s2" id="frueher"><div class="wrap">
+  <h2 id="f-titel">Früher in Rente?</h2>
+  <p class="soft">Wählen Sie einen Rentenbeginn: über die Knöpfe, den Regler oder eine Säule. Grau: mit Ihren Angaben nicht möglich. Weiß: Regelaltersgrenze.</p>
+  <div class="schnell" id="f-schnell" role="group" aria-label="Schnellauswahl Rentenbeginn"></div>
+  <div class="ctrl"><button type="button" class="step" id="f-minus" aria-label="Einen Monat früher">−</button><input type="range" id="f-slider" min="0" max="0" value="0" aria-label="Rentenbeginn wählen"><button type="button" class="step" id="f-plus" aria-label="Einen Monat später">+</button><span class="pill" id="f-status">–</span></div>
+  <p class="satz" id="f-satz" aria-live="polite"></p>
+  <svg id="chart" role="img" aria-label="Nettorente je möglichem Rentenbeginn"></svg>
+  <div class="cols">
+    <div class="stat"><span>Rentenbeginn</span><strong id="f-beginn">–</strong><span id="f-art"></span></div>
+    <div class="stat"><span>Netto im Monat</span><strong id="f-netto">–</strong><span id="f-netto-d"></span></div>
+    <div class="stat"><span>Abschlag, lebenslang</span><strong id="f-abschlag">–</strong><span id="f-abschlag-d"></span></div>
+    <div class="stat"><span>Fehlende Rentenpunkte</span><strong id="f-ep">–</strong><span id="f-ep-d"></span></div>
+  </div>
+  <div class="cols">
+    <div class="stat"><span>Brutto im Monat</span><strong id="f-brutto">–</strong><span id="f-brutto-d"></span></div>
+    <div class="stat"><span>Weniger netto über 20 Jahre</span><strong id="f-20">–</strong><span>Monatliche Differenz × 240, ohne Rentenerhöhungen</span></div>
+    <div class="stat"><span>Gleichstand erreicht mit</span><strong id="f-be">–</strong><span>Ab diesem Alter hat der spätere Beginn insgesamt mehr ausgezahlt</span></div>
+  </div>
+  <h3 class="mt">Welche Altersrente ginge zu diesem Beginn?</h3>
+  <ul class="arten" id="f-arten"></ul>
+</div></section>
+
+<section class="band" id="daten"><div class="wrap">
   <h2>Meine Daten</h2>
   <p>Sie brauchen nur <b>vier Angaben</b>. Drei davon stehen in Ihrer Renteninformation.</p>
   <details class="opt" id="wege-box"><summary>So kommen Sie an Ihre Daten, Schritt für Schritt</summary><div class="wege" id="wege"></div></details>
   <form id="form" autocomplete="off" novalidate>
     <fieldset id="pflicht"><legend>Pflichtangaben</legend>
     <div class="grid">
-    <label for="geburtsdatum">Geburtsdatum<input type="date" id="geburtsdatum" required></label>
+    <label for="geburtsdatum">Geburtsdatum<input type="text" id="geburtsdatum" inputmode="numeric" autocomplete="bday" placeholder="TT.MM.JJJJ" required></label>
     <label for="ri_anwartschaft">Bisher erreichte Rentenanwartschaft<span class="unit"><input type="text" id="ri_anwartschaft" inputmode="decimal" required placeholder="z. B. 1.250,00"><i>€ / Monat</i></span><small>Renteninformation: Rente, wenn ab heute keine Beiträge mehr gezahlt würden.</small></label>
     <label for="ri_prognose">Hochgerechnete Regelaltersrente<span class="unit"><input type="text" id="ri_prognose" inputmode="decimal" required placeholder="z. B. 1.780,00"><i>€ / Monat</i></span><small>Renteninformation: Hochrechnung bis zur Regelaltersgrenze, wenn Sie weiter wie im Schnitt der letzten fünf Jahre einzahlen.</small></label>
     <label for="wartezeit_heute">Versicherungsjahre bis heute<span class="unit"><input type="text" id="wartezeit_heute" inputmode="decimal" required placeholder="z. B. 38"><i>Jahre</i></span><small>Grob reicht: Jahre mit Beiträgen, Kindererziehung, Pflege. Genau steht es im Versicherungsverlauf. Entscheidet, ob 35 oder 45 Jahre erfüllt sind.</small></label>
     </div></fieldset>
     <details class="opt" id="optional"><summary>Optionale Angaben für ein genaueres Netto</summary>
     <div class="grid">
-    <label for="ri_datum">Datum der Renteninformation<input type="date" id="ri_datum"><small>Bestimmt den Rentenwert, mit dem die Rentenversicherung gerechnet hat. Leer: heute.</small></label>
+    <label for="ri_datum">Datum der Renteninformation<input type="text" id="ri_datum" inputmode="numeric" placeholder="TT.MM.JJJJ"><small>Bestimmt den Rentenwert, mit dem die Rentenversicherung gerechnet hat. Leer: heute.</small></label>
     <label for="ri_rentenwert">Rentenwert laut Schreiben<span class="unit"><input type="text" id="ri_rentenwert" inputmode="decimal"><i>€</i></span><small id="rw-hint">Leer lassen: wird aus dem Datum bestimmt.</small></label>
     <label for="kinder">Geburtsjahre Ihrer Kinder<input type="text" id="kinder" placeholder="z. B. 2004, 2008" inputmode="numeric"><small>Leer = kinderlos, Pflegeversicherung dann 4,2 %.</small></label>
     <label for="kv_zusatz">Zusatzbeitrag Ihrer Krankenkasse<span class="unit"><input type="text" id="kv_zusatz" inputmode="decimal" placeholder="2,9"><i>%</i></span><small id="kv-hint">Leer: Durchschnitt 2,9 %. Ihr Satz steht auf der Website Ihrer Kasse.</small></label>
@@ -105,26 +128,6 @@
   </form>
 </div></section>
 
-<section class="band" id="frueher"><div class="wrap">
-  <h2 id="f-titel">Früher in Rente?</h2>
-  <p class="soft">Schieben Sie den Rentenbeginn. Graue Säulen: mit Ihren Angaben nicht möglich. Weiß: Regelaltersgrenze.</p>
-  <div class="ctrl"><input type="range" id="f-slider" min="0" max="0" value="0" aria-label="Rentenbeginn wählen"><span class="pill" id="f-status" aria-live="polite">–</span></div>
-  <svg id="chart" role="img" aria-label="Nettorente je möglichem Rentenbeginn"></svg>
-  <div class="cols">
-    <div class="stat"><span>Rentenbeginn</span><strong id="f-beginn">–</strong><span id="f-art"></span></div>
-    <div class="stat"><span>Netto im Monat</span><strong id="f-netto">–</strong><span id="f-netto-d"></span></div>
-    <div class="stat"><span>Abschlag, lebenslang</span><strong id="f-abschlag">–</strong><span id="f-abschlag-d"></span></div>
-    <div class="stat"><span>Fehlende Rentenpunkte</span><strong id="f-ep">–</strong><span id="f-ep-d"></span></div>
-  </div>
-  <div class="cols">
-    <div class="stat"><span>Brutto im Monat</span><strong id="f-brutto">–</strong><span id="f-brutto-d"></span></div>
-    <div class="stat"><span>Weniger netto über 20 Jahre</span><strong id="f-20">–</strong><span>Monatliche Differenz × 240, ohne Rentenerhöhungen</span></div>
-    <div class="stat"><span>Gleichstand erreicht mit</span><strong id="f-be">–</strong><span>Ab diesem Alter hat der spätere Beginn insgesamt mehr ausgezahlt</span></div>
-  </div>
-  <h3 class="mt">Welche Altersrente ginge zu diesem Beginn?</h3>
-  <ul class="arten" id="f-arten"></ul>
-</div></section>
-
 <section class="band s2" id="faq"><div class="wrap">
   <h2>Häufige Fragen</h2>
   <div id="faq-list"></div>
@@ -133,7 +136,9 @@
 <section class="band" id="rechenweg"><div class="wrap">
   <h2>Rechenweg</h2>
   <p class="soft" id="r-sub">Für den gewählten Rentenbeginn. Jede Zeile mit Gesetz oder amtlicher Quelle.</p>
+  <details class="opt" id="r-box"><summary>Rechnung Schritt für Schritt anzeigen</summary>
   <div class="scroll"><table class="stack" id="r-tab"><thead><tr><th>Schritt</th><th>Rechnung</th><th>Ergebnis</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
+  </details>
   <p class="note" id="r-soli" hidden></p>
 </div></section>
 
