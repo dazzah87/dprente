@@ -246,6 +246,8 @@
       kvSatz: kvSatzRentner, kvZusatz: zus, pvSatz: pvI.satz, pvText: pvI.text,
       besteuerungsanteil: ba, zvE: Math.floor(Math.max(0, zveMit)), estJahr: estMit - estOhne, soliHinweis,
       zveMitRoh: zveMit, zveOhne, kiSt,
+      // Tarif gilt nur für sein Jahr: ab dem 1. Januar danach sichtbar machen, bis der neue Tarif belegt eingetragen ist
+      tarifJahr: P.steuer.tarif2026.jahr, tarifVeraltet: heute.y > P.steuer.tarif2026.jahr, heuteJahr: heute.y,
       jahresbrutto: r2(jahresbrutto),
     });
     res.rechenweg = rechenweg(res, profil);
@@ -281,7 +283,7 @@
       ] : []),
       { schritt: "Besteuerungsanteil", formel: `Rentenbeginn ${Math.floor(r.beginnMi / 12)}`, ergebnis: pct(r.besteuerungsanteil, 1), quelle: P.steuer.besteuerungsanteil.quelle },
       { schritt: "Zu versteuerndes Einkommen", formel: `${eur(r.jahresbrutto)} × ${pct(r.besteuerungsanteil, 1)} ${r.bav ? " + steuerpflichtiger Teil der Betriebsrenten × 12" : ""} − ${ganz(P.steuer.werbungskostenPauschale.wert)} − ${ganz(P.steuer.sonderausgabenPauschale.wert)} − KV/PV im Jahr${p.weitere_einkuenfte ? " + weitere Einkünfte" : ""}`, ergebnis: eur(r.zvE), quelle: P.steuer.vorsorgeKvPv.quelle },
-      { schritt: "Einkommensteuer durch die Rente", formel: `Tarif § 32a EStG 2026${p.kirchensteuer ? `, plus ${p.kirchensteuer} % Kirchensteuer` : ""}, ÷ 12`, ergebnis: "− " + eur(r.steuer), quelle: P.steuer.tarif2026.quelle },
+      { schritt: "Einkommensteuer durch die Rente", formel: `Tarif § 32a EStG ${r.tarifJahr}${p.kirchensteuer ? `, plus ${p.kirchensteuer} % Kirchensteuer` : ""}, ÷ 12`, ergebnis: "− " + eur(r.steuer), quelle: P.steuer.tarif2026.quelle },
       { schritt: "Nettorente", formel: r.bav ? "Gesetzliche Rente + Betriebs- und private Renten − KV − PV − Steuer" : "Brutto − KV − PV − Steuer", ergebnis: eur(r.netto), quelle: null },
     ];
   }

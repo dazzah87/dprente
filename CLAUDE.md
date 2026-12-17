@@ -19,7 +19,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 - `util.js` – reine Hilfsfunktionen (Zahlen mit Komma, CSV-Parser, Escaping).
 - `faq.js` – FAQ und Schritt-für-Schritt-Wege mit Direktlinks; jede Antwort mit Quelle.
 - `belege.json` – **wörtliche Zitate** mit URL für jeden Rechenwert und jede Tabelle (Stand 2026-12-13).
-- Tests: `node --test --experimental-test-coverage tests/*.test.js` (Node 20+), Browser: `node tests/e2e.js` (Playwright).
+- Tests: `node --test --experimental-test-coverage tests/*.test.js` (Node 20+), Browser: `node tests/e2e.js` (Playwright). e2e läuft mit fester Browser-Uhr = `stand` aus params.js (Ergebnisse und Schnellwahl hängen vom Tag ab); anderen Tag prüfen mit `DP_HEUTE=JJJJ-MM-TT node tests/e2e.js`.
   - `belege.test.js` prüft: jeder Wert in `params.js` = Wert in `belege.json`, Zitat enthält die Zahl, Quelle wird verwendet; jeder Wert mit `status` braucht einen Beleg. **Wert ändern = erst Beleg mit neuem Zitat eintragen, dann params.js.** Tests nie anpassen, damit sie grün werden.
   - `sicherheit.test.js` prüft CSP, kein Inline-Code, keine fremden Hosts, Eingabeprüfung, https-Links. `waechter.test.js` testet den Quellen-Wächter.
   - Abdeckung: 100 % Zeilen, > 95 % Zweige für calc/util. Unter 80 % gilt als Fehler. CI erzwingt das (`--test-coverage-lines=100 --test-coverage-branches=95`, nur calc.js/util.js).
@@ -30,7 +30,7 @@ Kleine PWA zur deutschen gesetzlichen Rente: Brutto/Netto bei Regelaltersgrenze 
 1. Rentenwert zum 1. Juli (DRV/Bundesregierung, Rentenwertbestimmungsverordnung).
 2. Durchschnittlicher KV-Zusatzbeitrag (BMG, jeweils ca. Ende Oktober).
 3. PV-Beitragssatz und Kinderlosenzuschlag (§ 55 SGB XI, Verordnungen; PNOG-Entwurf 2027 beobachten).
-4. Einkommensteuertarif § 32a EStG (Einkommensteuerreformgesetz 2027 ist Entwurf, Grundfreibetrag 2027 geplant 12.564 €). **Im Januar:** `est2026()` in calc.js rechnet nur den Tarif 2026 (auch für Splitting); ab 1. Januar neuen Tarif erst mit Beleg in belege.json und params.js eintragen, sonst rechnet die App mit dem Vorjahrestarif.
+4. Einkommensteuertarif § 32a EStG (Einkommensteuerreformgesetz 2027 ist Entwurf, Grundfreibetrag 2027 geplant 12.564 €). **Im Januar:** `est2026()` in calc.js rechnet nur den Tarif 2026 (auch für Splitting); ab 1. Januar neuen Tarif erst mit Beleg in belege.json und params.js eintragen, sonst rechnet die App mit dem Vorjahrestarif und zeigt unter Brutto `#h-tarif` („Steuer mit dem Einkommensteuertarif … gerechnet“; `tarifJahr` = `steuer.tarif2026.jahr`, `tarifVeraltet` aus `rechne()`).
 5. Besteuerungsanteil ist gesetzlich fix bis 2058 (§ 22 EStG).
 6. Bezugsgröße (SVBezGrV des Jahres) und Freibetrag für Versorgungsbezüge (1/20 davon, wird aus der Bezugsgröße errechnet). `versorgung.bezugsgroesse2027` (4.130 €, TK-Beleg, Bundesrat 20.11.2026) ist `entwurf`, bis die Verkündung belegt ist; danach Status umstellen, dann gilt sie automatisch ab `heute` im Jahr 2027. Der Wächter meldet neue `svbezgrv_{Jahr}`. Belege mit `manuell` (PDF) prüft der Wächter nicht automatisch.
 

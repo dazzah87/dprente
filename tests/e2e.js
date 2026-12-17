@@ -8,6 +8,11 @@ const ok = (c, m) => { if (!c) { throw new Error("FEHLER: " + m); } console.log(
 srv.listen(0, async () => {
   const url = `http://localhost:${srv.address().port}/index.html`;
   const b = await chromium.launch();
+  // Feste Uhr für den Browser: Stand der Rechenwerte (params.js), sonst hängen Ergebnisse und Knöpfe vom Tag des Laufs ab.
+  // Zum Prüfen eines anderen Tages: DP_HEUTE=2027-01-05 node tests/e2e.js
+  const heute = process.env.DP_HEUTE || require("../params.js").stand;
+  const neu = b.newContext.bind(b);
+  b.newContext = async (...a) => { const c = await neu(...a); await c.clock.setFixedTime(new Date(`${heute}T12:00:00`)); return c; };
   try {
     for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1200, height: 900 } }]]) {
       const ctx = await b.newContext(opts); const p = await ctx.newPage();
