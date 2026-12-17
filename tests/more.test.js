@@ -560,3 +560,16 @@ test("jahreSchaetzen(): Jahre seit Beginn minus Lücken, ungültige Eingaben lee
   assert.equal(U.jahreSchaetzen(1990, -1, "2026-12-13"), "");
   assert.equal(U.jahreSchaetzen(1990, null, "2026-12-13"), 36);
 });
+
+test("Einkommensteuertarif: ab dem Jahr nach dem Tarifjahr Hinweis, Rechenweg nennt das Tarifjahr", () => {
+  const fall = { geburtsdatum: "1960-06-15", ri_datum: "2026-08-01", ri_anwartschaft: 1500, ri_prognose: 1600, wartezeit_heute: 45, kv_zusatz: 2.9 };
+  const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+  const jahr = P.steuer.tarif2026.jahr;
+  const imJahr = C.rechne({ ...fall, heute: `${jahr}-12-31` }, Math.max(mi, C.mIdx(jahr + 1, 2)));
+  assert.equal(imJahr.tarifVeraltet, false);
+  assert.equal(imJahr.tarifJahr, jahr);
+  const danach = C.rechne({ ...fall, heute: `${jahr + 1}-01-01` }, Math.max(mi, C.mIdx(jahr + 1, 2)));
+  assert.equal(danach.tarifVeraltet, true);
+  assert.equal(danach.heuteJahr, jahr + 1);
+  assert.ok(danach.rechenweg.some((s) => s.formel.includes(`§ 32a EStG ${jahr}`)));
+});

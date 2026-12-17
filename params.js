@@ -125,6 +125,7 @@
       sonderausgabenPauschale: { wert: 36, status: "gesetz", quelle: Q.estg("10c") },
       vorsorgeKvPv: { status: "gesetz", quelle: Q.estg(10), hinweis: "Basis-KV und PV als Sonderausgaben (§ 10 Abs. 1 Nr. 3, Abs. 4 S. 4). Keine 4%-Kürzung, da Rentner keinen Krankengeldanspruch aus der KVdR haben." },
       tarif2026: {
+        jahr: 2026, // Veranlagungszeitraum, für den dieser Tarif gilt; ist das heutige Jahr später, zeigt die App einen Hinweis
         status: "gesetz", quelle: Q.estg("32a"),
         grundfreibetrag: 12348, zone2bis: 17799, zone3bis: 69878, zone4bis: 277825,
         // Formeln § 32a Abs. 1 Satz 2 Nr. 2–5, wörtlich in belege.json (zone2_bis … zone5_ab)

@@ -209,6 +209,10 @@
     const hb = $("h-brief");
     hb.hidden = !(r.erhoehungSeitBrief > 0);
     hb.textContent = hb.hidden ? "" : `Gesetzliche Rente ${eur(r.brutto)} = ${eur(r.briefRente)} Hochrechnung laut Brief + ${eur(r.erhoehungSeitBrief)} Rentenerhöhung seit dem Brief (Rentenwert ${eur2(r.rwRi)} → ${eur2(r.rwAkt)}).`;
+    // Ab dem 1. Januar, solange der neue Einkommensteuertarif noch nicht belegt eingetragen ist
+    const ht = $("h-tarif");
+    ht.hidden = !r.tarifVeraltet;
+    ht.textContent = ht.hidden ? "" : `Steuer mit dem Einkommensteuertarif ${r.tarifJahr} gerechnet: Der Tarif für ${r.heuteJahr} ist hier noch nicht eingetragen.`;
     $("h-beginn").textContent = datumLang(r.beginn);
     $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
     $("h-ep").textContent = C.num(r.ep, 2);
