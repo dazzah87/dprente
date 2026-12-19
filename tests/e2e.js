@@ -235,8 +235,9 @@ srv.listen(0, async () => {
       ok(await p.isHidden("#druck"), "Drucken: am Bildschirm unsichtbar");
       const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#kalender")]);
       const ics = fs.readFileSync(await dl.path(), "utf8");
-      const d = new Date(), jetzt = `${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-      const juli = `${jetzt < "0701" ? d.getFullYear() : d.getFullYear() + 1}0701`;
+      // nach der Browser-Uhr (heute), nicht nach der Uhr des Testrechners
+      const jetzt = heute.slice(5, 7) + heute.slice(8, 10), jahr = Number(heute.slice(0, 4));
+      const juli = `${jetzt < "0701" ? jahr : jahr + 1}0701`;
       ok(ics.split("\r\n").every((z) => Buffer.byteLength(z) <= 75) && /\r\n /.test(ics), "Kalender: lange Zeilen nach RFC 5545 gefaltet");
       ok(dl.suggestedFilename() === "dprente-erinnerungen.ics" && (ics.match(/BEGIN:VEVENT/g) || []).length === 3 && ics.includes(`DTSTART;VALUE=DATE:${juli}`) && ics.includes("RRULE:FREQ=YEARLY") && ics.includes("\r\n"), "Kalender: .ics mit Rentenwert-Termin und je Person einem Termin für die Renteninformation");
       await p.click('#p-wahl-blick button[data-p="1"]');
@@ -256,12 +257,14 @@ srv.listen(0, async () => {
       ok(errs.length === 0, "Erweiterungen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }
-    // Druck: früherer Beginn ohne Abschlag (45 Versicherungsjahre) zeigt „Abschlag: keiner“, nicht „Zuschlag 0 %“
+    // Druck: früherer Beginn ohne Abschlag (45 Versicherungsjahre) zeigt „Abschlag: keiner“, nicht „Zuschlag 0 %“.
+    // Jahrgang 1964: abschlagsfrei erst mit 65 (2029), frühestmöglich mit 63 – beide Knöpfe gibt es auch noch, wenn die Uhr in 2027 steht
+    // (beim früheren Jahrgang 1962 lag „ohne Abschlag“ ab 2027 schon in der Vergangenheit und fiel mit „Frühestmöglich“ zusammen).
     {
       const ctx = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
       await p.goto(url);
       await p.evaluate(() => { localStorage.clear(); localStorage.setItem("dprente.assistent.fertig", "1");
-        localStorage.setItem("dprente.profil.v1", JSON.stringify({ geburtsdatum: "1962-05-10", ri_datum: "2026-08-01", ri_anwartschaft: 1700, ri_prognose: 1800, wartezeit_heute: 45, kv_art: "gkv" })); });
+        localStorage.setItem("dprente.profil.v1", JSON.stringify({ geburtsdatum: "1964-05-10", ri_datum: "2026-08-01", ri_anwartschaft: 1700, ri_prognose: 1800, wartezeit_heute: 45, kv_art: "gkv" })); });
       await p.reload();
       await p.click('#f-schnell button:has-text("Frühestens ohne Abschlag")');
       await p.evaluate(() => { window.print = () => {}; }); await p.click("#drucken");
