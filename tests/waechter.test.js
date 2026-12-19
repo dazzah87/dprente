@@ -151,8 +151,9 @@ test("lauf(): Bibliotheken – neue Version und Sicherheitslücke sind Funde, To
   for (const [u, auth] of aufrufe) assert.equal(auth, u.startsWith("https://api.github.com/") ? "Bearer geheim" : undefined, u);
   // Fehler und HTTP-Fehler: Hinweise, kein Absturz; Host-Ausfälle zählen wie bei den Quellen
   const kaputt = await W.lauf({ belege: { werte: [] }, jahr: 2026, vendor, fetchFn: async (url) => {
-    if (url.includes("registry.npmjs.org")) throw new Error("fetch failed", { cause: { code: "ENOTFOUND" } });
-    if (url.includes("api.github.com")) return antwort(403, null);
+    const h = new URL(url).host;
+    if (h === "registry.npmjs.org") throw new Error("fetch failed", { cause: { code: "ENOTFOUND" } });
+    if (h === "api.github.com") return antwort(403, null);
     return antwort(404, null);
   } });
   assert.equal(kaputt.funde.length, 0);
