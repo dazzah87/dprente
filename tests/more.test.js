@@ -208,8 +208,8 @@ test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert"
     for (const [k, v] of Object.entries(o)) if (k !== "quelle") walk(v, pfad + "." + k);
   };
   walk(P, "P");
-  assert.equal(P.pv.kinderlosZuschlagEntwurf2027.status, "entwurf");
-  assert.equal(P.steuer.grundfreibetrag2027Entwurf.status, "entwurf");
+  assert.equal(P.pv.kinderlosZuschlagEntwurf.status, "entwurf");
+  assert.equal(P.steuer.grundfreibetragEntwurf.status, "entwurf");
 });
 test("faq.js: jede Antwort hat mindestens eine Quelle, Wege haben nummerierte Schritte mit Links", () => {
   assert.ok(FAQ.length >= 10);
@@ -238,7 +238,7 @@ test("Betriebsrenten: KV voller Satz über Freibetrag 197,75 €, PV ganz über 
   const G = C.grenzen(fall.geburtsdatum).regel.monat;
   const ohne = C.rechne(fall, G);
   const mit = C.rechne({ ...fall, betriebsrenten: [{ name: "VBL", betrag: 300 }, { name: "Pensionskasse", betrag: 100 }] }, G);
-  assert.equal(P.versorgung.bezugsgroesseMonat.wert / P.versorgung.anteilBezugsgroesse.wert, P.versorgung.freibetragKV.wert, "3.955 € ÷ 20 = 197,75 €");
+  assert.equal(C.bezugsgroesse(2026) / P.versorgung.anteilBezugsgroesse.wert, 197.75, "3.955 € ÷ 20 = 197,75 €");
   assert.equal(mit.bav, 400);
   assert.equal(mit.kvBav, Math.round((400 - 197.75) * (0.146 + 0.029) * 100) / 100);
   assert.equal(mit.pvBav, Math.round(400 * ohne.pvSatz * 100) / 100);
@@ -320,14 +320,14 @@ test("Private Renten: Riester voll, Rürup mit Besteuerungsanteil, private Rente
   // gemischt: KV nur auf die Betriebsrente
   const m = C.rechne({ ...fall, betriebsrenten: [{ name: "BAV", betrag: 400, art: "andere" }, { name: "P", betrag: 300, art: "privat" }] }, mi);
   assert.equal(m.vb, 400);
-  assert.ok(Math.abs(m.kvBav - (400 - P.versorgung.freibetragKV.wert) * (P.kv.allgemein.wert + 0.029)) < 0.01);
+  assert.ok(Math.abs(m.kvBav - (400 - C.bezugsgroesse(2026) / P.versorgung.anteilBezugsgroesse.wert) * (P.kv.allgemein.wert + 0.029)) < 0.01);
   // Validierung: private Art erzwingt Steuer „voll“ (vom Gesetz festgelegt), Kürzung erlaubt
   const v = U.profilPruefen({ betriebsrenten: [{ name: "P", betrag: 100, art: "privat", steuer: "teil", kuerzung: "0,5" }] }, "2026-12-13");
   assert.deepEqual(v.fehler, []); assert.equal(v.profil.betriebsrenten[0].steuer, "voll"); assert.equal(v.profil.betriebsrenten[0].kuerzung, 0.5);
 });
 
 test("Bezugsgröße 2027 (4.130 €) gilt erst, wenn sie nicht mehr Entwurf ist; Freibetrag dann 206,50 €", () => {
-  const b27 = P.versorgung.bezugsgroesse2027;
+  const b27 = P.versorgung.bezugsgroessen.find((b) => b.jahr === 2027);
   assert.equal(b27.status, "gesetz", "verkündet im BGBl. 2026 I Nr. 387");
   const fall = { geburtsdatum: "1968-03-15", heute: "2027-01-05", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: 2.9, betriebsrenten: [{ name: "B", betrag: 300 }] };
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
@@ -465,13 +465,13 @@ test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js
   const proz = (x) => de(x * 100) + " %", pkt = (x) => de(x * 100) + " Punkte", euro2 = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 2 });
   const verboten = new Set([
     proz(P.kv.allgemein.wert), proz(P.pv.satz.wert), proz(P.pv.satz.wert + P.pv.kinderlosZuschlag.wert),
-    pkt(P.pv.kinderlosZuschlag.wert), pkt(P.pv.kinderlosZuschlagEntwurf2027.wert), pkt(P.pv.abschlagJeKind.wert),
+    pkt(P.pv.kinderlosZuschlag.wert), pkt(P.pv.kinderlosZuschlagEntwurf.wert), pkt(P.pv.abschlagJeKind.wert),
     proz(P.zugangsfaktor.proMonatFrueher), proz(P.zugangsfaktor.proMonatSpaeter), de(P.zugangsfaktor.proMonatFrueher, 3), de(P.zugangsfaktor.proMonatSpaeter, 3),
-    proz(P.versorgung.vblAbschlagHoechstens.wert), euro2(P.versorgung.freibetragKV.wert), euro2(P.versorgung.bezugsgroesse2027.wert / 20),
+    proz(P.versorgung.vblAbschlagHoechstens.wert), ...P.versorgung.bezugsgroessen.map((b) => euro2(b.wert / P.versorgung.anteilBezugsgroesse.wert)),
     ...P.rentenwerte.map((r) => euro2(r.wert)), ...P.kv.zusatzDurchschnitt.map((z) => proz(z.wert)),
     de(P.steuer.werbungskostenPauschale.wert) + " €", de(P.steuer.sonderausgabenPauschale.wert) + " €",
-    de(P.steuer.tarif2026.grundfreibetrag), de(P.steuer.grundfreibetrag2027Entwurf.wert), de(P.steuer.soliFreigrenze.wert), de(P.steuer.soliFreigrenzeSplitting.wert),
-    de(P.versorgung.bezugsgroesseMonat.wert), de(P.versorgung.bezugsgroesse2027.wert),
+    ...P.steuer.tarife.map((t) => de(t.grundfreibetrag)), de(P.steuer.grundfreibetragEntwurf.wert), de(P.steuer.soliFreigrenze.wert), de(P.steuer.soliFreigrenzeSplitting.wert),
+    ...P.versorgung.bezugsgroessen.map((b) => de(b.wert)),
   ]);
   const ohneKommentare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
   const funde = [];
@@ -521,7 +521,8 @@ test("Jahreswechsel: Werte gelten nach Datum; Zusatzbeitrag nach heutigem Jahr, 
   const G = C.grenzen(fall.geburtsdatum);
   assert.equal(C.rechne(fall, G.regel.monat).kvZusatz, C.zusatzDurchschnitt(2026).wert);
   // Bezugsgröße: 2027 erst nach Verkündung (Entwurf zählt nicht)
-  assert.equal(C.bezugsgroesse(2027), P.versorgung.bezugsgroesse2027.status === "entwurf" ? P.versorgung.bezugsgroesseMonat.wert : P.versorgung.bezugsgroesse2027.wert);
+  const [b26, b27] = P.versorgung.bezugsgroessen;
+  assert.equal(C.bezugsgroesse(2027), b27.status === "entwurf" ? b26.wert : b27.wert);
 });
 
 // Paare: Zusammenveranlagung mit Splitting (§ 32a Abs. 5 EStG, Beleg in belege.json)
@@ -565,7 +566,7 @@ test("jahreSchaetzen(): Jahre seit Beginn minus Lücken, ungültige Eingaben lee
 test("Einkommensteuertarif: ab dem Jahr nach dem Tarifjahr Hinweis, Rechenweg nennt das Tarifjahr", () => {
   const fall = { geburtsdatum: "1960-06-15", ri_datum: "2026-08-01", ri_anwartschaft: 1500, ri_prognose: 1600, wartezeit_heute: 45, kv_zusatz: 2.9 };
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
-  const jahr = P.steuer.tarif2026.jahr;
+  const jahr = P.steuer.tarife[P.steuer.tarife.length - 1].jahr;
   const imJahr = C.rechne({ ...fall, heute: `${jahr}-12-31` }, Math.max(mi, C.mIdx(jahr + 1, 2)));
   assert.equal(imJahr.tarifVeraltet, false);
   assert.equal(imJahr.tarifJahr, jahr);
@@ -573,4 +574,40 @@ test("Einkommensteuertarif: ab dem Jahr nach dem Tarifjahr Hinweis, Rechenweg ne
   assert.equal(danach.tarifVeraltet, true);
   assert.equal(danach.heuteJahr, jahr + 1);
   assert.ok(danach.rechenweg.some((s) => s.formel.includes(`§ 32a EStG ${jahr}`)));
+});
+
+// Phase 1 (Jahreswechsel): Werte als Listen nach Jahr, eine Regel für alle, Entwürfe nie verrechnet
+test("jahresWert(): neuester Eintrag bis zum Jahr, Entwurf zählt nie, vor dem ersten gilt der erste", () => {
+  const liste = [{ jahr: 2026, wert: 1, status: "gesetz" }, { jahr: 2027, wert: 2, status: "festgelegt" }, { jahr: 2028, wert: 3, status: "entwurf" }];
+  assert.equal(C.jahresWert(liste, 2025).wert, 1);
+  assert.equal(C.jahresWert(liste, 2026).wert, 1);
+  assert.equal(C.jahresWert(liste, 2027).wert, 2);
+  assert.equal(C.jahresWert(liste, 2030).wert, 2, "Entwurf 2028 wird nicht verrechnet");
+  // Ein Tarif im Entwurf ändert die Steuer nicht
+  const t = P.steuer.tarife;
+  t.push({ ...t[0], jahr: 2027, status: "entwurf", grundfreibetrag: 99999 });
+  try {
+    assert.equal(C.tarif(2027).jahr, 2026);
+    assert.equal(C.est(20000, 2027), C.est2026(20000));
+  } finally { t.pop(); }
+});
+
+test("Hilfetexte nach Jahr: Freibetrag Betriebsrenten 2026 = 197,75 €, ab 2027 = 206,50 € (gleiche Regel wie die Rechnung)", () => {
+  const { bauen, W } = require("../faq.js");
+  assert.equal(bauen(2026).W.fb, "197,75 €");
+  assert.equal(bauen(2026).W.fbJahr, "2026");
+  assert.equal(bauen(2027).W.fb, "206,50 €");
+  assert.equal(bauen(2027).W.fbJahr, "2027");
+  assert.ok(bauen(2027).FAQ.some((f) => f.antwort.includes("206,50 €")));
+  // Ohne App (Tests, Rückfallwerte im HTML) gilt das Jahr von params.js „stand“, nicht die Uhr des Rechners
+  assert.equal(W.fb, bauen(Number(P.stand.slice(0, 4))).W.fb);
+});
+
+test("Mehrsteuer durch die Renten ist nie negativ (Q1 im Brief): hohe private KV, kleine Rente, andere Einkünfte", () => {
+  const fall = { geburtsdatum: "1960-06-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 280, ri_prognose: 300, wartezeit_heute: 45, kinder: [], kv_art: "pkv", pkv_beitrag: 800, ppv_beitrag: 120, weitere_einkuenfte: 30000 };
+  const r = C.rechne(fall, C.grenzen(fall.geburtsdatum).regel.monat);
+  assert.ok(r.zveMitRoh < r.zveOhne, "Fall muss das zu versteuernde Einkommen senken");
+  assert.equal(r.estJahr, 0);
+  assert.equal(r.steuer, 0);
+  assert.equal(r.netto, Math.round((r.bruttoGesamt - r.kvGesamt - r.pvGesamt) * 100) / 100);
 });

@@ -196,7 +196,7 @@
   },
   {
    "id": "pv_kinderlos_2027_entwurf",
-   "pfad": "pv.kinderlosZuschlagEntwurf2027.wert",
+   "pfad": "pv.kinderlosZuschlagEntwurf.wert",
    "wert": 0.009,
    "zahlImZitat": "0,9",
    "zitat": "voraussichtlich von bisher 0,6 Prozent um 0,3 Prozent auf insgesamt 0,9 Prozent",
@@ -220,7 +220,7 @@
   },
   {
    "id": "grundfreibetrag_2026",
-   "pfad": "steuer.tarif2026.grundfreibetrag",
+   "pfad": "steuer.tarife.0.grundfreibetrag",
    "wert": 12348,
    "zahlImZitat": "12 348",
    "zitat": "bis 12 348 Euro (Grundfreibetrag): 0;",
@@ -228,7 +228,7 @@
   },
   {
    "id": "zone2_bis",
-   "pfad": "steuer.tarif2026.zone2bis",
+   "pfad": "steuer.tarife.0.zone2bis",
    "wert": 17799,
    "zahlImZitat": "17 799",
    "zitat": "von 12 349 Euro bis 17 799 Euro: (914,51 • y + 1 400) • y;",
@@ -236,7 +236,7 @@
   },
   {
    "id": "zone3_bis",
-   "pfad": "steuer.tarif2026.zone3bis",
+   "pfad": "steuer.tarife.0.zone3bis",
    "wert": 69878,
    "zahlImZitat": "69 878",
    "zitat": "von 17 800 Euro bis 69 878 Euro: (173,10 • z + 2 397) • z + 1 034,87;",
@@ -244,7 +244,7 @@
   },
   {
    "id": "zone4_bis",
-   "pfad": "steuer.tarif2026.zone4bis",
+   "pfad": "steuer.tarife.0.zone4bis",
    "wert": 277825,
    "zahlImZitat": "277 825",
    "zitat": "von 69 879 Euro bis 277 825 Euro: 0,42 • x – 11 135,63;",
@@ -252,7 +252,7 @@
   },
   {
    "id": "zone5_ab",
-   "pfad": "steuer.tarif2026.zone5.1",
+   "pfad": "steuer.tarife.0.zone5.1",
    "wert": 19470.38,
    "zahlImZitat": "19 470,38",
    "zitat": "von 277 826 Euro an: 0,45 • x – 19 470,38.",
@@ -260,7 +260,7 @@
   },
   {
    "id": "grundfreibetrag_2027_entwurf",
-   "pfad": "steuer.grundfreibetrag2027Entwurf.wert",
+   "pfad": "steuer.grundfreibetragEntwurf.wert",
    "wert": 12564,
    "zahlImZitat": "12.564",
    "zitat": "Der Grundfreibetrag steigt auf 12.564 Euro (2027) und 12.900 Euro (2028).",
@@ -324,7 +324,7 @@
   },
   {
    "id": "bezugsgroesse_2026_monat",
-   "pfad": "versorgung.bezugsgroesseMonat.wert",
+   "pfad": "versorgung.bezugsgroessen.0.wert",
    "wert": 3955,
    "zahlImZitat": "3 955",
    "zitat": "Umgerechnet auf den Monat ergeben sich 3 955 Euro.",
@@ -332,7 +332,7 @@
   },
   {
    "id": "bezugsgroesse_2027_monat_bgbl",
-   "pfad": "versorgung.bezugsgroesse2027.wert",
+   "pfad": "versorgung.bezugsgroessen.1.wert",
    "wert": 4130,
    "zahlImZitat": "4 130",
    "zitat": "Umgerechnet auf den Monat ergeben sich 4 130 Euro.",
@@ -342,7 +342,7 @@
   },
   {
    "id": "bezugsgroesse_2027_monat",
-   "pfad": "versorgung.bezugsgroesse2027.wert",
+   "pfad": "versorgung.bezugsgroessen.1.wert",
    "wert": 4130,
    "zahlImZitat": "4.130",
    "zitat": "KV/PV/RV/ALV | 4.130 | 3.955",
@@ -359,15 +359,23 @@
   },
   {
    "id": "versorgung_freibetrag_kv",
-   "pfad": "versorgung.freibetragKV.wert",
+   "pfad": "_berechnet.freibetragKV2026",
    "wert": 197.75,
    "zahlImZitat": "197,75",
    "zitat": "Zum 1. Januar 2027 gilt ein monatlicher Freibetrag von 206,50 Euro (2026: 197,75 Euro).",
    "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
   },
   {
+   "id": "versorgung_freibetrag_kv_2027",
+   "pfad": "_berechnet.freibetragKV2027",
+   "wert": 206.5,
+   "zahlImZitat": "206,50",
+   "zitat": "Zum 1. Januar 2027 gilt ein monatlicher Freibetrag von 206,50 Euro (2026: 197,75 Euro).",
+   "url": "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042"
+  },
+  {
    "id": "versorgung_freibetrag_kv_tk",
-   "pfad": "versorgung.freibetragKV.wert",
+   "pfad": "_berechnet.freibetragKV2026",
    "wert": 197.75,
    "zahlImZitat": "197,75",
    "zitat": "Für Pflichtversicherte, die eine Rente aus der betrieblichen Altersversorgung (Betriebsrente) bekommen, gibt es einen monatlichen Freibetrag von 197,75 EUR (Stand: 2026).",

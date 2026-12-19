@@ -369,16 +369,18 @@
   });
 
   // ---- FAQ: jede Antwort mit Quelle ----
+  // Werte und FAQ für das Jahr von „heute“ (Freibetrag Betriebsrenten u. a. wechseln am 1. Januar), gebaut in faq.js
+  const FW = window.DP_FAQ_BAUEN(Number(heute.slice(0, 4)));
   function faq() {
     const L = (q) => link(q.url, q.titel);
     // Direktlinks in den „Wo steht das?“-Hinweisen: nur feste Quellen aus faq.js, über link()
     // Zahlen in festen Texten aus params.js (über faq.js), Vorgabe im HTML nur als Rückfall
-    document.querySelectorAll("[data-wert]").forEach((e) => { const w = (window.DP_WERTE || {})[e.dataset.wert]; if (w != null) e.textContent = w; });
+    document.querySelectorAll("[data-wert]").forEach((e) => { const w = FW.W[e.dataset.wert]; if (w != null) e.textContent = w; });
     document.querySelectorAll("[data-quelle]").forEach((e) => { const q = (window.DP_QUELLEN || {})[e.dataset.quelle]; if (q) e.innerHTML = link(q.url, q.titel); });
     $("faq-list").className = "faq";
     // Nach Thema gruppiert, kompakt: nur die Fragen sichtbar, Antwort per Antippen
-    const themen = [...new Set((window.DP_FAQ || []).map((f) => f.thema))];
-    $("faq-list").innerHTML = themen.map((t) => `<div class="thema"><h3>${esc(t)}</h3>${window.DP_FAQ.filter((f) => f.thema === t).map((f) => `<details><summary>${esc(f.frage)}</summary><div class="a"><p>${f.antwort}</p><p class="q">Quelle: ${f.quellen.map(L).join(", ")}</p></div></details>`).join("")}</div>`).join("");
+    const themen = [...new Set(FW.FAQ.map((f) => f.thema))];
+    $("faq-list").innerHTML = themen.map((t) => `<div class="thema"><h3>${esc(t)}</h3>${FW.FAQ.filter((f) => f.thema === t).map((f) => `<details><summary>${esc(f.frage)}</summary><div class="a"><p>${f.antwort}</p><p class="q">Quelle: ${f.quellen.map(L).join(", ")}</p></div></details>`).join("")}</div>`).join("");
   }
 
   function quellen() {
@@ -398,8 +400,7 @@
       ["KV allgemeiner Beitragssatz", pr(P.kv.allgemein.wert), P.kv.allgemein.status, P.kv.allgemein.quelle],
       ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
       ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
-      [`Bezugsgröße ${P.versorgung.bezugsgroesseMonat.jahr} je Monat`, eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
-      ["Bezugsgröße 2027 je Monat (ab 1. Januar 2027)", eur2(P.versorgung.bezugsgroesse2027.wert), P.versorgung.bezugsgroesse2027.status, P.versorgung.bezugsgroesse2027.quelle],
+      ...P.versorgung.bezugsgroessen.map((b) => [`Bezugsgröße ${b.jahr} je Monat (ab 1. Januar ${b.jahr})`, eur2(b.wert), b.status, b.quelle]),
       // Wert wie in der Rechnung (Anteil der Bezugsgröße des Jahres), damit Tabelle und Rechnung nie auseinanderlaufen
       ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(Math.round(C.bezugsgroesse(Number(heute.slice(0, 4))) / P.versorgung.anteilBezugsgroesse.wert * 100) / 100), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
@@ -410,14 +411,14 @@
       ["Ertragsanteil (§ 22 EStG), Beginn mit 60 / 63 / 67 / 70 / 75", [60, 63, 67, 70, 75].map(a => P.steuer.ertragsanteil.tabelle[a] + " %").join(" / "), P.steuer.ertragsanteil.status, P.steuer.ertragsanteil.quelle],
       ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, P.pv.satz.quelle],
       ["PV Zuschlag kinderlos", "+ " + pk(P.pv.kinderlosZuschlag.wert), P.pv.kinderlosZuschlag.status, P.pv.kinderlosZuschlag.quelle],
-      ["PV Zuschlag kinderlos ab 2027", "+ " + pk(P.pv.kinderlosZuschlagEntwurf2027.wert), P.pv.kinderlosZuschlagEntwurf2027.status, P.pv.kinderlosZuschlagEntwurf2027.quelle],
+      [`PV Zuschlag kinderlos ab ${P.pv.kinderlosZuschlagEntwurf.jahr}`, "+ " + pk(P.pv.kinderlosZuschlagEntwurf.wert), P.pv.kinderlosZuschlagEntwurf.status, P.pv.kinderlosZuschlagEntwurf.quelle],
       [`PV Abschlag je Kind (${P.pv.abschlagJeKind.abKind}.–${P.pv.abschlagJeKind.bisKind}., unter ${P.pv.abschlagJeKind.unterAlter})`, "− " + pk(P.pv.abschlagJeKind.wert), P.pv.abschlagJeKind.status, P.pv.abschlagJeKind.quelle],
       ["Besteuerungsanteil", `${pr(C.besteuerungsanteil(2026))} (2026), + ${pk(P.steuer.besteuerungsanteil.schritt)} je Jahr, 100 % ab ${P.steuer.besteuerungsanteil.vollAb}`, P.steuer.besteuerungsanteil.status, P.steuer.besteuerungsanteil.quelle],
       ["Werbungskosten-Pauschbetrag", ganz(P.steuer.werbungskostenPauschale.wert), P.steuer.werbungskostenPauschale.status, P.steuer.werbungskostenPauschale.quelle],
       ["Sonderausgaben-Pauschbetrag", ganz(P.steuer.sonderausgabenPauschale.wert), P.steuer.sonderausgabenPauschale.status, P.steuer.sonderausgabenPauschale.quelle],
       ["KV/PV als Sonderausgaben", "voll", P.steuer.vorsorgeKvPv.status, P.steuer.vorsorgeKvPv.quelle],
-      ["Grundfreibetrag 2026", ganz(P.steuer.tarif2026.grundfreibetrag), P.steuer.tarif2026.status, P.steuer.tarif2026.quelle],
-      ["Grundfreibetrag 2027", ganz(P.steuer.grundfreibetrag2027Entwurf.wert), P.steuer.grundfreibetrag2027Entwurf.status, P.steuer.grundfreibetrag2027Entwurf.quelle],
+      ...P.steuer.tarife.map((t) => [`Grundfreibetrag ${t.jahr}`, ganz(t.grundfreibetrag), t.status, t.quelle]),
+      [`Grundfreibetrag ${P.steuer.grundfreibetragEntwurf.jahr}`, ganz(P.steuer.grundfreibetragEntwurf.wert), P.steuer.grundfreibetragEntwurf.status, P.steuer.grundfreibetragEntwurf.quelle],
       ["Soli-Freigrenze", ganz(P.steuer.soliFreigrenze.wert) + " Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
       ["Paare, gemeinsame Steuererklärung: Splitting-Verfahren", `${P.steuer.splitting.wert} × Steuer auf die Hälfte des gemeinsamen zu versteuernden Einkommens`, P.steuer.splitting.status, P.steuer.splitting.quelle],
       ["Soli-Freigrenze bei Splitting", ganz(P.steuer.soliFreigrenzeSplitting.wert) + " Einkommensteuer", P.steuer.soliFreigrenzeSplitting.status, P.steuer.soliFreigrenzeSplitting.quelle],
