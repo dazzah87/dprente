@@ -344,7 +344,62 @@
     };
   }
 
-  const api = { grenzen, paarSteuer, rechne, szenarien, breakEven, est, est2026, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  // ---- Für die Oberfläche (Phase 2: vorher in app.js), damit app.js nur noch formatiert ----
+
+  /** Profil aus dem Formular für die Rechnung: heutiger Tag, Datum des Briefs (sonst heute), Kinder als Liste. */
+  function fuerRechnung(p, heute) {
+    return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[,;\s]+/).filter(Boolean) };
+  }
+
+  /** Alter [Jahre, Monate] zu Beginn des Monats mi; wer am 1. geboren ist, hat das Alter schon zu Beginn des Geburtsmonats. */
+  function alterBei(geb, mi) {
+    const g = parse(geb);
+    const mon = mi - mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1);
+    return [Math.floor(mon / 12), mon % 12];
+  }
+
+  /** Freibetrag für Versorgungsbezüge in der KV im Jahr (Anteil der Bezugsgröße, auf Cent), wie in rechne(). */
+  const freibetragKV = (jahr) => r2(bezugsgroesse(jahr) / P.versorgung.anteilBezugsgroesse.wert);
+
+  /** Ergebnis zur Regelaltersgrenze für ein vollständiges Profil (Pflichtangaben prüft util.pflichtPruefen), oder null. */
+  function regelErgebnis(p0, heute) {
+    const q = fuerRechnung(p0, heute), l = szenarien(q);
+    if (!l.length || l[0].fehler) return null;
+    const r = l.find((x) => x.beginnMi === grenzen(q.geburtsdatum).regel.monat);
+    return r && r.moeglich ? r : null;
+  }
+
+  /**
+   * Gewählter Beginn r gegenüber der Regelaltersrente reg. minus20: was in 20 Jahren (240 Monaten) netto weniger
+   * ausgezahlt wird (Darstellungszeitraum, kein Rechenwert). epBrutto: entgangene Entgeltpunkte × heutiger Rentenwert.
+   */
+  function vergleich(r, reg) {
+    return {
+      netto: r.netto - reg.netto, brutto: r.bruttoGesamt - reg.bruttoGesamt, rund: Math.round(r.netto - reg.netto),
+      minus20: (reg.netto - r.netto) * 240, monate: reg.beginnMi - r.beginnMi, epBrutto: r.epEntgangen * r.rwAkt,
+    };
+  }
+
+  /**
+   * Paare (RULE-001): gemeinsames Netto = Summe beider Netto zur jeweiligen Regelaltersgrenze, Steuer je Person.
+   * Nur bei Verheirateten und nur, wenn die Zusammenveranlagung mindestens 1 € im Monat spart, gilt das Splitting.
+   * ganz: Summe aus den angezeigten ganzen Euro, damit die Rechnung in der Anzeige aufgeht. spaeter: der spätere Beginn.
+   */
+  function paarWerte(a, b, verheiratet) {
+    const w = { a, b, netto: a && b ? a.netto + b.netto : null, split: null, notiz: "Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln." };
+    if (a && b && verheiratet) {
+      const s = paarSteuer(a, b);
+      if (s.vorteil >= 1) {
+        w.netto = s.netto; w.split = s;
+        w.notiz = "Jede Rente zur eigenen Regelaltersgrenze. Steuer mit gemeinsamer Steuererklärung (Splitting, § 32a Abs. 5 EStG), sobald beide Renten laufen." + (s.soliHinweis ? " " + s.soliHinweis : "");
+      } else w.notiz += " Eine gemeinsame Steuererklärung senkt die Steuer hier nicht.";
+    }
+    w.ganz = a && b ? Math.round(a.netto) + Math.round(b.netto) + (w.split ? Math.round(w.split.vorteil) : 0) : null;
+    w.spaeter = a && b ? (a.beginnMi >= b.beginnMi ? a : b) : null;
+    return w;
+  }
+
+  const api = { grenzen, paarSteuer, paarWerte, regelErgebnis, vergleich, alterBei, fuerRechnung, freibetragKV, rechne, szenarien, breakEven, est, est2026, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

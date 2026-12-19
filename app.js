@@ -2,7 +2,7 @@
 {
   const C = window.DP_CALC, P = window.DP_PARAMS;
   const $ = (id) => document.getElementById(id);
-  const { esc, zahl, zahlText, csvParse, profilPruefen, link, datumLesen, datumText, datumLang, datumMaske } = window.DP_UTIL;
+  const { esc, zahl, zahlText, csvParse, profilPruefen, pflichtPruefen, link, datumLesen, datumText, datumLang, datumMaske } = window.DP_UTIL;
   const CSV_MAX_BYTES = 2 * 1024 * 1024, CSV_MAX_ROWS = 200, CSV_MAX_COLS = 30;
   const KEY = "dprente.profil.v1", KEY2 = "dprente.profil2.v1";
 
@@ -100,15 +100,13 @@
   }
   // Text im Datumsfeld, aber kein vollständiges Datum: sagen, wie es aussehen soll
   const datumHinweis = (id) => ($(id).value.trim() ? "Geburtsdatum vollständig als TT.MM.JJJJ (vierstelliges Jahr)" : "Geburtsdatum");
-  function fuerRechnung(p) {
-    return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[,;\s]+/).filter(Boolean) };
-  }
+  const fuerRechnung = (p) => C.fuerRechnung(p, heute);
 
   const eur = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 0 }) + " €";
   const eur2 = C.eur;
   const alterMit = ([j, m]) => `${j} Jahren` + (m ? ` und ${m} ${m === 1 ? "Monat" : "Monaten"}` : "");
   const artText = (n) => (n.startsWith("Regelalters") ? "Regelaltersrente" : "Rente für " + n.charAt(0).toLowerCase() + n.slice(1));
-  const alterBei = (geb, mi) => { const g = C.parse(geb); const mon = mi - C.mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1); return [Math.floor(mon / 12), mon % 12]; };
+  const alterBei = C.alterBei;
 
   // Durchschnittlicher Zusatzbeitrag aus params.js (BMG), nicht fest im Markup
   function kvHinweis() {
@@ -125,11 +123,11 @@
     $("beispiel").hidden = !istBeispiel || aktiv !== 0;
     personWahl();
     paar();
-    const { fehlt, ids } = offen(profil);
+    const { fehlt, ids, vertauscht } = offen(profil);
     markieren(istBeispiel && aktiv === 0 ? [] : ids);
     if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
     if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
-    if (p.ri_prognose < p.ri_anwartschaft) { fehler("Die Hochrechnung ist kleiner als die Rentenanwartschaft. Bitte prüfen: die Rentenanwartschaft ist der kleinere Betrag, die Hochrechnung der größere."); return; }
+    if (vertauscht) { fehler("Die Hochrechnung ist kleiner als die Rentenanwartschaft. Bitte prüfen: die Rentenanwartschaft ist der kleinere Betrag, die Hochrechnung der größere."); return; }
     const rw = C.rentenwertAm(p.ri_datum);
     // Rentenwert des Briefs und heutiger Wert klar trennen: die Erhöhung seit dem Brief rechnet die App selbst dazu
     const rwHeute = C.rentenwertAm(heute), eigenRw = profil.ri_rentenwert !== "" && profil.ri_rentenwert != null;
@@ -153,16 +151,8 @@
     frueher();
   }
   // Fehlende Pflichtangaben: Texte für die Meldung und die Felder, die rot umrandet werden
-  function offen(p) {
-    const fehlt = [], ids = [];
-    const f = (id, t) => { fehlt.push(t); ids.push(id); };
-    if (!p.geburtsdatum) f("geburtsdatum", datumHinweis("geburtsdatum"));
-    if (!p.ri_datum) f("ri_datum", "Datum der Renteninformation");
-    if (p.ri_anwartschaft === "" || !(p.ri_anwartschaft >= 0)) f("ri_anwartschaft", "Rentenanwartschaft");
-    if (!(p.ri_prognose > 0)) f("ri_prognose", "Hochrechnung");
-    if (p.wartezeit_heute === "") f("wartezeit_heute", "Versicherungsjahre");
-    return { fehlt, ids };
-  }
+  // (eine Prüfung für Ergebnis, Assistent und Paare: pflichtPruefen in util.js)
+  const offen = (p) => pflichtPruefen(p, datumHinweis("geburtsdatum"));
   function markieren(ids) {
     for (const id of ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute"]) {
       if (ids.includes(id)) $(id).setAttribute("aria-invalid", "true"); else $(id).removeAttribute("aria-invalid");
@@ -240,16 +230,16 @@
     $("f-minus").disabled = idx <= 0;
     $("f-plus").disabled = idx >= liste.length - 1;
     $("f-art").textContent = r.moeglich ? `${artText(r.rentenart)}, mit ${alterMit(alter)}` : `mit ${alterMit(alter)}`;
-    const diff = (a, b) => (a - b >= 0 ? "+" : "−") + " " + eur(Math.abs(a - b)) + " zur Regelaltersrente";
+    const v = C.vergleich(r, reg);
+    const diff = (d) => (d >= 0 ? "+" : "−") + " " + eur(Math.abs(d)) + " zur Regelaltersrente";
     if (r.moeglich) {
       $("f-netto").textContent = eur(r.netto);
-      $("f-netto-d").textContent = diff(r.netto, reg.netto) + (r.netto < reg.netto ? ". Netto sinkt weniger als brutto, weil auch Beiträge und Steuer kleiner werden." : "");
+      $("f-netto-d").textContent = diff(v.netto) + (r.netto < reg.netto ? ". Netto sinkt weniger als brutto, weil auch Beiträge und Steuer kleiner werden." : "");
       $("f-brutto").textContent = eur(r.bruttoGesamt);
-      $("f-brutto-d").textContent = diff(r.bruttoGesamt, reg.bruttoGesamt);
+      $("f-brutto-d").textContent = diff(v.brutto);
       $("f-abschlag").innerHTML = r.monateFrueh ? `<em>${esc(C.pct(1 - r.zugangsfaktor, 1))}</em>` : r.zuschlagMonate ? `+ ${esc(C.pct(r.zugangsfaktor - 1, 1))}` : "keiner";
       $("f-abschlag-d").textContent = r.monateFrueh ? `${r.monateFrueh} Monate × ${C.pct(P.zugangsfaktor.proMonatFrueher, 1)}` : r.zuschlagMonate ? `Zuschlag: ${r.zuschlagMonate} Monate × ${C.pct(P.zugangsfaktor.proMonatSpaeter, 1)}` : "abschlagsfrei";
-      const minus20 = (reg.netto - r.netto) * 240;
-      $("f-20").textContent = minus20 > 0 ? eur(minus20) : "–";
+      $("f-20").textContent = v.minus20 > 0 ? eur(v.minus20) : "–";
       const be = C.breakEven(r, reg);
       $("f-be").textContent = be ? alterMit(alterBei(profil.geburtsdatum, be.mi)) : "–";
     } else {
@@ -257,7 +247,7 @@
       for (const id of ["f-netto-d", "f-brutto-d", "f-abschlag-d"]) $(id).textContent = "";
     }
     $("f-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
-    $("f-ep-d").textContent = r.epEntgangen ? `Weil Sie kürzer einzahlen: ≈ ${eur(r.epEntgangen * r.rwAkt)} brutto im Monat weniger (Annahme: Beiträge wie bisher)` : "keine";
+    $("f-ep-d").textContent = r.epEntgangen ? `Weil Sie kürzer einzahlen: ≈ ${eur(v.epBrutto)} brutto im Monat weniger (Annahme: Beiträge wie bisher)` : "keine";
     $("f-slider").setAttribute("aria-valuetext", `${r.beginnText}, ${r.moeglich ? eur(r.netto) + " netto" : "nicht möglich"}`);
     $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✗"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · ${link([].concat(a.quelle)[0].url, [].concat(a.quelle).map((q) => q.titel).join(", "))}</span></li>`).join("");
     rechenweg(r.moeglich ? r : reg);
@@ -271,11 +261,11 @@
       const f = liste[firstPossible()];
       return `Zu diesem Termin ist mit Ihren Angaben noch keine Altersrente möglich.` + (f && f.moeglich ? ` Frühestens ab ${esc(datumLang(f.beginn))}.` : "");
     }
-    const d = Math.round(r.netto - reg.netto);
+    const v = C.vergleich(r, reg), d = v.rund;
     if (idx === regelIdx) return `Das ist Ihre Regelaltersgrenze: ohne Abschlag.`;
     if (d < 0) {
       // Zwei Gründe in Klartext: Abschlag und kürzere Einzahlzeit (Entgeltpunkte stehen in den Details)
-      const m = reg.beginnMi - r.beginnMi, j = Math.floor(m / 12), mm = m % 12;
+      const m = v.monate, j = Math.floor(m / 12), mm = m % 12;
       const dauer = [j ? `${j} ${j === 1 ? "Jahr" : "Jahre"}` : "", mm ? `${mm} ${mm === 1 ? "Monat" : "Monate"}` : ""].filter(Boolean).join(" und ");
       const abschlag = r.monateFrueh ? `${esc(C.pct(1 - r.zugangsfaktor, 1))} Abschlag` : "kein Abschlag";
       return `<em>${esc(eur(-d))} weniger</em> im Monat als mit der Regelaltersgrenze, lebenslang: ${abschlag}${r.epEntgangen ? `, und Sie zahlen ${esc(dauer)} kürzer ein` : ""}.`;
@@ -402,7 +392,7 @@
       ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
       ...P.versorgung.bezugsgroessen.map((b) => [`Bezugsgröße ${b.jahr} je Monat (ab 1. Januar ${b.jahr})`, eur2(b.wert), b.status, b.quelle]),
       // Wert wie in der Rechnung (Anteil der Bezugsgröße des Jahres), damit Tabelle und Rechnung nie auseinanderlaufen
-      ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(Math.round(C.bezugsgroesse(Number(heute.slice(0, 4))) / P.versorgung.anteilBezugsgroesse.wert * 100) / 100), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
+      ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(C.freibetragKV(Number(heute.slice(0, 4)))), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
       ["Betriebsrenten: PV", "ganzer Betrag über 1/20 der Bezugsgröße", P.versorgung.pvGanzUeberGrenze.status, P.versorgung.pvGanzUeberGrenze.quelle],
       ["VBL / Zusatzversorgung öffentlicher Dienst", "zählt wie Betriebsrente", P.versorgung.zusatzversorgungZaehlt.status, P.versorgung.zusatzversorgungZaehlt.quelle],
@@ -544,7 +534,7 @@
     if (wStep === 3) {
       const p = formLesen();
       if (letzteFehler.length) { const e = $("wiz-err"); e.textContent = letzteFehler.join(" "); e.hidden = false; return; }
-      const { fehlt, ids } = offen(p);
+      const { fehlt, ids, vertauscht } = offen(p);
       markieren(ids);
       if (fehlt.length) {
         const e = $("wiz-err"); e.textContent = "Bitte noch eintragen: " + fehlt.join(", ") + "."; e.hidden = false;
@@ -552,7 +542,7 @@
         const el = $(ids[0]); el.scrollIntoView({ block: "center", behavior: ruhig() ? "auto" : "smooth" }); el.focus({ preventScroll: true });
         return;
       }
-      if (p.ri_prognose < p.ri_anwartschaft) { const e = $("wiz-err"); e.textContent = "Die Hochrechnung ist kleiner als die bisherige Anwartschaft. Bitte die Werte tauschen oder prüfen."; e.hidden = false; return; }
+      if (vertauscht) { const e = $("wiz-err"); e.textContent = "Die Hochrechnung ist kleiner als die bisherige Anwartschaft. Bitte die Werte tauschen oder prüfen."; e.hidden = false; return; }
       profil = p; if (aktiv === 0) istBeispiel = false; speichern();
     }
     if (wStep === 4) { profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); wizEnde(false); return; }
@@ -609,37 +599,21 @@
     aktiv = 0; profil = personen[0]; formFuellen(); idx = 0; render(); $("partner-neu").focus();
   });
   // Ergebnis zur Regelaltersgrenze für eine Person, oder null, wenn Angaben fehlen
-  function regelErgebnis(p0) {
-    if (!p0 || !p0.geburtsdatum || !p0.ri_datum || p0.ri_anwartschaft === "" || !(p0.ri_prognose > 0) || p0.wartezeit_heute === "" || p0.ri_prognose < p0.ri_anwartschaft) return null;
-    const q = fuerRechnung(p0), l = C.szenarien(q);
-    if (!l.length || l[0].fehler) return null;
-    const r = l.find((x) => x.beginnMi === C.grenzen(q.geburtsdatum).regel.monat);
-    return r && r.moeglich ? r : null;
-  }
+  const regelErgebnis = (p0) => (p0 && pflichtPruefen(p0).ok ? C.regelErgebnis(p0, heute) : null);
   // Gemeinsames Netto; Splitting nur bei Verheirateten und nur, wenn es die Steuer senkt (mindestens 1 € im Monat)
   function paarWerte() {
     personen[aktiv] = profil;
     const [a, b] = personen.map(regelErgebnis);
-    const w = { a, b, netto: a && b ? a.netto + b.netto : null, split: null, notiz: "Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln." };
-    if (a && b && verheiratet) {
-      const s = C.paarSteuer(a, b);
-      if (s.vorteil >= 1) {
-        w.netto = s.netto; w.split = s;
-        w.notiz = "Jede Rente zur eigenen Regelaltersgrenze. Steuer mit gemeinsamer Steuererklärung (Splitting, § 32a Abs. 5 EStG), sobald beide Renten laufen." + (s.soliHinweis ? " " + s.soliHinweis : "");
-      } else w.notiz += " Eine gemeinsame Steuererklärung senkt die Steuer hier nicht.";
-    }
-    return w;
+    return C.paarWerte(a, b, verheiratet);
   }
   function paar() {
     const hat = !!personen[1];
     $("paar").hidden = !hat;
     if (!hat) return;
-    const { a, b, split, notiz } = paarWerte();
-    // Summe aus den angezeigten ganzen Euro, damit die Rechnung darunter auf den Euro aufgeht
-    const ganz = a && b ? Math.round(a.netto) + Math.round(b.netto) + (split ? Math.round(split.vorteil) : 0) : null;
+    // ganz: Summe aus den angezeigten ganzen Euro, damit die Rechnung darunter auf den Euro aufgeht
+    const { a, b, split, notiz, ganz, spaeter } = paarWerte();
     $("paar-netto").textContent = ganz == null ? "–" : eur(ganz);
     // Ab wann der gemeinsame Betrag gilt: wenn beide Renten laufen (der spätere Beginn)
-    const spaeter = a && b ? (a.beginnMi >= b.beginnMi ? a : b) : null;
     $("paar-ab").textContent = spaeter ? ` ab ${datumLang(spaeter.beginn)}` : "";
     // Als kleine Rechnung, damit sich der Betrag nachrechnen lässt
     $("paar-teile").textContent = a && b
@@ -720,7 +694,7 @@
       if (gewaehlt && gewaehlt.moeglich && gewaehlt.beginnMi !== r.beginnMi) {
         h += `<h3>Gewählter Beginn: ${esc(artText(gewaehlt.rentenart))}</h3><table>` + zeile("Beginn", datumLang(gewaehlt.beginn)) + zeile("Netto im Monat", eur2(gewaehlt.netto)) +
           (gewaehlt.monateFrueh ? zeile("Abschlag, lebenslang", C.pct(1 - gewaehlt.zugangsfaktor, 1)) : gewaehlt.zuschlagMonate ? zeile("Zuschlag", C.pct(gewaehlt.zugangsfaktor - 1, 1)) : zeile("Abschlag", "keiner")) +
-          zeile("Unterschied netto", (gewaehlt.netto >= r.netto ? "+ " : "− ") + eur2(Math.abs(gewaehlt.netto - r.netto))) + "</table>";
+          zeile("Unterschied netto", ((d) => (d >= 0 ? "+ " : "− ") + eur2(Math.abs(d)))(C.vergleich(gewaehlt, r).netto)) + "</table>";
       }
       h += `<h3>Angaben</h3><table>` + zeile("Geburtsdatum", datumText(p.geburtsdatum)) + zeile("Renteninformation vom", datumText(p.ri_datum)) +
         zeile("Rentenanwartschaft", eur2(Number(p.ri_anwartschaft))) + zeile("Hochrechnung", eur2(Number(p.ri_prognose))) + zeile("Versicherungsjahre", zahlText(p.wartezeit_heute)) +

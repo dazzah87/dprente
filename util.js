@@ -231,7 +231,25 @@
     return { werte, kontrolle, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
   }
 
-  const api = { esc, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
+  /**
+   * Pflichtangaben (RULE-040, RULE-043): eine Prüfung für Ergebnis, Assistent und Paare.
+   * fehlt: Texte für die Meldung, ids: Felder, die rot markiert werden (gleiche Reihenfolge).
+   * vertauscht: Hochrechnung kleiner als Anwartschaft (RULE-038). ok: nichts fehlt und nichts vertauscht.
+   * geburtText: Text für ein fehlendes Geburtsdatum (die Oberfläche sagt bei halbem Datum, wie es aussehen soll).
+   */
+  function pflichtPruefen(p, geburtText = "Geburtsdatum") {
+    const fehlt = [], ids = [];
+    const f = (id, t) => { fehlt.push(t); ids.push(id); };
+    if (!p.geburtsdatum) f("geburtsdatum", geburtText);
+    if (!p.ri_datum) f("ri_datum", "Datum der Renteninformation");
+    if (p.ri_anwartschaft === "" || !(p.ri_anwartschaft >= 0)) f("ri_anwartschaft", "Rentenanwartschaft");
+    if (!(p.ri_prognose > 0)) f("ri_prognose", "Hochrechnung");
+    if (p.wartezeit_heute === "") f("wartezeit_heute", "Versicherungsjahre");
+    const vertauscht = !ids.length && p.ri_prognose < p.ri_anwartschaft;
+    return { fehlt, ids, vertauscht, ok: !ids.length && !vertauscht };
+  }
+
+  const api = { esc, pflichtPruefen, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

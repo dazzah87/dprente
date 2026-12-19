@@ -611,3 +611,101 @@ test("Mehrsteuer durch die Renten ist nie negativ (Q1 im Brief): hohe private KV
   assert.equal(r.steuer, 0);
   assert.equal(r.netto, Math.round((r.bruttoGesamt - r.kvGesamt - r.pvGesamt) * 100) / 100);
 });
+
+// Phase 2: Rechnungen aus app.js in calc.js/util.js. Erwartete Werte = vorher in der App angezeigte Werte (analysis BASELINE, Phase 2).
+const HEUTE2 = "2026-12-19";
+const e2eProfil = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: "1998, 2001", kv_art: "gkv" };
+const partnerProfil = { geburtsdatum: "1964-01-01", ri_datum: "2026-08-01", ri_anwartschaft: 500, ri_prognose: 700, wartezeit_heute: 30, kv_art: "gkv" };
+
+test("pflichtPruefen() (RULE-040, RULE-043, RULE-038): fehlende Angaben der Reihe nach, vertauschte Beträge", () => {
+  const leer = U.pflichtPruefen({ geburtsdatum: "", ri_datum: "", ri_anwartschaft: "", ri_prognose: "", wartezeit_heute: "" });
+  assert.deepEqual(leer.ids, ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute"]);
+  assert.deepEqual(leer.fehlt, ["Geburtsdatum", "Datum der Renteninformation", "Rentenanwartschaft", "Hochrechnung", "Versicherungsjahre"]);
+  assert.equal(leer.ok, false); assert.equal(leer.vertauscht, false);
+  assert.equal(U.pflichtPruefen({}, "Geburtsdatum vollständig").fehlt[0], "Geburtsdatum vollständig");
+  const voll = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38 };
+  assert.deepEqual(U.pflichtPruefen(voll), { fehlt: [], ids: [], vertauscht: false, ok: true });
+  assert.deepEqual(U.pflichtPruefen({ ...voll, ri_prognose: "" }).fehlt, ["Hochrechnung"]);
+  assert.deepEqual(U.pflichtPruefen({ ...voll, ri_prognose: 0 }).ids, ["ri_prognose"], "Hochrechnung 0 fehlt");
+  assert.equal(U.pflichtPruefen({ ...voll, ri_anwartschaft: 0 }).ok, true, "Anwartschaft 0 ist erlaubt");
+  assert.deepEqual(U.pflichtPruefen({ ...voll, ri_anwartschaft: -1 }).ids, ["ri_anwartschaft"]);
+  const tausch = U.pflichtPruefen({ ...voll, ri_anwartschaft: 1780, ri_prognose: 1250 });
+  assert.equal(tausch.vertauscht, true); assert.equal(tausch.ok, false); assert.deepEqual(tausch.ids, []);
+  assert.equal(U.pflichtPruefen({ ...voll, ri_anwartschaft: 1780, ri_prognose: 1780 }).ok, true, "gleiche Beträge sind erlaubt");
+  assert.equal(U.pflichtPruefen({ ...voll, wartezeit_heute: "", ri_anwartschaft: 1780, ri_prognose: 1250 }).vertauscht, false, "erst fehlende Angaben");
+});
+
+test("alterBei(): Alter zu Beginn des Monats, Geburtstag am 1. zählt schon im Geburtsmonat", () => {
+  assert.deepEqual(C.alterBei("1968-03-15", C.mIdx(2035, 4)), [67, 0]);
+  assert.deepEqual(C.alterBei("1968-03-15", C.mIdx(2035, 3)), [66, 11]);
+  assert.deepEqual(C.alterBei("1964-01-01", C.mIdx(2031, 1)), [67, 0]);
+  assert.deepEqual(C.alterBei("1964-06-15", C.mIdx(2027, 1)), [62, 6]);
+});
+
+test("fuerRechnung(): heute setzen, Brief-Datum sonst heute, Kinder als Liste", () => {
+  assert.deepEqual(C.fuerRechnung({ ri_datum: "", kinder: "1998, 2001;2003" }, HEUTE2), { ri_datum: HEUTE2, heute: HEUTE2, kinder: ["1998", "2001", "2003"] });
+  assert.deepEqual(C.fuerRechnung({ ri_datum: "2026-08-01" }, HEUTE2).kinder, []);
+});
+
+test("freibetragKV(jahr): Anteil der Bezugsgröße des Jahres, wie in rechne()", () => {
+  for (const j of [2026, 2027]) {
+    assert.equal(C.freibetragKV(j), Math.round((C.bezugsgroesse(j) / P.versorgung.anteilBezugsgroesse.wert) * 100) / 100);
+    const r = C.rechne({ ...basis, heute: `${j}-06-01`, betriebsrenten: [{ name: "B", betrag: 300 }] }, C.grenzen(basis.geburtsdatum).regel.monat);
+    assert.equal(r.freibetragKV, C.freibetragKV(j));
+  }
+});
+
+test("regelErgebnis(): Ergebnis zur Regelaltersgrenze oder null", () => {
+  const r = C.regelErgebnis(e2eProfil, HEUTE2);
+  assert.equal(r.beginnMi, C.grenzen("1968-03-15").regel.monat);
+  assert.equal(r.moeglich, true);
+  assert.equal(C.regelErgebnis({ ...e2eProfil, ri_datum: "1990-01-01" }, HEUTE2), null, "kein Rentenwert zum Brief-Datum");
+  assert.equal(C.regelErgebnis({ ...e2eProfil, geburtsdatum: "1950-01-01" }, HEUTE2), null, "Regelaltersgrenze lange vorbei");
+  assert.equal(C.regelErgebnis({ ...e2eProfil, geburtsdatum: "1960-06-15" }, HEUTE2), null, "Regelaltersgrenze schon vorbei, aber Liste noch da");
+});
+
+test("vergleich(): Differenzen zur Regelaltersrente, 20 Jahre, entgangene Entgeltpunkte", () => {
+  const l = C.szenarien(C.fuerRechnung(e2eProfil, HEUTE2));
+  const reg = l.find((x) => x.beginnMi === C.grenzen("1968-03-15").regel.monat);
+  const frueh = l.find((x) => x.moeglich);
+  const v = C.vergleich(frueh, reg);
+  assert.equal(v.netto, frueh.netto - reg.netto);
+  assert.equal(v.brutto, frueh.bruttoGesamt - reg.bruttoGesamt);
+  assert.equal(v.rund, Math.round(frueh.netto - reg.netto));
+  assert.equal(v.minus20, (reg.netto - frueh.netto) * 240);
+  assert.equal(v.monate, reg.beginnMi - frueh.beginnMi);
+  assert.equal(v.epBrutto, frueh.epEntgangen * frueh.rwAkt);
+  assert.ok(v.minus20 > 0 && v.netto < 0);
+  assert.equal(C.vergleich(reg, reg).minus20, 0);
+});
+
+test("paarWerte() (RULE-001): Summe je Person, Splitting nur verheiratet und ab 1 € Ersparnis; Werte wie vorher angezeigt", () => {
+  const a = C.regelErgebnis(e2eProfil, HEUTE2), b = C.regelErgebnis(partnerProfil, HEUTE2);
+  const ledig = C.paarWerte(a, b, false);
+  assert.equal(ledig.netto, a.netto + b.netto); assert.equal(ledig.split, null);
+  assert.equal(ledig.ganz, 2114, "angezeigt vorher: 2.114 €");
+  assert.equal(ledig.notiz, "Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln.");
+  assert.equal(ledig.spaeter, a.beginnMi >= b.beginnMi ? a : b);
+  const verh = C.paarWerte(a, b, true);
+  const s = C.paarSteuer(a, b);
+  assert.ok(s.vorteil >= 1);
+  assert.equal(verh.netto, s.netto); assert.equal(verh.split.vorteil, s.vorteil);
+  assert.equal(verh.ganz, Math.round(a.netto) + Math.round(b.netto) + Math.round(s.vorteil));
+  assert.equal(verh.ganz, 2169, "angezeigt vorher: 2.169 €");
+  assert.match(verh.notiz, /Splitting, § 32a Abs\. 5 EStG/);
+  // Zwei gleiche Personen: Splitting spart nichts → Summe, Hinweis
+  const k = { ...e2eProfil, kinder: "", kirchensteuer: 9, weitere_einkuenfte: 12000, geburtsdatum: "1962-11-30", ri_anwartschaft: 1600, ri_prognose: 2100, wartezeit_heute: 40 };
+  const g = C.regelErgebnis(k, HEUTE2), gleich = C.paarWerte(g, g, true);
+  assert.ok(C.paarSteuer(g, g).vorteil < 1);
+  assert.equal(gleich.split, null); assert.equal(gleich.netto, 2 * g.netto);
+  assert.match(gleich.notiz, /senkt die Steuer hier nicht/);
+  // Eine Person ohne Ergebnis
+  const halb = C.paarWerte(a, null, true);
+  assert.equal(halb.netto, null); assert.equal(halb.ganz, null); assert.equal(halb.spaeter, null);
+  // Soli-Hinweis nur über der Freigrenze
+  const reich = C.regelErgebnis({ ...e2eProfil, kinder: "", ri_prognose: 2900, weitere_einkuenfte: 200000 }, HEUTE2);
+  const klein = C.regelErgebnis({ ...partnerProfil, ri_anwartschaft: 0, ri_prognose: 1 }, HEUTE2);
+  const mitSoli = C.paarWerte(reich, klein, true);
+  assert.ok(mitSoli.split && C.paarSteuer(reich, klein).soliHinweis);
+  assert.ok(mitSoli.notiz.endsWith(" " + C.paarSteuer(reich, klein).soliHinweis));
+});
