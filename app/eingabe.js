@@ -25,7 +25,6 @@ document.addEventListener("change", (e) => {
   if (ZAHLEN.includes(el.id)) { const n = zahl(el.value); if (n !== "" && !Number.isNaN(n)) el.value = feldText(el.id, n); }
   if (DATEN.includes(el.id)) { const d = datumLesen(el.value); if (/^\d{4}-/.test(d)) el.value = datumText(d); }
 });
-// Meine Angaben löschen: erst nachfragen, danach einige Sekunden „Rückgängig“ anbieten
 // Schätzhilfe Versicherungsjahre (Rechnung in util.js)
 $("wz-ok").addEventListener("click", () => {
   const j = window.DP_UTIL.jahreSchaetzen($("wz-seit").value.trim(), $("wz-luecke").value.trim() === "" ? "" : zahl($("wz-luecke").value), heute);
@@ -34,6 +33,7 @@ $("wz-ok").addEventListener("click", () => {
   uebernehmen({ wartezeit_heute: zahlText(j) });
 });
 $("f-wz-aendern").addEventListener("click", () => { $("d-box").open = true; $("wartezeit_heute").scrollIntoView({ block: "center", behavior: ruhig() ? "auto" : "smooth" }); $("wartezeit_heute").focus({ preventScroll: true }); });
+// Meine Angaben löschen: erst nachfragen, danach einige Sekunden „Rückgängig“ anbieten
 $("reset").addEventListener("click", () => { $("loeschen-frage").hidden = false; $("loeschen-ja").focus(); });
 $("loeschen-nein").addEventListener("click", () => { $("loeschen-frage").hidden = true; $("reset").focus(); });
 let rueckTimer = null;

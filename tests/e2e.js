@@ -274,6 +274,9 @@ srv.listen(0, async () => {
       await p.evaluate(() => { window.print = () => {}; }); await p.click("#drucken");
       const dr = await p.textContent("#druck");
       ok(/Gewählter Beginn/.test(dr) && /Abschlagkeiner/.test(dr) && !/Zuschlag/.test(dr), "Drucken: früherer Beginn ohne Abschlag zeigt „Abschlag: keiner“");
+      // Tarif des Vorjahres (ab Januar, bis der neue Tarif eingetragen ist): Druck sagt es wie #h-tarif, sonst kein Wort
+      const tarifAlt = await p.isVisible("#h-tarif");
+      ok(/Einkommensteuertarif \d{4} gerechnet/.test(dr) === tarifAlt, `Drucken: Hinweis auf den Tarif des Vorjahres nur, wenn er auch oben steht (${tarifAlt ? "angezeigt" : "keiner"})`);
       await ctx.close();
     }
     // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen

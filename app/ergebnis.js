@@ -1,5 +1,9 @@
 /* dpRente – Oberfläche, Teil „Ergebnis, früher in Rente, Rechenweg, Diagramm“. Klassisches Skript ohne Build-Schritt: alle Teile in app/ teilen sich
  * den globalen Gültigkeitsbereich (Reihenfolge in index.html), app.js startet am Ende. Rechnet nichts selbst. */
+// Hinweis, wenn die Steuer noch mit dem Tarif eines Vorjahres gerechnet ist (Bildschirm #h-tarif und Druck)
+function tarifHinweis(r) {
+  return `Steuer mit dem Einkommensteuertarif ${r.tarifJahr} gerechnet: Der Tarif für ${r.heuteJahr} ist hier noch nicht eingetragen.`;
+}
 function render() {
   const p = fuerRechnung(profil);
   $("fehler").hidden = true;
@@ -86,7 +90,7 @@ function hero(r, p) {
   // Ab dem 1. Januar, solange der neue Einkommensteuertarif noch nicht belegt eingetragen ist
   const ht = $("h-tarif");
   ht.hidden = !r.tarifVeraltet;
-  ht.textContent = ht.hidden ? "" : `Steuer mit dem Einkommensteuertarif ${r.tarifJahr} gerechnet: Der Tarif für ${r.heuteJahr} ist hier noch nicht eingetragen.`;
+  ht.textContent = ht.hidden ? "" : tarifHinweis(r);
   $("h-beginn").textContent = datumLang(r.beginn);
   $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
   $("h-ep").textContent = C.num(r.ep, 2);
