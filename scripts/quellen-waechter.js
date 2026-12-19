@@ -6,6 +6,8 @@
  * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] [--stand waechter-stand.json] > bericht.md ; Exit-Code 1 bei Funden.
  * --stand: Datei mit der Zahl der Läufe in Folge, in denen ein Host gar nicht erreichbar war (wird gelesen und
  * fortgeschrieben). Ab GRENZE_AUSFAELLE Läufen in Folge wird der Ausfall ein Fund statt eines Hinweises.
+ * Außerdem: Bibliotheken in vendor/ (Tabelle in vendor/README.md) gegen die npm-Registry (neuere Version) und die
+ * GitHub Advisory Database (bekannte Sicherheitslücke in der eingebauten Version) prüfen. Auch hier: nur melden.
  */
 const fs = require("fs"), path = require("path");
 const TIMEOUT_MS = 20000; // eine hängende Quelle darf den Lauf nicht blockieren
@@ -54,14 +56,60 @@ function umfeld(seitentext, zahl, breite = 120) {
   return stellen.map((x) => `\n  - Jetzt auf der Seite: \`…${x}…\``).join("");
 }
 
-async function holen(url, fetchFn) {
-  const res = await fetchFn(url, { headers: { "user-agent": "dpRente-Quellenwaechter (+https://github.com/dazzah87/dprente)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
+async function holen(url, fetchFn, accept = "text/html", token = "") {
+  const headers = { "user-agent": "dpRente-Quellenwaechter (+https://github.com/dazzah87/dprente)", accept };
+  // Token nur für api.github.com (Ratenlimit geteilter Runner-Adressen), nie an andere Hosts
+  if (token && host(url) === "api.github.com") headers.authorization = `Bearer ${token}`;
+  const res = await fetchFn(url, { headers, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
   return { status: res.status, body: res.ok ? await res.text() : "", ziel: res.url || url };
+}
+
+/** Pakete aus der Tabelle in vendor/README.md: [{ ordner, paket, version }]. */
+function vendorPakete(readme) {
+  return [...String(readme).matchAll(/^\| `([^`]+)\/` \| (\S+)[^|]* \| ([0-9][0-9A-Za-z.+-]*) \|/gm)].map((m) => ({ ordner: m[1], paket: m[2], version: m[3] }));
+}
+
+/** Vergleicht zwei Versionen x.y.z numerisch (Vorabversionen wie 7.0.0-beta zählen als älter). */
+function neuer(a, b) {
+  const teile = (v) => String(v).split(/[-+]/)[0].split(".").map((n) => Number(n) || 0);
+  const x = teile(a), y = teile(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return !String(a).includes("-") && String(b).includes("-");
+}
+
+/** Fremder Text (Titel einer Sicherheitsmeldung) als Code, ohne Backticks und Zeilenumbrüche. */
+function code(s) { return "`" + String(s).replace(/[`\r\n|]/g, " ").slice(0, 160) + "`"; }
+
+/** Bibliotheken in vendor/: neuere Version auf npm, bekannte Sicherheitslücken der eingebauten Version. */
+async function vendorPruefen(pakete, fetchFn, funde, hinweise, merke, token) {
+  for (const { ordner, paket, version } of pakete) {
+    const npm = `https://registry.npmjs.org/${paket}/latest`;
+    try {
+      const s = await holen(npm, fetchFn, "application/json");
+      merke(npm, true);
+      if (s.status !== 200) hinweise.push(`npm-Registry liefert HTTP ${s.status} für ${paket}`);
+      else {
+        const neu = JSON.parse(s.body).version;
+        if (typeof neu === "string" && neuer(neu, version)) funde.push(`Neue Version von **${paket}** (vendor/${ordner}/): ${code(neu)}, eingebaut ist ${version}. Änderungen und Sicherheitshinweise lesen, dann nach vendor/README.md aktualisieren – https://www.npmjs.com/package/${paket}`);
+      }
+    } catch (e) { hinweise.push(`Version von ${paket} nicht prüfbar (${grund(e)})`); merke(npm, false, grund(e)); }
+    const gh = `https://api.github.com/advisories?ecosystem=npm&affects=${encodeURIComponent(`${paket}@${version}`)}&per_page=100`;
+    try {
+      const s = await holen(gh, fetchFn, "application/vnd.github+json", token);
+      merke(gh, true);
+      if (s.status !== 200) { hinweise.push(`GitHub Advisory Database liefert HTTP ${s.status} für ${paket}`); continue; }
+      for (const a of JSON.parse(s.body)) {
+        if (!a || a.withdrawn_at) continue;
+        const id = /^GHSA(-[0-9a-z]{4}){3}$/.test(a.ghsa_id) ? a.ghsa_id : "unbekannt";
+        funde.push(`Sicherheitslücke in **${paket} ${version}** (vendor/${ordner}/): ${id}, Schweregrad ${code(a.severity)}: ${code(a.summary)} – https://github.com/advisories/${id}`);
+      }
+    } catch (e) { hinweise.push(`Sicherheitsmeldungen zu ${paket} nicht prüfbar (${grund(e)})`); merke(gh, false, grund(e)); }
+  }
 }
 
 function host(url) { try { return new URL(url).host; } catch { return url; } }
 
-async function lauf({ belege, jahr, fetchFn = fetch, vorher = {} }) {
+async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], token = "" }) {
   const funde = [], hinweise = [];
   // je Host: ob in diesem Lauf mindestens ein Abruf eine Antwort bekam, und welche Abrufe scheiterten
   const erreicht = new Map(), gescheitert = new Map();
@@ -102,6 +150,7 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {} }) {
       } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grund(e)})`); merke(url, false, grund(e)); }
     }
   }
+  await vendorPruefen(vendor, fetchFn, funde, hinweise, merke, token);
   // Wiederholte Ausfälle: ein Host, der Lauf für Lauf gar nicht antwortet, verdeckt geänderte Werte und neue Verordnungen
   const stand = {};
   for (const [h, liste] of gescheitert) {
@@ -117,11 +166,11 @@ function bericht({ funde, hinweise }, datum) {
   z.push(funde.length ? "## Bitte prüfen" : "Alle belegten Werte wurden in ihren Quellen gefunden.");
   for (const f of funde) z.push(`- [ ] ${f}`);
   if (hinweise.length) { z.push("", "## Hinweise"); for (const h of hinweise) z.push(`- ${h}`); }
-  z.push("", "Vorgehen: Quelle öffnen, neuen Wortlaut in belege.json eintragen, dann params.js anpassen und Tests laufen lassen (siehe CLAUDE.md). Der Wächter ändert selbst keine Werte.");
+  z.push("", "Vorgehen bei Rechenwerten: Quelle öffnen, neuen Wortlaut in belege.json eintragen, dann params.js anpassen und Tests laufen lassen (siehe CLAUDE.md). Bei Bibliotheken: Hinweise des Projekts lesen, Dateien nach vendor/README.md ersetzen, Prüfsummen und Cache-Namen in sw.js nachziehen. Der Wächter ändert selbst nichts.");
   return z.join("\n");
 }
 
-module.exports = { text, norm, pruefe, grund, umfeld, lauf, bericht, GRENZE_AUSFAELLE };
+module.exports = { text, norm, pruefe, grund, umfeld, vendorPakete, neuer, lauf, bericht, GRENZE_AUSFAELLE };
 
 if (require.main === module) {
   (async () => {
@@ -132,7 +181,8 @@ if (require.main === module) {
     const standDatei = k > 0 ? process.argv[k + 1] : null;
     let vorher = {};
     if (standDatei && fs.existsSync(standDatei)) { try { vorher = JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch { vorher = {}; } }
-    const erg = await lauf({ belege, jahr, vorher });
+    const vendor = vendorPakete(fs.readFileSync(path.join(__dirname, "..", "vendor", "README.md"), "utf8"));
+    const erg = await lauf({ belege, jahr, vorher, vendor, token: process.env.GITHUB_TOKEN || "" });
     if (standDatei) fs.writeFileSync(standDatei, JSON.stringify(erg.stand) + "\n");
     process.stdout.write(bericht(erg, new Date().toISOString().slice(0, 10)) + "\n");
     process.exitCode = erg.funde.length ? 1 : 0;

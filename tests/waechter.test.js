@@ -108,3 +108,64 @@ test("SEC-009: Doppelte-Befunde-Prüfung zählt nur Einträge von github-actions
   assert.match(yml, /\.comments\[\] \| select\(\.author\.login == "github-actions"/);
   assert.ok(!/\[\.comments\[\]\.body\]/.test(yml));
 });
+
+// Bibliotheken in vendor/: neue Versionen und Sicherheitslücken melden (nur melden, nichts ändern)
+test("vendorPakete(): liest Paket und Version aus vendor/README.md", () => {
+  const P = W.vendorPakete(require("fs").readFileSync(require("path").join(__dirname, "..", "vendor/README.md"), "utf8"));
+  assert.deepEqual(P.map((p) => p.paket), ["pdfjs-dist", "tesseract.js", "tesseract.js-core", "@tesseract.js-data/deu"]);
+  assert.ok(P.every((p) => /^\d+\.\d+\.\d+$/.test(p.version)));
+  const sw = require("fs").readFileSync(require("path").join(__dirname, "..", "sw.js"), "utf8");
+  for (const p of P) assert.ok(sw.includes(p.version), `Version ${p.version} steht im Cache-Namen`);
+});
+test("neuer(): vergleicht Versionen numerisch", () => {
+  assert.equal(W.neuer("7.0.1", "7.0.0"), true);
+  assert.equal(W.neuer("10.0.0", "9.9.9"), true, "nicht als Text vergleichen");
+  assert.equal(W.neuer("6.1.2", "7.0.0"), false, "ältere latest-Marke ist kein Fund");
+  assert.equal(W.neuer("7.0.0", "7.0.0"), false);
+  assert.equal(W.neuer("7.0.0", "7.0.0-beta.1"), true);
+  assert.equal(W.neuer("7.0.0-beta.1", "7.0.0"), false);
+});
+test("lauf(): Bibliotheken – neue Version und Sicherheitslücke sind Funde, Token nur an api.github.com", async () => {
+  const vendor = [{ ordner: "pdfjs", paket: "pdfjs-dist", version: "6.5.438" }, { ordner: "tessdata", paket: "@tesseract.js-data/deu", version: "1.0.0" }];
+  const aufrufe = [];
+  const antwort = (status, daten) => ({ status, ok: status === 200, text: async () => JSON.stringify(daten) });
+  const fetchFn = async (url, opt) => {
+    aufrufe.push([url, opt.headers.authorization]);
+    if (url.startsWith("https://registry.npmjs.org/pdfjs-dist/")) return antwort(200, { version: "6.6.0" });
+    if (url.startsWith("https://registry.npmjs.org/")) return antwort(200, { version: "1.0.0" });
+    if (url.includes("pdfjs-dist%406.5.438")) return antwort(200, [
+      { ghsa_id: "GHSA-wgrm-67xf-hhpq", severity: "high", summary: "Code `@jemand` [x](https://boese.example)\nzweite Zeile", withdrawn_at: null },
+      { ghsa_id: "GHSA-aaaa-bbbb-cccc", severity: "low", summary: "zurückgezogen", withdrawn_at: "2026-01-01T00:00:00Z" },
+    ]);
+    if (url.startsWith("https://api.github.com/advisories")) return antwort(200, []);
+    return antwort(404, null);
+  };
+  const erg = await W.lauf({ belege: { werte: [] }, jahr: 2026, fetchFn, vendor, token: "geheim" });
+  const lib = erg.funde.filter((f) => f.includes("vendor/"));
+  assert.equal(lib.length, 2, lib.join("\n"));
+  assert.ok(lib.some((f) => /Neue Version von \*\*pdfjs-dist\*\*.*`6\.6\.0`, eingebaut ist 6\.5\.438/.test(f)));
+  const luecke = lib.find((f) => f.includes("Sicherheitslücke"));
+  assert.match(luecke, /GHSA-wgrm-67xf-hhpq, Schweregrad `high`: `Code  @jemand  \[x\]\(https:\/\/boese\.example\) zweite Zeile`/, "fremder Text als Code, ohne Backticks und Umbrüche");
+  assert.ok(!lib.some((f) => f.includes("zurückgezogen")), "zurückgezogene Meldungen zählen nicht");
+  assert.ok(aufrufe.some(([u]) => u === "https://registry.npmjs.org/@tesseract.js-data/deu/latest"));
+  for (const [u, auth] of aufrufe) assert.equal(auth, u.startsWith("https://api.github.com/") ? "Bearer geheim" : undefined, u);
+  // Fehler und HTTP-Fehler: Hinweise, kein Absturz; Host-Ausfälle zählen wie bei den Quellen
+  const kaputt = await W.lauf({ belege: { werte: [] }, jahr: 2026, vendor, fetchFn: async (url) => {
+    const h = new URL(url).host;
+    if (h === "registry.npmjs.org") throw new Error("fetch failed", { cause: { code: "ENOTFOUND" } });
+    if (h === "api.github.com") return antwort(403, null);
+    return antwort(404, null);
+  } });
+  assert.equal(kaputt.funde.length, 0);
+  assert.ok(kaputt.hinweise.some((h) => /Version von pdfjs-dist nicht prüfbar \(fetch failed: ENOTFOUND\)/.test(h)));
+  assert.ok(kaputt.hinweise.some((h) => /Advisory Database liefert HTTP 403 für pdfjs-dist/.test(h)));
+  assert.equal(kaputt.stand["registry.npmjs.org"], 1);
+  const npm404 = await W.lauf({ belege: { werte: [] }, jahr: 2026, vendor: vendor.slice(0, 1), fetchFn: async (url) => (url.includes("advisories") ? antwort(200, []) : antwort(404, null)) });
+  assert.ok(npm404.hinweise.some((h) => h.includes("npm-Registry liefert HTTP 404")));
+  assert.equal(npm404.funde.length, 0);
+});
+test("Workflow: Token für den Wächter nur mit Leserechten", () => {
+  const yml = require("fs").readFileSync(require("path").join(__dirname, "..", ".github/workflows/quellen-waechter.yml"), "utf8");
+  assert.match(yml, /permissions:\n  contents: read\n  issues: write\n/);
+  assert.match(yml, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n        run: \|\n          set \+e\n          node scripts\/quellen-waechter\.js/);
+});
