@@ -249,7 +249,16 @@
     return { fehlt, ids, vertauscht, ok: !ids.length && !vertauscht };
   }
 
-  const api = { esc, pflichtPruefen, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
+  /**
+   * Übergabe von Werten an das Formular (Renteninformation einlesen, CSV, Schätzhilfe Versicherungsjahre):
+   * nur diese Felder, nur nicht leere Texte, ohne Leerzeichen am Rand. Ergebnis: [[Feld-id, Text], …].
+   */
+  const UEBERNAHME = ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute"];
+  function uebernahmeFelder(werte) {
+    return Object.entries(werte || {}).filter(([id, t]) => UEBERNAHME.includes(id) && t != null && String(t).trim() !== "").map(([id, t]) => [id, String(t).trim()]);
+  }
+
+  const api = { esc, pflichtPruefen, uebernahmeFelder, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

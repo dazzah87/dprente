@@ -184,14 +184,12 @@
   });
 
   $("ri-uebernehmen").addEventListener("click", () => {
-    let n = 0;
+    const werte = {};
     for (const inp of $("ri-felder").querySelectorAll("input[type=text]")) {
-      const cb = $("ri-cb-" + inp.dataset.feld);
-      if (!cb.checked || !inp.value.trim()) continue;
-      $(inp.dataset.feld).value = inp.value.trim();
-      n++;
+      if ($("ri-cb-" + inp.dataset.feld).checked) werte[inp.dataset.feld] = inp.value;
     }
-    $("form").dispatchEvent(new Event("input"));
+    const n = U.uebernahmeFelder(werte).length;
+    window.DP_APP.uebernehmen(werte);
     for (const id of ["ri_datum", "ri_rentenwert"]) if ($(id).value) $("optional").open = true;
     $("ri-vorschlag").hidden = true;
     status(n ? `${n} Werte übernommen. Die Versicherungsjahre stehen nicht in der Renteninformation, bitte prüfen Sie sie selbst.` : "Nichts übernommen.");

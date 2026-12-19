@@ -4,7 +4,7 @@
 importScripts("./version.js");
 const VERSION = "dprente-v" + self.DP_VERSION.nummer;
 const VENDOR = "dprente-vendor-1"; // bei neuen Bibliotheksversionen (vendor/README.md) erhöhen
-const FILES = ["./", "./index.html", "./version.js", "./styles.css", "./params.js", "./util.js", "./faq.js", "./calc.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./favicon-32.png", "./chevron.svg", "./chevron-hell.svg", "./theme.js", "./einlesen.js",
+const FILES = ["./", "./index.html", "./version.js", "./styles.css", "./params.js", "./util.js", "./faq.js", "./calc.js", "./app.js", "./app/profil.js", "./app/ergebnis.js", "./app/csv.js", "./app/hilfe.js", "./app/eingabe.js", "./app/assistent.js", "./app/paare.js", "./app/erinnerungen.js", "./app/druck.js", "./app/version.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./favicon-32.png", "./chevron.svg", "./chevron-hell.svg", "./theme.js", "./einlesen.js",
   "./fonts/hanken-grotesk-latin-300-normal.woff2", "./fonts/hanken-grotesk-latin-400-normal.woff2", "./fonts/hanken-grotesk-latin-600-normal.woff2", "./fonts/hanken-grotesk-latin-700-normal.woff2"];
 // Beim Installieren am Browser-Cache vorbei laden (GitHub Pages erlaubt 10 Minuten Cache), sonst landen alte Dateien im neuen Cache.
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));

@@ -475,7 +475,7 @@ test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js
   ]);
   const ohneKommentare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
   const funde = [];
-  for (const f of ["calc.js", "app.js", "faq.js", "util.js", "einlesen.js", "index.html"]) {
+  for (const f of ["calc.js", "app.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d), "faq.js", "util.js", "einlesen.js", "index.html"]) {
     let t = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
     if (f.endsWith(".js")) t = ohneKommentare(t);
     else {
@@ -708,4 +708,22 @@ test("paarWerte() (RULE-001): Summe je Person, Splitting nur verheiratet und ab 
   const mitSoli = C.paarWerte(reich, klein, true);
   assert.ok(mitSoli.split && C.paarSteuer(reich, klein).soliHinweis);
   assert.ok(mitSoli.notiz.endsWith(" " + C.paarSteuer(reich, klein).soliHinweis));
+});
+
+// Phase 3: eine Übergabe für Werte von außen (einlesen.js, CSV, Schätzhilfe) → DP_APP.uebernehmen()
+test("uebernahmeFelder(): nur Formularfelder für Pflicht- und Briefwerte, nur nicht leer, getrimmt", () => {
+  assert.deepEqual(U.uebernahmeFelder({ ri_anwartschaft: " 1.250,00 ", ri_prognose: "", ri_datum: "01.08.2026", wartezeit_heute: "38" }),
+    [["ri_anwartschaft", "1.250,00"], ["ri_datum", "01.08.2026"], ["wartezeit_heute", "38"]]);
+  assert.deepEqual(U.uebernahmeFelder({ geburtsdatum: "15.03.1968", ri_rentenwert: "40,79" }), [["geburtsdatum", "15.03.1968"], ["ri_rentenwert", "40,79"]]);
+  assert.deepEqual(U.uebernahmeFelder({ kirchensteuer: "9", form: "x", "ri-datei": "y", ri_prognose: null, ri_datum: undefined }), [], "andere Felder werden nie gesetzt");
+  assert.deepEqual(U.uebernahmeFelder(null), []);
+  assert.deepEqual(U.uebernahmeFelder({ ri_prognose: 1780 }), [["ri_prognose", "1780"]]);
+});
+
+test("Oberfläche: Werte von außen nur über DP_APP.uebernehmen(), kein künstliches input-Ereignis", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dateien = ["app.js", "einlesen.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d)];
+  for (const f of dateien) assert.ok(!/dispatchEvent\(new Event\("input"\)\)/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")), f);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "einlesen.js"), "utf8"), /window\.DP_APP\.uebernehmen\(werte\)/);
+  for (const f of fs.readdirSync(path.join(__dirname, "..", "app"))) assert.ok(fs.readFileSync(path.join(__dirname, "..", "app", f), "utf8").split("\n").length <= 250, `${f} unter 250 Zeilen`);
 });
