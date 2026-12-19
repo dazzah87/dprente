@@ -16,7 +16,7 @@
     sgb11_59: { titel: "§ 59 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__59.html" },
     sgb11: { titel: "§ 55 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__55.html" },
     sgb5: { titel: "§ 241 SGB V", url: "https://www.gesetze-im-internet.de/sgb_5/__241.html" },
-    aok: { titel: "AOK: Pflegeversicherung Jahreswechsel (PNOG-Entwurf)", url: "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/" },
+    aok: { titel: "AOK: Pflegeversicherung Jahreswechsel (PNOG)", url: "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/" },
     breg: { titel: "Bundesregierung: Einkommensteuerreform 2027 (Entwurf)", url: "https://www.bundesregierung.de/breg-de/aktuelles/einkommensteuerreform-2027-2451192" },
     solz: { titel: "§ 3 SolZG", url: "https://www.gesetze-im-internet.de/solzg_1995/__3.html" },
     rwv26: { titel: "Rentenwertbestimmungsverordnung 2026, § 1", url: "https://www.gesetze-im-internet.de/rwbestv_2026/BJNR0B20A0026.html" },
@@ -116,7 +116,7 @@
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
       rentnerTraegtAllein: { status: "gesetz", quelle: Q.sgb11_59, quelle2: Q.tk, hinweis: "§ 59 Abs. 1 Satz 1 SGB XI: „die Beiträge aus der Rente der gesetzlichen Rentenversicherung sind von dem Mitglied allein zu tragen“." },
       kinderlosZuschlag: { wert: 0.006, abAlter: 23, status: "gesetz", quelle: Q.sgb11 },
-      kinderlosZuschlagEntwurf: { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok },
+      kinderlosZuschlagEntwurf: { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok, hinweis: "Pflegeneuordnungsgesetz (PNOG): Bundestag 11.12.2026 beschlossen; bis zur Verkündung im Bundesgesetzblatt Entwurf, wird nicht verrechnet. Kinderlose dann 4,5 % statt 4,2 %." },
       abschlagJeKind: { wert: 0.0025, abKind: 2, bisKind: 5, unterAlter: 25, status: "gesetz", quelle: Q.sgb11 },
     },
 

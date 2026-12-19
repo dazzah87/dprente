@@ -199,7 +199,7 @@
    "pfad": "pv.kinderlosZuschlagEntwurf.wert",
    "wert": 0.009,
    "zahlImZitat": "0,9",
-   "zitat": "voraussichtlich von bisher 0,6 Prozent um 0,3 Prozent auf insgesamt 0,9 Prozent",
+   "zitat": "Ab dem 1. Januar 2027 erhöht sich der Beitragszuschlag für Kinderlose von bisher 0,6 Prozent um 0,3 Prozent auf insgesamt 0,9 Prozent.",
    "url": "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/"
   },
   {
@@ -315,14 +315,6 @@
    "url": "https://www.deutsche-rentenversicherung.de/SharedDocs/FAQ/Gesetzesaenderungen/Rentenanpassung/FAQ-Rentenanpassung-2026/Rentenanpassung-2026.html"
   },
   {
-   "id": "pv_kinderlos_gesamt",
-   "pfad": "_berechnet.pvKinderlos",
-   "wert": 0.042,
-   "zahlImZitat": "4,2",
-   "zitat": "In die Pflegeversicherung zahlen Sie 3,6 Prozent bzw. 4,2 Prozent, wenn Sie keine Kinder haben.",
-   "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rente-krankenversicherung-beitraege-hoehe-2007644"
-  },
-  {
    "id": "bezugsgroesse_2026_monat",
    "pfad": "versorgung.bezugsgroessen.0.wert",
    "wert": 3955,
@@ -375,10 +367,10 @@
   },
   {
    "id": "versorgung_freibetrag_kv_tk",
-   "pfad": "_berechnet.freibetragKV2026",
-   "wert": 197.75,
-   "zahlImZitat": "197,75",
-   "zitat": "Für Pflichtversicherte, die eine Rente aus der betrieblichen Altersversorgung (Betriebsrente) bekommen, gibt es einen monatlichen Freibetrag von 197,75 EUR (Stand: 2026).",
+   "pfad": "_berechnet.freibetragKV2027",
+   "wert": 206.5,
+   "zahlImZitat": "206,50",
+   "zitat": "Für Pflichtversicherte, die eine Rente aus der betrieblichen Altersversorgung (Betriebsrente) bekommen, gibt es einen monatlichen Freibetrag von 206,50 EUR (Stand: 2027).",
    "url": "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770"
   },
   {
