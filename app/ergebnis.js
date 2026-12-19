@@ -184,7 +184,7 @@ $("f-minus").addEventListener("click", () => waehle(idx - 1));
 $("f-plus").addEventListener("click", () => waehle(idx + 1));
 
 function rechenweg(r) {
-  $("r-sub").textContent = `Für Rentenbeginn ${datumLang(r.beginn)} (${r.rentenart}). Jede Zeile mit der Norm oder amtlichen Quelle.`;
+  $("r-sub").textContent = `Für Rentenbeginn ${datumLang(r.beginn)} (${r.rentenart}). Die Quelle steht in der letzten Spalte; ohne Quelle sind Ihre eigenen Angaben.`;
   $("r-tab").tBodies[0].innerHTML = r.rechenweg.map((s) => `<tr><td>${esc(s.schritt)}</td><td>${esc(s.formel)}</td><td class="n">${esc(s.ergebnis)}</td><td>${s.quelle ? link(s.quelle.url, s.quelle.titel) : ""}</td></tr>`).join("");
   const soli = $("r-soli"); soli.hidden = !r.soliHinweis; soli.textContent = r.soliHinweis || "";
 }
