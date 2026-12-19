@@ -211,6 +211,13 @@ test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert"
   assert.equal(P.pv.kinderlosZuschlagEntwurf.status, "entwurf");
   assert.equal(P.steuer.grundfreibetragEntwurf.status, "entwurf");
 });
+test("params.js: Jahreslisten (Tarife, Bezugsgrößen) aufsteigend nach Jahr, je mindestens ein gültiger Eintrag", () => {
+  // jahresWert() nimmt den letzten passenden Eintrag der Liste: das stimmt nur bei aufsteigender Reihenfolge
+  for (const [name, liste] of [["steuer.tarife", P.steuer.tarife], ["versorgung.bezugsgroessen", P.versorgung.bezugsgroessen]]) {
+    assert.ok(liste.length >= 1 && liste.some((e) => e.status !== "entwurf"), name + ": kein gültiger Eintrag");
+    for (let i = 1; i < liste.length; i++) assert.ok(liste[i].jahr > liste[i - 1].jahr, `${name}.${i}: Jahr ${liste[i].jahr} nicht nach ${liste[i - 1].jahr}`);
+  }
+});
 test("faq.js: jede Antwort hat mindestens eine Quelle, Wege haben nummerierte Schritte mit Links", () => {
   assert.ok(FAQ.length >= 10);
   for (const f of FAQ) { assert.ok(f.frage.endsWith("?"), f.frage); assert.ok(f.quellen.length >= 1, f.frage); for (const q of f.quellen) assert.match(q.url, /^https:\/\//); }
@@ -725,5 +732,5 @@ test("Oberfläche: Werte von außen nur über DP_APP.uebernehmen(), kein künstl
   const dateien = ["app.js", "einlesen.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d)];
   for (const f of dateien) assert.ok(!/dispatchEvent\(new Event\("input"\)\)/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")), f);
   assert.match(fs.readFileSync(path.join(__dirname, "..", "einlesen.js"), "utf8"), /window\.DP_APP\.uebernehmen\(werte\)/);
-  for (const f of fs.readdirSync(path.join(__dirname, "..", "app"))) assert.ok(fs.readFileSync(path.join(__dirname, "..", "app", f), "utf8").split("\n").length <= 250, `${f} unter 250 Zeilen`);
+  for (const f of ["app.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d)]) assert.ok(fs.readFileSync(path.join(__dirname, "..", f), "utf8").split("\n").length <= 250, `${f} unter 250 Zeilen`);
 });

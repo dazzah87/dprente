@@ -50,7 +50,9 @@ function quellen() {
     ["Sonderausgaben-Pauschbetrag", ganz(P.steuer.sonderausgabenPauschale.wert), P.steuer.sonderausgabenPauschale.status, P.steuer.sonderausgabenPauschale.quelle],
     ["KV/PV als Sonderausgaben", "voll", P.steuer.vorsorgeKvPv.status, P.steuer.vorsorgeKvPv.quelle],
     ...P.steuer.tarife.map((t) => [`Grundfreibetrag ${t.jahr}`, ganz(t.grundfreibetrag), t.status, t.quelle]),
-    [`Grundfreibetrag ${P.steuer.grundfreibetragEntwurf.jahr}`, ganz(P.steuer.grundfreibetragEntwurf.wert), P.steuer.grundfreibetragEntwurf.status, P.steuer.grundfreibetragEntwurf.quelle],
+    // Entwurf nur zeigen, solange für sein Jahr noch kein gültiger Tarif eingetragen ist (sonst doppelte Zeile)
+    ...(P.steuer.tarife.some((t) => t.jahr === P.steuer.grundfreibetragEntwurf.jahr && t.status !== "entwurf") ? [] :
+      [[`Grundfreibetrag ${P.steuer.grundfreibetragEntwurf.jahr}`, ganz(P.steuer.grundfreibetragEntwurf.wert), P.steuer.grundfreibetragEntwurf.status, P.steuer.grundfreibetragEntwurf.quelle]]),
     ["Soli-Freigrenze", ganz(P.steuer.soliFreigrenze.wert) + " Einkommensteuer", P.steuer.soliFreigrenze.status, P.steuer.soliFreigrenze.quelle],
     ["Paare, gemeinsame Steuererklärung: Splitting-Verfahren", `${P.steuer.splitting.wert} × Steuer auf die Hälfte des gemeinsamen zu versteuernden Einkommens`, P.steuer.splitting.status, P.steuer.splitting.quelle],
     ["Soli-Freigrenze bei Splitting", ganz(P.steuer.soliFreigrenzeSplitting.wert) + " Einkommensteuer", P.steuer.soliFreigrenzeSplitting.status, P.steuer.soliFreigrenzeSplitting.quelle],

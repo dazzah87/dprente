@@ -13,7 +13,8 @@ function druckFuellen() {
       zeile("Gesetzliche Rente", eur2(r.brutto)) + (r.erhoehungSeitBrief > 0 ? zeile("davon Hochrechnung laut Brief", eur(r.briefRente)) + zeile("davon Rentenerhöhung seit dem Brief", eur(r.erhoehungSeitBrief)) : "") +
       (r.bav ? zeile("Weitere Renten", eur2(r.bav)) : "") + zeile("Brutto im Monat", eur2(r.bruttoGesamt)) +
       zeile("Krankenversicherung", "− " + eur2(r.kvGesamt)) + zeile("Pflegeversicherung", "− " + eur2(r.pvGesamt)) + zeile("Steuer", "− " + eur2(r.steuer)) +
-      zeile("Netto im Monat", eur2(r.netto)) + "</table>";
+      zeile("Netto im Monat", eur2(r.netto)) + "</table>" +
+      (r.tarifVeraltet ? `<p class="klein">${esc(tarifHinweis(r))}</p>` : "");
     if (gewaehlt && gewaehlt.moeglich && gewaehlt.beginnMi !== r.beginnMi) {
       h += `<h3>Gewählter Beginn: ${esc(artText(gewaehlt.rentenart))}</h3><table>` + zeile("Beginn", datumLang(gewaehlt.beginn)) + zeile("Netto im Monat", eur2(gewaehlt.netto)) +
         (gewaehlt.monateFrueh ? zeile("Abschlag, lebenslang", C.pct(1 - gewaehlt.zugangsfaktor, 1)) : gewaehlt.zuschlagMonate ? zeile("Zuschlag", C.pct(gewaehlt.zugangsfaktor - 1, 1)) : zeile("Abschlag", "keiner")) +
