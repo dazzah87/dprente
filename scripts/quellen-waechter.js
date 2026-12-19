@@ -3,10 +3,13 @@
  * dpRente Quellen-Wächter: prüft wöchentlich (GitHub Actions), ob jede Quelle in belege.json
  * noch den belegten Wert enthält, und ob neue Rechtsgrundlagen erschienen sind.
  * Er ÄNDERT KEINE WERTE. Bei Abweichungen entsteht ein GitHub-Issue zur menschlichen Prüfung.
- * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] > bericht.md ; Exit-Code 1 bei Funden.
+ * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] [--stand waechter-stand.json] > bericht.md ; Exit-Code 1 bei Funden.
+ * --stand: Datei mit der Zahl der Läufe in Folge, in denen ein Host gar nicht erreichbar war (wird gelesen und
+ * fortgeschrieben). Ab GRENZE_AUSFAELLE Läufen in Folge wird der Ausfall ein Fund statt eines Hinweises.
  */
 const fs = require("fs"), path = require("path");
 const TIMEOUT_MS = 20000; // eine hängende Quelle darf den Lauf nicht blockieren
+const GRENZE_AUSFAELLE = 3; // wöchentlicher Lauf: drei Wochen in Folge nicht erreichbar = Fund
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", bdquo: "„", ldquo: "“", rdquo: "”", sect: "§", euro: "€", bull: "•", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß" };
 /** HTML → reiner, normalisierter Text (Leerzeichen, Anführungszeichen, Bindestriche vereinheitlicht). */
@@ -55,8 +58,17 @@ async function holen(url, fetchFn) {
   return { status: res.status, body: res.ok ? await res.text() : "" };
 }
 
-async function lauf({ belege, jahr, fetchFn = fetch }) {
+function host(url) { try { return new URL(url).host; } catch { return url; } }
+
+async function lauf({ belege, jahr, fetchFn = fetch, vorher = {} }) {
   const funde = [], hinweise = [];
+  // je Host: ob in diesem Lauf mindestens ein Abruf eine Antwort bekam, und welche Abrufe scheiterten
+  const erreicht = new Map(), gescheitert = new Map();
+  const merke = (url, ok, grundText) => {
+    const h = host(url);
+    if (ok) erreicht.set(h, true);
+    else { if (!gescheitert.has(h)) gescheitert.set(h, []); gescheitert.get(h).push(`${url} (${grundText})`); }
+  };
   const nachUrl = new Map();
   for (const b of belege.werte) {
     // PDF-Quellen kann der Wächter nicht als Text lesen: nur als Hinweis zur Handprüfung melden
@@ -64,7 +76,7 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
     if (!nachUrl.has(b.url)) nachUrl.set(b.url, []); nachUrl.get(b.url).push(b); }
   for (const [url, liste] of nachUrl) {
     let seite;
-    try { seite = await holen(url, fetchFn); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${grund(e)})`); continue; }
+    try { seite = await holen(url, fetchFn); merke(url, true); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${grund(e)})`); merke(url, false, grund(e)); continue; }
     if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
     const t = text(seite.body);
     for (const b of liste) {
@@ -82,11 +94,19 @@ async function lauf({ belege, jahr, fetchFn = fetch }) {
       if (belege.werte.some((b) => b.url.includes(`${kurz}_${j}`))) continue;
       try {
         const s = await holen(url, fetchFn);
+        merke(url, true);
         if (s.status === 200) funde.push(`Neue ${name} ${j} veröffentlicht: ${url} – ${wert} in belege.json und params.js nachtragen.`);
-      } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grund(e)})`); }
+      } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grund(e)})`); merke(url, false, grund(e)); }
     }
   }
-  return { funde, hinweise };
+  // Wiederholte Ausfälle: ein Host, der Lauf für Lauf gar nicht antwortet, verdeckt geänderte Werte und neue Verordnungen
+  const stand = {};
+  for (const [h, liste] of gescheitert) {
+    if (erreicht.has(h)) continue;
+    stand[h] = (Number(vorher[h]) || 0) + 1;
+    if (stand[h] >= GRENZE_AUSFAELLE) funde.push(`**${h}** ist seit ${stand[h]} Läufen in Folge nicht erreichbar. Geänderte Werte und neue Verordnungen dort werden nicht erkannt: bitte von Hand prüfen. Zuletzt: ${liste.join("; ")}`);
+  }
+  return { funde, hinweise, stand };
 }
 
 function bericht({ funde, hinweise }, datum) {
@@ -98,14 +118,19 @@ function bericht({ funde, hinweise }, datum) {
   return z.join("\n");
 }
 
-module.exports = { text, norm, pruefe, grund, umfeld, lauf, bericht };
+module.exports = { text, norm, pruefe, grund, umfeld, lauf, bericht, GRENZE_AUSFAELLE };
 
 if (require.main === module) {
   (async () => {
     const belege = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "belege.json"), "utf8"));
     const i = process.argv.indexOf("--jahr");
     const jahr = i > 0 ? Number(process.argv[i + 1]) : new Date().getFullYear();
-    const erg = await lauf({ belege, jahr });
+    const k = process.argv.indexOf("--stand");
+    const standDatei = k > 0 ? process.argv[k + 1] : null;
+    let vorher = {};
+    if (standDatei && fs.existsSync(standDatei)) { try { vorher = JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch { vorher = {}; } }
+    const erg = await lauf({ belege, jahr, vorher });
+    if (standDatei) fs.writeFileSync(standDatei, JSON.stringify(erg.stand) + "\n");
     process.stdout.write(bericht(erg, new Date().toISOString().slice(0, 10)) + "\n");
     process.exitCode = erg.funde.length ? 1 : 0;
   })();

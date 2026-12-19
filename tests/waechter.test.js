@@ -63,6 +63,30 @@ test("lauf(): Netzwerkfehler werden als Hinweis gemeldet, nicht als Absturz", as
   assert.equal(erg.funde.length, 0);
   assert.equal(erg.hinweise.length, 5); // Quelle + je 2 Jahre Rentenwert- und Rechengrößenverordnung
 });
+test("lauf(): wiederholt nicht erreichbarer Host wird nach GRENZE_AUSFAELLE Läufen ein Fund", async () => {
+  const belege = { werte: [{ id: "a", url: "https://www.gesetze-im-internet.de/x/", zitat: "Wert 1,0", zahlImZitat: "1,0" }, { id: "b", url: "https://ok.example/b", zitat: "Wert 2,0", zahlImZitat: "2,0" }] };
+  const fetchFn = async (url) => { if (url.includes("gesetze-im-internet")) throw new Error("fetch failed", { cause: { code: "UND_ERR_CONNECT_TIMEOUT" } }); return { status: 200, ok: true, text: async () => "Wert 2,0" }; };
+  let vorher = {};
+  for (let n = 1; n < W.GRENZE_AUSFAELLE; n++) {
+    const erg = await W.lauf({ belege, jahr: 2026, fetchFn, vorher });
+    assert.equal(erg.funde.length, 0, `Lauf ${n}: noch kein Fund`);
+    assert.equal(erg.stand["www.gesetze-im-internet.de"], n);
+    assert.equal(erg.stand["ok.example"], undefined, "erreichbarer Host wird nicht gezählt");
+    vorher = erg.stand;
+  }
+  const erg = await W.lauf({ belege, jahr: 2026, fetchFn, vorher });
+  assert.equal(erg.funde.length, 1);
+  assert.match(erg.funde[0], /\*\*www\.gesetze-im-internet\.de\*\* ist seit 3 Läufen in Folge nicht erreichbar/);
+  assert.match(erg.funde[0], /UND_ERR_CONNECT_TIMEOUT/);
+  // Antwortet der Host wieder (auch mit 404 für eine noch nicht erschienene Verordnung), beginnt die Zählung neu
+  const wieder = await W.lauf({ belege, jahr: 2026, vorher: erg.stand, fetchFn: async (url) => ({ status: url.endsWith("/x/") || url.includes("ok.example") ? 200 : 404, ok: url.endsWith("/x/") || url.includes("ok.example"), text: async () => (url.includes("ok.example") ? "Wert 2,0" : "Wert 1,0") }) });
+  assert.deepEqual(wieder.stand, {});
+  assert.equal(wieder.funde.length, 0);
+  // Ein einzelner Abruf, der scheitert, während andere Seiten desselben Hosts antworten, zählt nicht als Ausfall
+  const teil = await W.lauf({ belege, jahr: 2026, vorher: { "www.gesetze-im-internet.de": 5 }, fetchFn: async (url) => { if (url.includes("svbezgrv")) throw new Error("offline"); return { status: url.includes("rwbestv") ? 404 : 200, ok: !url.includes("rwbestv"), text: async () => (url.includes("ok.example") ? "Wert 2,0" : "Wert 1,0") }; } });
+  assert.deepEqual(teil.stand, {});
+  assert.equal(teil.funde.length, 0);
+});
 test("belege.json enthält für jede Rentenwertbestimmungsverordnung, die params.js nutzt, einen Beleg", () => {
   const B = require("../belege.json");
   assert.ok(B.werte.some((b) => b.url.includes("rwbestv_2025")));
