@@ -25,6 +25,7 @@
     drvSteuer: { titel: "DRV: Steueranteil für Neu-Rentner 2026", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/20260216-steueranteil-neurentner.html" },
     ri: { titel: "DRV: Meine Post von der Rente", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Allgemeine-Informationen/Meine-Post-von-der-Rente/Meine_Post_von_der_Rente" },
     svbezgrv26: { titel: "§ 1 Sozialversicherungs-Rechengrößenverordnung 2026 (Bezugsgröße)", url: "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html" },
+    svbezgrv27: { titel: "§ 1 Sozialversicherungsrechengrößen-Verordnung 2027 (BGBl. 2026 I Nr. 387 vom 18.12.2026)", url: "https://www.recht.bund.de/bgbl/1/2026/387/regelungstext.pdf?__blob=publicationFile&v=1" },
     tk27: { titel: "TK: SV-Rechengrößen 2027", url: "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/sv-rechengroessen-2027-2227000" },
     tkVb: { titel: "TK: Beitragspflichtige Versorgungsbezüge", url: "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042" },
     tkBav: { titel: "TK: Betriebsrente – Freibetrag für Pflichtversicherte", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770" },
@@ -35,7 +36,7 @@
   };
 
   const P = {
-    stand: "2026-12-13",
+    stand: "2026-12-19",
 
     // Aktueller Rentenwert (Euro je Entgeltpunkt), nach Gültigkeitsbeginn
     rentenwerte: [
@@ -96,7 +97,7 @@
     versorgung: {
       bezugsgroesseMonat: { jahr: 2026, wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
       // Bezugsgröße nach Jahr: gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf. Freibetrag KV und PV-Grenze = 1/20 davon.
-      bezugsgroesse2027: { jahr: 2027, wert: 4130, status: "entwurf", quelle: Q.tk27, hinweis: "Bundesrat hat am 20.11.2026 zugestimmt; Verkündung im Bundesgesetzblatt noch nicht geprüft. Dann ab 1.1.2027 Freibetrag/Grenze 4.130 € ÷ 20 = 206,50 €." },
+      bezugsgroesse2027: { jahr: 2027, wert: 4130, status: "gesetz", quelle: Q.svbezgrv27, quelle2: Q.tk27, hinweis: "Verkündet im BGBl. 2026 I Nr. 387 vom 18.12.2026. Ab 1.1.2027 Freibetrag/Grenze 4.130 € ÷ 20 = 206,50 €." },
       anteilBezugsgroesse: { wert: 20, status: "festgelegt", quelle: Q.tkVb, hinweis: "Grenze = 1/20 der monatlichen Bezugsgröße." },
       freibetragKV: { wert: 197.75, status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "Freibetrag: nur der Teil darüber ist KV-pflichtig; einmal für alle Versorgungsbezüge zusammen; nur für Pflichtversicherte." },
       kvVollerSatz: { status: "festgelegt", quelle: Q.tkVb, hinweis: "„Gezahlt wird davon der allgemeine Beitragssatz und der kassenindividuelle Zusatzbeitragssatz.“" },

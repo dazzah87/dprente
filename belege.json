@@ -331,6 +331,16 @@
    "url": "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html"
   },
   {
+   "id": "bezugsgroesse_2027_monat_bgbl",
+   "pfad": "versorgung.bezugsgroesse2027.wert",
+   "wert": 4130,
+   "zahlImZitat": "4 130",
+   "zitat": "Umgerechnet auf den Monat ergeben sich 4 130 Euro.",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/387/regelungstext.pdf?__blob=publicationFile&v=1",
+   "manuell": "PDF des Bundesgesetzblatts, als Text nicht lesbar",
+   "hinweis": "§ 1 Sozialversicherungsrechengrößen-Verordnung 2027, BGBl. 2026 I Nr. 387 vom 18.12.2026 (Ausfertigung 18.12.2026): „Die Bezugsgröße nach § 18 des Vierten Buches Sozialgesetzbuch für das Jahr 2027 beträgt 49 560 Euro. Umgerechnet auf den Monat ergeben sich 4 130 Euro.“ Geöffnet am 2026-12-19; Seite: https://www.recht.bund.de/bgbl/1/2026/387/VO.html"
+  },
+  {
    "id": "bezugsgroesse_2027_monat",
    "pfad": "versorgung.bezugsgroesse2027.wert",
    "wert": 4130,

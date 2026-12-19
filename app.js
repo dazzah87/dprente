@@ -399,7 +399,7 @@
       ["KV Anteil Rentner", "Hälfte inkl. Zusatzbeitrag", P.kv.anteilRentner.status, P.kv.anteilRentner.quelle],
       ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
       [`Bezugsgröße ${P.versorgung.bezugsgroesseMonat.jahr} je Monat`, eur2(P.versorgung.bezugsgroesseMonat.wert), P.versorgung.bezugsgroesseMonat.status, P.versorgung.bezugsgroesseMonat.quelle],
-      ["Bezugsgröße 2027 je Monat (gilt erst nach Verkündung)", eur2(P.versorgung.bezugsgroesse2027.wert), P.versorgung.bezugsgroesse2027.status, P.versorgung.bezugsgroesse2027.quelle],
+      ["Bezugsgröße 2027 je Monat (ab 1. Januar 2027)", eur2(P.versorgung.bezugsgroesse2027.wert), P.versorgung.bezugsgroesse2027.status, P.versorgung.bezugsgroesse2027.quelle],
       // Wert wie in der Rechnung (Anteil der Bezugsgröße des Jahres), damit Tabelle und Rechnung nie auseinanderlaufen
       ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(Math.round(C.bezugsgroesse(Number(heute.slice(0, 4))) / P.versorgung.anteilBezugsgroesse.wert * 100) / 100), P.versorgung.freibetragKV.status, P.versorgung.freibetragKV.quelle],
       ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],

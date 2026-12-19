@@ -199,7 +199,7 @@ function quellenIn(o, pfad, out) {
 test("params.js: jede Quelle ist eine https-URL einer amtlichen oder benannten Stelle", () => {
   const q = quellenIn(P, "P", []);
   assert.ok(q.length > 20);
-  for (const [pfad, url] of q) assert.match(url, /^https:\/\/(www\.)?(gesetze-im-internet|deutsche-rentenversicherung|bundesgesundheitsministerium|bundesregierung|tk|aok|rentenuebersicht|vbl)\./, pfad);
+  for (const [pfad, url] of q) assert.match(url, /^https:\/\/(www\.)?(gesetze-im-internet|recht\.bund|deutsche-rentenversicherung|bundesgesundheitsministerium|bundesregierung|tk|aok|rentenuebersicht|vbl)\./, pfad);
 });
 test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert", () => {
   const walk = (o, pfad) => {
@@ -328,18 +328,19 @@ test("Private Renten: Riester voll, Rürup mit Besteuerungsanteil, private Rente
 
 test("Bezugsgröße 2027 (4.130 €) gilt erst, wenn sie nicht mehr Entwurf ist; Freibetrag dann 206,50 €", () => {
   const b27 = P.versorgung.bezugsgroesse2027;
-  assert.equal(b27.status, "entwurf");
-  assert.equal(C.bezugsgroesse(2027), 3955);
+  assert.equal(b27.status, "gesetz", "verkündet im BGBl. 2026 I Nr. 387");
   const fall = { geburtsdatum: "1968-03-15", heute: "2027-01-05", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: 2.9, betriebsrenten: [{ name: "B", betrag: 300 }] };
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
-  assert.equal(C.rechne(fall, mi).freibetragKV, 197.75);
-  b27.status = "festgelegt";
+  assert.equal(C.bezugsgroesse(2026), 3955);
+  assert.equal(C.bezugsgroesse(2027), 4130);
+  assert.equal(C.rechne(fall, mi).freibetragKV, 206.5);
+  assert.equal(C.rechne({ ...fall, heute: "2026-12-13" }, mi).freibetragKV, 197.75);
+  // Ein Entwurf würde nie verrechnet
+  b27.status = "entwurf";
   try {
-    assert.equal(C.bezugsgroesse(2026), 3955);
-    assert.equal(C.bezugsgroesse(2027), 4130);
-    assert.equal(C.rechne(fall, mi).freibetragKV, 206.5);
-    assert.equal(C.rechne({ ...fall, heute: "2026-12-13" }, mi).freibetragKV, 197.75);
-  } finally { b27.status = "entwurf"; }
+    assert.equal(C.bezugsgroesse(2027), 3955);
+    assert.equal(C.rechne(fall, mi).freibetragKV, 197.75);
+  } finally { b27.status = "gesetz"; }
 });
 
 test("riLesen(): findet Anwartschaft, Hochrechnung, Datum, Rentenwert, Geburtsdatum; Erwerbsminderungsrente wird nicht verwechselt", () => {
