@@ -6,7 +6,8 @@ const P = require("../params.js");
 const C = require("../calc.js");
 const B = require("../belege.json");
 
-const BER = { pvKinderlos: Math.round((P.pv.satz.wert + P.pv.kinderlosZuschlag.wert) * 1e4) / 1e4 };
+const fbKV = (jahr) => Math.round((C.bezugsgroesse(jahr) / P.versorgung.anteilBezugsgroesse.wert) * 100) / 100;
+const BER = { pvKinderlos: Math.round((P.pv.satz.wert + P.pv.kinderlosZuschlag.wert) * 1e4) / 1e4, freibetragKV2026: fbKV(2026), freibetragKV2027: fbKV(2027) };
 const get0 = (o, pfad) => pfad.split(".").reduce((x, k) => (x == null ? undefined : x[k]), o);
 const get = (o, pfad) => (pfad.startsWith("_berechnet.") ? BER[pfad.split(".")[1]] : get0(o, pfad));
 const urls = (o, out = new Set()) => { if (o && typeof o === "object") { if (o.url) out.add(o.url); Object.values(o).forEach((v) => urls(v, out)); } return out; };
@@ -69,7 +70,7 @@ test("Beleg BMG: PV-Sätze seit 1.1.2025 je Kinderzahl (alle Kinder unter 25) st
 test("Beleg § 32a EStG: jede Tarif-Formelzahl in params.js steht wörtlich im zitierten Gesetzestext", () => {
   const de = (x) => { const [g, k] = String(x).split("."); return g.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (k ? "," + k.padEnd(2, "0") : ""); };
   const zitat = (id) => B.werte.find((b) => b.id === id).zitat;
-  const t = P.steuer.tarif2026;
+  const t = P.steuer.tarife[0];
   for (const [zone, id] of [["zone2", "zone2_bis"], ["zone3", "zone3_bis"], ["zone4", "zone4_bis"], ["zone5", "zone5_ab"]]) {
     for (const k of t[zone]) assert.ok(zitat(id).includes(de(k)), `${zone}: ${de(k)} fehlt im Zitat „${zitat(id)}“`);
   }

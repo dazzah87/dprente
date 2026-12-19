@@ -95,11 +95,14 @@
     },
     // Betriebsrenten und Zusatzversorgung (z. B. VBL) sind Versorgungsbezüge (KVdR-Pflichtversicherte)
     versorgung: {
-      bezugsgroesseMonat: { jahr: 2026, wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
-      // Bezugsgröße nach Jahr: gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf. Freibetrag KV und PV-Grenze = 1/20 davon.
-      bezugsgroesse2027: { jahr: 2027, wert: 4130, status: "gesetz", quelle: Q.svbezgrv27, quelle2: Q.tk27, hinweis: "Verkündet im BGBl. 2026 I Nr. 387 vom 18.12.2026. Ab 1.1.2027 Freibetrag/Grenze 4.130 € ÷ 20 = 206,50 €." },
+      // Bezugsgröße je Monat nach Jahr: gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf (calc.js jahresWert).
+      // Freibetrag KV und PV-Grenze = 1/20 davon, wird errechnet. Neues Jahr: Eintrag anhängen, erst mit Beleg.
+      bezugsgroessen: [
+        { jahr: 2026, wert: 3955, status: "gesetz", quelle: Q.svbezgrv26 },
+        { jahr: 2027, wert: 4130, status: "gesetz", quelle: Q.svbezgrv27, quelle2: Q.tk27, hinweis: "Verkündet im BGBl. 2026 I Nr. 387 vom 18.12.2026. Ab 1.1.2027 Freibetrag/Grenze 4.130 € ÷ 20 = 206,50 €." },
+      ],
       anteilBezugsgroesse: { wert: 20, status: "festgelegt", quelle: Q.tkVb, hinweis: "Grenze = 1/20 der monatlichen Bezugsgröße." },
-      freibetragKV: { wert: 197.75, status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "Freibetrag: nur der Teil darüber ist KV-pflichtig; einmal für alle Versorgungsbezüge zusammen; nur für Pflichtversicherte." },
+      freibetragKV: { status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "Freibetrag = 1/20 der Bezugsgröße des Jahres (wird errechnet): nur der Teil darüber ist KV-pflichtig; einmal für alle Versorgungsbezüge zusammen; nur für Pflichtversicherte." },
       kvVollerSatz: { status: "festgelegt", quelle: Q.tkVb, hinweis: "„Gezahlt wird davon der allgemeine Beitragssatz und der kassenindividuelle Zusatzbeitragssatz.“" },
       pvGanzUeberGrenze: { status: "festgelegt", quelle: Q.tkVb, quelle2: Q.tkBav, hinweis: "PV: ganzer Versorgungsbezug, wenn er 1/20 der Bezugsgröße übersteigt; den PV-Beitrag zahlen Sie komplett." },
       zusatzversorgungZaehlt: { status: "festgelegt", quelle: Q.tkBav, hinweis: "Liste der Einkommen mit Freibetrag enthält „die Zusatzversorgung im öffentlichen Dienst“." },
@@ -113,7 +116,7 @@
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
       rentnerTraegtAllein: { status: "gesetz", quelle: Q.sgb11_59, quelle2: Q.tk, hinweis: "§ 59 Abs. 1 Satz 1 SGB XI: „die Beiträge aus der Rente der gesetzlichen Rentenversicherung sind von dem Mitglied allein zu tragen“." },
       kinderlosZuschlag: { wert: 0.006, abAlter: 23, status: "gesetz", quelle: Q.sgb11 },
-      kinderlosZuschlagEntwurf2027: { wert: 0.009, status: "entwurf", quelle: Q.aok },
+      kinderlosZuschlagEntwurf: { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok },
       abschlagJeKind: { wert: 0.0025, abKind: 2, bisKind: 5, unterAlter: 25, status: "gesetz", quelle: Q.sgb11 },
     },
 
@@ -125,14 +128,18 @@
       werbungskostenPauschale: { wert: 102, status: "gesetz", quelle: Q.estg("9a") },
       sonderausgabenPauschale: { wert: 36, status: "gesetz", quelle: Q.estg("10c") },
       vorsorgeKvPv: { status: "gesetz", quelle: Q.estg(10), hinweis: "Basis-KV und PV als Sonderausgaben (§ 10 Abs. 1 Nr. 3, Abs. 4 S. 4). Keine 4%-Kürzung, da Rentner keinen Krankengeldanspruch aus der KVdR haben." },
-      tarif2026: {
-        jahr: 2026, // Veranlagungszeitraum, für den dieser Tarif gilt; ist das heutige Jahr später, zeigt die App einen Hinweis
-        status: "gesetz", quelle: Q.estg("32a"),
-        grundfreibetrag: 12348, zone2bis: 17799, zone3bis: 69878, zone4bis: 277825,
-        // Formeln § 32a Abs. 1 Satz 2 Nr. 2–5, wörtlich in belege.json (zone2_bis … zone5_ab)
-        zone2: [914.51, 1400], zone3: [173.10, 2397, 1034.87], zone4: [0.42, 11135.63], zone5: [0.45, 19470.38],
-      },
-      grundfreibetrag2027Entwurf: { wert: 12564, status: "entwurf", quelle: Q.breg },
+      // Tarife nach Veranlagungszeitraum (calc.js jahresWert): gerechnet wird mit dem neuesten Tarif, der kein Entwurf ist.
+      // Ist das heutige Jahr später als dieser Tarif, zeigt die App einen Hinweis. Neues Jahr: Eintrag anhängen, erst mit Beleg.
+      tarife: [
+        {
+          jahr: 2026,
+          status: "gesetz", quelle: Q.estg("32a"),
+          grundfreibetrag: 12348, zone2bis: 17799, zone3bis: 69878, zone4bis: 277825,
+          // Formeln § 32a Abs. 1 Satz 2 Nr. 2–5, wörtlich in belege.json (zone2_bis … zone5_ab)
+          zone2: [914.51, 1400], zone3: [173.10, 2397, 1034.87], zone4: [0.42, 11135.63], zone5: [0.45, 19470.38],
+        },
+      ],
+      grundfreibetragEntwurf: { jahr: 2027, wert: 12564, status: "entwurf", quelle: Q.breg },
       soliFreigrenze: { wert: 20350, status: "gesetz", quelle: Q.solz },
       // Ehegatten/Lebenspartner bei Zusammenveranlagung (§ 26 Abs. 1, § 26b, § 2 Abs. 8 EStG): Splitting-Verfahren § 32a Abs. 5,
       // Sonderausgaben-Pauschbetrag verdoppelt (§ 10c Satz 2, je Person einmal), Soli-Freigrenze § 3 Abs. 3 Nr. 1 SolZG

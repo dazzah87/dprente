@@ -231,7 +231,47 @@
     return { werte, kontrolle, betraege: [...new Set(betraege.map((b) => b.wert))], daten: [...new Set(daten.map((d) => d.wert))], hinweise };
   }
 
-  const api = { esc, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
+  /**
+   * Pflichtangaben (RULE-040, RULE-043): eine Prüfung für Ergebnis, Assistent und Paare.
+   * fehlt: Texte für die Meldung, ids: Felder, die rot markiert werden (gleiche Reihenfolge).
+   * vertauscht: Hochrechnung kleiner als Anwartschaft (RULE-038). ok: nichts fehlt und nichts vertauscht.
+   * geburtText: Text für ein fehlendes Geburtsdatum (die Oberfläche sagt bei halbem Datum, wie es aussehen soll).
+   */
+  function pflichtPruefen(p, geburtText = "Geburtsdatum") {
+    const fehlt = [], ids = [];
+    const f = (id, t) => { fehlt.push(t); ids.push(id); };
+    if (!p.geburtsdatum) f("geburtsdatum", geburtText);
+    if (!p.ri_datum) f("ri_datum", "Datum der Renteninformation");
+    if (p.ri_anwartschaft === "" || !(p.ri_anwartschaft >= 0)) f("ri_anwartschaft", "Rentenanwartschaft");
+    if (!(p.ri_prognose > 0)) f("ri_prognose", "Hochrechnung");
+    if (p.wartezeit_heute === "") f("wartezeit_heute", "Versicherungsjahre");
+    const vertauscht = !ids.length && p.ri_prognose < p.ri_anwartschaft;
+    return { fehlt, ids, vertauscht, ok: !ids.length && !vertauscht };
+  }
+
+  /**
+   * Übergabe von Werten an das Formular (Renteninformation einlesen, CSV, Schätzhilfe Versicherungsjahre):
+   * nur diese Felder, nur nicht leere Texte, ohne Leerzeichen am Rand. Ergebnis: [[Feld-id, Text], …].
+   */
+  const UEBERNAHME = ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "ri_rentenwert", "wartezeit_heute"];
+  function uebernahmeFelder(werte) {
+    return Object.entries(werte || {}).filter(([id, t]) => UEBERNAHME.includes(id) && t != null && String(t).trim() !== "").map(([id, t]) => [id, String(t).trim()]);
+  }
+
+  /**
+   * Nach „Jetzt aktualisieren“ (Adresse ?aktualisiert=N): was ist zu tun? Nur wenn der Knopf in diesem Tab
+   * die Marke N gesetzt hat (marke), werden Service Worker und App-Cache verworfen (hart); ein fremder Link
+   * säubert nur die Adresse. nichts | hart | hinweis (Update hat nicht geklappt) | aufraeumen
+   */
+  function nachUpdate(suche, marke, nummer) {
+    const q = new URLSearchParams(suche), ziel = Number(q.get("aktualisiert"));
+    if (!ziel) return "nichts";
+    if (marke !== String(ziel)) return "aufraeumen";
+    if (nummer < ziel && !q.has("hart")) return "hart";
+    return nummer < ziel ? "hinweis" : "aufraeumen";
+  }
+
+  const api = { esc, pflichtPruefen, uebernahmeFelder, nachUpdate, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

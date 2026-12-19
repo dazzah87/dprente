@@ -80,12 +80,17 @@
   const de = (x, d = 2) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: d });
   const proz = (x, d = 2) => de(x * 100, d) + " %";
   const euro = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const C = root.DP_CALC || (typeof require !== "undefined" ? require("./calc.js") : null);
   const rwNeu = P.rentenwerte[P.rentenwerte.length - 1];
-  // Freibetrag/Grenze für Versorgungsbezüge: 1/20 der Bezugsgröße des laufenden Jahres (Entwurf zählt nicht)
-  const V = P.versorgung, b27 = V.bezugsgroesse2027;
-  const bg = b27 && b27.status !== "entwurf" && new Date().getFullYear() >= b27.jahr ? b27 : V.bezugsgroesseMonat;
+  /**
+   * Werte (W) und FAQ für ein Jahr. app.js ruft das mit dem Jahr von „heute“ auf; ohne App (Tests, Rückfall) gilt das Jahr
+   * von params.js „stand“. Jahresabhängige Werte nur über calc.js (dieselbe Regel wie in der Rechnung, Entwürfe zählen nie).
+   */
+  function bauen(jahr) {
+  // Freibetrag/Grenze für Versorgungsbezüge: 1/20 der Bezugsgröße des Jahres
+  const V = P.versorgung, bg = C.jahresWert(V.bezugsgroessen, jahr);
   const W = {
-    fb: euro(bg.wert / V.anteilBezugsgroesse.wert),
+    fb: euro(C.bezugsgroesse(jahr) / V.anteilBezugsgroesse.wert),
     fbJahr: String(bg.jahr),
     zf: proz(P.zugangsfaktor.proMonatFrueher, 1),
     vblMax: proz(P.versorgung.vblAbschlagHoechstens.wert, 1),
@@ -126,10 +131,14 @@
     { thema: "Abzüge und Genauigkeit", frage: "Muss ich auf die Rente Steuern zahlen?", antwort: "Ein Teil der Rente ist steuerpflichtig. Bei Rentenbeginn 2026 sind es " + W.ba26 + ", für jeden späteren Jahrgang " + W.baSchritt + " mehr, ab " + W.baVoll + " 100 %. Der steuerfreie Betrag bleibt danach in Euro fest. Steuer fällt nur an, wenn das zu versteuernde Einkommen über dem Grundfreibetrag liegt.", quellen: [Q.e22] },
     { thema: "Abzüge und Genauigkeit", frage: "Wie genau ist das Ergebnis?", antwort: "Es ist eine Orientierung mit heutigen Werten. Künftige Rentenerhöhungen, Beitrags- und Steueränderungen sind nicht eingerechnet. <b>Inflation:</b> Alle Beträge sind in heutigen Euro, also mit der Kaufkraft von heute. Bis zum Rentenbeginn steigen meist Preise und Renten; wie stark, weiß heute niemand. Deshalb rechnet die App keine geschätzte Inflation ein. Verbindlich ist nur die Rentenauskunft der Deutschen Rentenversicherung.", quellen: [Q.drvPost] },
   ];
+  return { W, FAQ };
+  }
+  const { W, FAQ } = bauen(Number(P.stand.slice(0, 4)));
 
+  root.DP_FAQ_BAUEN = bauen;
   root.DP_FAQ = FAQ;
   root.DP_WERTE = W;
   root.DP_WEGE = WEGE;
   root.DP_QUELLEN = Q;
-  if (typeof module !== "undefined") module.exports = { FAQ, WEGE, Q, W };
+  if (typeof module !== "undefined") module.exports = { FAQ, WEGE, Q, W, bauen };
 })(typeof globalThis !== "undefined" ? globalThis : this);

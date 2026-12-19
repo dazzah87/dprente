@@ -50,12 +50,13 @@ function umfeld(seitentext, zahl, breite = 120) {
   for (let i = seitentext.indexOf(z); i >= 0 && stellen.length < 2; i = seitentext.indexOf(z, i + z.length)) {
     stellen.push(seitentext.slice(Math.max(0, i - breite), i + z.length + breite).replace(/[`|]/g, " "));
   }
-  return stellen.map((x) => `\n  - Jetzt auf der Seite: „…${x}…“`).join("");
+  // Als Code-Abschnitt: fremder Seitentext wird im Issue nicht als Markdown gedeutet (keine @-Erwähnungen, Links, Bilder)
+  return stellen.map((x) => `\n  - Jetzt auf der Seite: \`…${x}…\``).join("");
 }
 
 async function holen(url, fetchFn) {
   const res = await fetchFn(url, { headers: { "user-agent": "dpRente-Quellenwaechter (+https://github.com/dazzah87/dprente)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
-  return { status: res.status, body: res.ok ? await res.text() : "" };
+  return { status: res.status, body: res.ok ? await res.text() : "", ziel: res.url || url };
 }
 
 function host(url) { try { return new URL(url).host; } catch { return url; } }
@@ -77,6 +78,8 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {} }) {
   for (const [url, liste] of nachUrl) {
     let seite;
     try { seite = await holen(url, fetchFn); merke(url, true); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${grund(e)})`); merke(url, false, grund(e)); continue; }
+    // Weiterleitung auf einen anderen Host: Inhalt nicht als Quelle werten, sondern melden
+    if (host(seite.ziel) !== host(url)) { funde.push(`Quelle leitet auf einen anderen Host um: ${url} → ${host(seite.ziel)} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
     if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
     const t = text(seite.body);
     for (const b of liste) {

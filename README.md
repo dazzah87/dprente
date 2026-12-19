@@ -26,6 +26,7 @@ Lücken bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 - Content-Security-Policy ohne `unsafe-inline`/`unsafe-eval`, kein Inline-Code, keine fremden Hosts (Schrift lokal in `fonts/`, OFL).
 - Alle Eingaben und gespeicherten Daten laufen durch `profilPruefen` (nur bekannte Felder, Wertebereiche). CSV mit Größen- und Zeilenlimit.
 - Externe Links nur https, mit `noopener noreferrer`. Service Worker cacht nur eigene Dateien.
+- Die App teilt sich die Adresse `dazzah87.github.io` mit anderen GitHub-Pages-Seiten des Kontos; deren Skripte könnten gespeicherte Angaben lesen (siehe SECURITY.md).
 - `tests/sicherheit.test.js` prüft diese Regeln.
 
 ## Aktualität: Quellen-Wächter

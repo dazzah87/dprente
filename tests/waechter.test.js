@@ -91,3 +91,20 @@ test("belege.json enthält für jede Rentenwertbestimmungsverordnung, die params
   const B = require("../belege.json");
   assert.ok(B.werte.some((b) => b.url.includes("rwbestv_2025")));
 });
+
+// Phase 4 (SEC-008, SEC-009)
+test("SEC-008: fremder Seitentext steht im Issue als Code, Weiterleitung auf anderen Host ist ein Fund", async () => {
+  const u = W.umfeld(W.text("<p>Neu: 1/20 @jemand [x](https://boese.example) ![b](https://boese.example/b.png)</p>"), "1/20", 80);
+  assert.match(u, /Jetzt auf der Seite: `…[^`]*@jemand[^`]*…`$/);
+  const belege = { werte: [{ id: "a", url: "https://quelle.example/a", zitat: "Wert 1,0", zahlImZitat: "1,0" }] };
+  const fetchFn = async (url) => ({ status: 200, ok: true, url: url.includes("quelle.example") ? "https://anders.example/a" : url, text: async () => "Wert 1,0" });
+  const erg = await W.lauf({ belege, jahr: 2026, fetchFn });
+  assert.ok(erg.funde.some((f) => /leitet auf einen anderen Host um: https:\/\/quelle\.example\/a → anders\.example/.test(f)));
+  const gleich = await W.lauf({ belege, jahr: 2026, fetchFn: async (url) => ({ status: url.includes("quelle") ? 200 : 404, ok: url.includes("quelle"), url: url.replace("/a", "/a/"), text: async () => "Wert 1,0" }) });
+  assert.deepEqual(gleich.funde, [], "Weiterleitung auf demselben Host bleibt erlaubt");
+});
+test("SEC-009: Doppelte-Befunde-Prüfung zählt nur Einträge von github-actions", () => {
+  const yml = require("fs").readFileSync(require("path").join(__dirname, "..", ".github/workflows/quellen-waechter.yml"), "utf8");
+  assert.match(yml, /\.comments\[\] \| select\(\.author\.login == "github-actions"/);
+  assert.ok(!/\[\.comments\[\]\.body\]/.test(yml));
+});

@@ -208,8 +208,8 @@ test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert"
     for (const [k, v] of Object.entries(o)) if (k !== "quelle") walk(v, pfad + "." + k);
   };
   walk(P, "P");
-  assert.equal(P.pv.kinderlosZuschlagEntwurf2027.status, "entwurf");
-  assert.equal(P.steuer.grundfreibetrag2027Entwurf.status, "entwurf");
+  assert.equal(P.pv.kinderlosZuschlagEntwurf.status, "entwurf");
+  assert.equal(P.steuer.grundfreibetragEntwurf.status, "entwurf");
 });
 test("faq.js: jede Antwort hat mindestens eine Quelle, Wege haben nummerierte Schritte mit Links", () => {
   assert.ok(FAQ.length >= 10);
@@ -238,7 +238,7 @@ test("Betriebsrenten: KV voller Satz über Freibetrag 197,75 €, PV ganz über 
   const G = C.grenzen(fall.geburtsdatum).regel.monat;
   const ohne = C.rechne(fall, G);
   const mit = C.rechne({ ...fall, betriebsrenten: [{ name: "VBL", betrag: 300 }, { name: "Pensionskasse", betrag: 100 }] }, G);
-  assert.equal(P.versorgung.bezugsgroesseMonat.wert / P.versorgung.anteilBezugsgroesse.wert, P.versorgung.freibetragKV.wert, "3.955 € ÷ 20 = 197,75 €");
+  assert.equal(C.bezugsgroesse(2026) / P.versorgung.anteilBezugsgroesse.wert, 197.75, "3.955 € ÷ 20 = 197,75 €");
   assert.equal(mit.bav, 400);
   assert.equal(mit.kvBav, Math.round((400 - 197.75) * (0.146 + 0.029) * 100) / 100);
   assert.equal(mit.pvBav, Math.round(400 * ohne.pvSatz * 100) / 100);
@@ -320,14 +320,14 @@ test("Private Renten: Riester voll, Rürup mit Besteuerungsanteil, private Rente
   // gemischt: KV nur auf die Betriebsrente
   const m = C.rechne({ ...fall, betriebsrenten: [{ name: "BAV", betrag: 400, art: "andere" }, { name: "P", betrag: 300, art: "privat" }] }, mi);
   assert.equal(m.vb, 400);
-  assert.ok(Math.abs(m.kvBav - (400 - P.versorgung.freibetragKV.wert) * (P.kv.allgemein.wert + 0.029)) < 0.01);
+  assert.ok(Math.abs(m.kvBav - (400 - C.bezugsgroesse(2026) / P.versorgung.anteilBezugsgroesse.wert) * (P.kv.allgemein.wert + 0.029)) < 0.01);
   // Validierung: private Art erzwingt Steuer „voll“ (vom Gesetz festgelegt), Kürzung erlaubt
   const v = U.profilPruefen({ betriebsrenten: [{ name: "P", betrag: 100, art: "privat", steuer: "teil", kuerzung: "0,5" }] }, "2026-12-13");
   assert.deepEqual(v.fehler, []); assert.equal(v.profil.betriebsrenten[0].steuer, "voll"); assert.equal(v.profil.betriebsrenten[0].kuerzung, 0.5);
 });
 
 test("Bezugsgröße 2027 (4.130 €) gilt erst, wenn sie nicht mehr Entwurf ist; Freibetrag dann 206,50 €", () => {
-  const b27 = P.versorgung.bezugsgroesse2027;
+  const b27 = P.versorgung.bezugsgroessen.find((b) => b.jahr === 2027);
   assert.equal(b27.status, "gesetz", "verkündet im BGBl. 2026 I Nr. 387");
   const fall = { geburtsdatum: "1968-03-15", heute: "2027-01-05", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: 2.9, betriebsrenten: [{ name: "B", betrag: 300 }] };
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
@@ -465,17 +465,17 @@ test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js
   const proz = (x) => de(x * 100) + " %", pkt = (x) => de(x * 100) + " Punkte", euro2 = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 2 });
   const verboten = new Set([
     proz(P.kv.allgemein.wert), proz(P.pv.satz.wert), proz(P.pv.satz.wert + P.pv.kinderlosZuschlag.wert),
-    pkt(P.pv.kinderlosZuschlag.wert), pkt(P.pv.kinderlosZuschlagEntwurf2027.wert), pkt(P.pv.abschlagJeKind.wert),
+    pkt(P.pv.kinderlosZuschlag.wert), pkt(P.pv.kinderlosZuschlagEntwurf.wert), pkt(P.pv.abschlagJeKind.wert),
     proz(P.zugangsfaktor.proMonatFrueher), proz(P.zugangsfaktor.proMonatSpaeter), de(P.zugangsfaktor.proMonatFrueher, 3), de(P.zugangsfaktor.proMonatSpaeter, 3),
-    proz(P.versorgung.vblAbschlagHoechstens.wert), euro2(P.versorgung.freibetragKV.wert), euro2(P.versorgung.bezugsgroesse2027.wert / 20),
+    proz(P.versorgung.vblAbschlagHoechstens.wert), ...P.versorgung.bezugsgroessen.map((b) => euro2(b.wert / P.versorgung.anteilBezugsgroesse.wert)),
     ...P.rentenwerte.map((r) => euro2(r.wert)), ...P.kv.zusatzDurchschnitt.map((z) => proz(z.wert)),
     de(P.steuer.werbungskostenPauschale.wert) + " €", de(P.steuer.sonderausgabenPauschale.wert) + " €",
-    de(P.steuer.tarif2026.grundfreibetrag), de(P.steuer.grundfreibetrag2027Entwurf.wert), de(P.steuer.soliFreigrenze.wert), de(P.steuer.soliFreigrenzeSplitting.wert),
-    de(P.versorgung.bezugsgroesseMonat.wert), de(P.versorgung.bezugsgroesse2027.wert),
+    ...P.steuer.tarife.map((t) => de(t.grundfreibetrag)), de(P.steuer.grundfreibetragEntwurf.wert), de(P.steuer.soliFreigrenze.wert), de(P.steuer.soliFreigrenzeSplitting.wert),
+    ...P.versorgung.bezugsgroessen.map((b) => de(b.wert)),
   ]);
   const ohneKommentare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
   const funde = [];
-  for (const f of ["calc.js", "app.js", "faq.js", "util.js", "einlesen.js", "index.html"]) {
+  for (const f of ["calc.js", "app.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d), "faq.js", "util.js", "einlesen.js", "index.html"]) {
     let t = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
     if (f.endsWith(".js")) t = ohneKommentare(t);
     else {
@@ -521,7 +521,8 @@ test("Jahreswechsel: Werte gelten nach Datum; Zusatzbeitrag nach heutigem Jahr, 
   const G = C.grenzen(fall.geburtsdatum);
   assert.equal(C.rechne(fall, G.regel.monat).kvZusatz, C.zusatzDurchschnitt(2026).wert);
   // Bezugsgröße: 2027 erst nach Verkündung (Entwurf zählt nicht)
-  assert.equal(C.bezugsgroesse(2027), P.versorgung.bezugsgroesse2027.status === "entwurf" ? P.versorgung.bezugsgroesseMonat.wert : P.versorgung.bezugsgroesse2027.wert);
+  const [b26, b27] = P.versorgung.bezugsgroessen;
+  assert.equal(C.bezugsgroesse(2027), b27.status === "entwurf" ? b26.wert : b27.wert);
 });
 
 // Paare: Zusammenveranlagung mit Splitting (§ 32a Abs. 5 EStG, Beleg in belege.json)
@@ -565,7 +566,7 @@ test("jahreSchaetzen(): Jahre seit Beginn minus Lücken, ungültige Eingaben lee
 test("Einkommensteuertarif: ab dem Jahr nach dem Tarifjahr Hinweis, Rechenweg nennt das Tarifjahr", () => {
   const fall = { geburtsdatum: "1960-06-15", ri_datum: "2026-08-01", ri_anwartschaft: 1500, ri_prognose: 1600, wartezeit_heute: 45, kv_zusatz: 2.9 };
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
-  const jahr = P.steuer.tarif2026.jahr;
+  const jahr = P.steuer.tarife[P.steuer.tarife.length - 1].jahr;
   const imJahr = C.rechne({ ...fall, heute: `${jahr}-12-31` }, Math.max(mi, C.mIdx(jahr + 1, 2)));
   assert.equal(imJahr.tarifVeraltet, false);
   assert.equal(imJahr.tarifJahr, jahr);
@@ -573,4 +574,156 @@ test("Einkommensteuertarif: ab dem Jahr nach dem Tarifjahr Hinweis, Rechenweg ne
   assert.equal(danach.tarifVeraltet, true);
   assert.equal(danach.heuteJahr, jahr + 1);
   assert.ok(danach.rechenweg.some((s) => s.formel.includes(`§ 32a EStG ${jahr}`)));
+});
+
+// Phase 1 (Jahreswechsel): Werte als Listen nach Jahr, eine Regel für alle, Entwürfe nie verrechnet
+test("jahresWert(): neuester Eintrag bis zum Jahr, Entwurf zählt nie, vor dem ersten gilt der erste", () => {
+  const liste = [{ jahr: 2026, wert: 1, status: "gesetz" }, { jahr: 2027, wert: 2, status: "festgelegt" }, { jahr: 2028, wert: 3, status: "entwurf" }];
+  assert.equal(C.jahresWert(liste, 2025).wert, 1);
+  assert.equal(C.jahresWert(liste, 2026).wert, 1);
+  assert.equal(C.jahresWert(liste, 2027).wert, 2);
+  assert.equal(C.jahresWert(liste, 2030).wert, 2, "Entwurf 2028 wird nicht verrechnet");
+  // Ein Tarif im Entwurf ändert die Steuer nicht
+  const t = P.steuer.tarife;
+  t.push({ ...t[0], jahr: 2027, status: "entwurf", grundfreibetrag: 99999 });
+  try {
+    assert.equal(C.tarif(2027).jahr, 2026);
+    assert.equal(C.est(20000, 2027), C.est2026(20000));
+  } finally { t.pop(); }
+});
+
+test("Hilfetexte nach Jahr: Freibetrag Betriebsrenten 2026 = 197,75 €, ab 2027 = 206,50 € (gleiche Regel wie die Rechnung)", () => {
+  const { bauen, W } = require("../faq.js");
+  assert.equal(bauen(2026).W.fb, "197,75 €");
+  assert.equal(bauen(2026).W.fbJahr, "2026");
+  assert.equal(bauen(2027).W.fb, "206,50 €");
+  assert.equal(bauen(2027).W.fbJahr, "2027");
+  assert.ok(bauen(2027).FAQ.some((f) => f.antwort.includes("206,50 €")));
+  // Ohne App (Tests, Rückfallwerte im HTML) gilt das Jahr von params.js „stand“, nicht die Uhr des Rechners
+  assert.equal(W.fb, bauen(Number(P.stand.slice(0, 4))).W.fb);
+});
+
+test("Mehrsteuer durch die Renten ist nie negativ (Q1 im Brief): hohe private KV, kleine Rente, andere Einkünfte", () => {
+  const fall = { geburtsdatum: "1960-06-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 280, ri_prognose: 300, wartezeit_heute: 45, kinder: [], kv_art: "pkv", pkv_beitrag: 800, ppv_beitrag: 120, weitere_einkuenfte: 30000 };
+  const r = C.rechne(fall, C.grenzen(fall.geburtsdatum).regel.monat);
+  assert.ok(r.zveMitRoh < r.zveOhne, "Fall muss das zu versteuernde Einkommen senken");
+  assert.equal(r.estJahr, 0);
+  assert.equal(r.steuer, 0);
+  assert.equal(r.netto, Math.round((r.bruttoGesamt - r.kvGesamt - r.pvGesamt) * 100) / 100);
+});
+
+// Phase 2: Rechnungen aus app.js in calc.js/util.js. Erwartete Werte = vorher in der App angezeigte Werte (analysis BASELINE, Phase 2).
+const HEUTE2 = "2026-12-19";
+const e2eProfil = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: "1998, 2001", kv_art: "gkv" };
+const partnerProfil = { geburtsdatum: "1964-01-01", ri_datum: "2026-08-01", ri_anwartschaft: 500, ri_prognose: 700, wartezeit_heute: 30, kv_art: "gkv" };
+
+test("pflichtPruefen() (RULE-040, RULE-043, RULE-038): fehlende Angaben der Reihe nach, vertauschte Beträge", () => {
+  const leer = U.pflichtPruefen({ geburtsdatum: "", ri_datum: "", ri_anwartschaft: "", ri_prognose: "", wartezeit_heute: "" });
+  assert.deepEqual(leer.ids, ["geburtsdatum", "ri_datum", "ri_anwartschaft", "ri_prognose", "wartezeit_heute"]);
+  assert.deepEqual(leer.fehlt, ["Geburtsdatum", "Datum der Renteninformation", "Rentenanwartschaft", "Hochrechnung", "Versicherungsjahre"]);
+  assert.equal(leer.ok, false); assert.equal(leer.vertauscht, false);
+  assert.equal(U.pflichtPruefen({}, "Geburtsdatum vollständig").fehlt[0], "Geburtsdatum vollständig");
+  const voll = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38 };
+  assert.deepEqual(U.pflichtPruefen(voll), { fehlt: [], ids: [], vertauscht: false, ok: true });
+  assert.deepEqual(U.pflichtPruefen({ ...voll, ri_prognose: "" }).fehlt, ["Hochrechnung"]);
+  assert.deepEqual(U.pflichtPruefen({ ...voll, ri_prognose: 0 }).ids, ["ri_prognose"], "Hochrechnung 0 fehlt");
+  assert.equal(U.pflichtPruefen({ ...voll, ri_anwartschaft: 0 }).ok, true, "Anwartschaft 0 ist erlaubt");
+  assert.deepEqual(U.pflichtPruefen({ ...voll, ri_anwartschaft: -1 }).ids, ["ri_anwartschaft"]);
+  const tausch = U.pflichtPruefen({ ...voll, ri_anwartschaft: 1780, ri_prognose: 1250 });
+  assert.equal(tausch.vertauscht, true); assert.equal(tausch.ok, false); assert.deepEqual(tausch.ids, []);
+  assert.equal(U.pflichtPruefen({ ...voll, ri_anwartschaft: 1780, ri_prognose: 1780 }).ok, true, "gleiche Beträge sind erlaubt");
+  assert.equal(U.pflichtPruefen({ ...voll, wartezeit_heute: "", ri_anwartschaft: 1780, ri_prognose: 1250 }).vertauscht, false, "erst fehlende Angaben");
+});
+
+test("alterBei(): Alter zu Beginn des Monats, Geburtstag am 1. zählt schon im Geburtsmonat", () => {
+  assert.deepEqual(C.alterBei("1968-03-15", C.mIdx(2035, 4)), [67, 0]);
+  assert.deepEqual(C.alterBei("1968-03-15", C.mIdx(2035, 3)), [66, 11]);
+  assert.deepEqual(C.alterBei("1964-01-01", C.mIdx(2031, 1)), [67, 0]);
+  assert.deepEqual(C.alterBei("1964-06-15", C.mIdx(2027, 1)), [62, 6]);
+});
+
+test("fuerRechnung(): heute setzen, Brief-Datum sonst heute, Kinder als Liste", () => {
+  assert.deepEqual(C.fuerRechnung({ ri_datum: "", kinder: "1998, 2001;2003" }, HEUTE2), { ri_datum: HEUTE2, heute: HEUTE2, kinder: ["1998", "2001", "2003"] });
+  assert.deepEqual(C.fuerRechnung({ ri_datum: "2026-08-01" }, HEUTE2).kinder, []);
+});
+
+test("freibetragKV(jahr): Anteil der Bezugsgröße des Jahres, wie in rechne()", () => {
+  for (const j of [2026, 2027]) {
+    assert.equal(C.freibetragKV(j), Math.round((C.bezugsgroesse(j) / P.versorgung.anteilBezugsgroesse.wert) * 100) / 100);
+    const r = C.rechne({ ...basis, heute: `${j}-06-01`, betriebsrenten: [{ name: "B", betrag: 300 }] }, C.grenzen(basis.geburtsdatum).regel.monat);
+    assert.equal(r.freibetragKV, C.freibetragKV(j));
+  }
+});
+
+test("regelErgebnis(): Ergebnis zur Regelaltersgrenze oder null", () => {
+  const r = C.regelErgebnis(e2eProfil, HEUTE2);
+  assert.equal(r.beginnMi, C.grenzen("1968-03-15").regel.monat);
+  assert.equal(r.moeglich, true);
+  assert.equal(C.regelErgebnis({ ...e2eProfil, ri_datum: "1990-01-01" }, HEUTE2), null, "kein Rentenwert zum Brief-Datum");
+  assert.equal(C.regelErgebnis({ ...e2eProfil, geburtsdatum: "1950-01-01" }, HEUTE2), null, "Regelaltersgrenze lange vorbei");
+  assert.equal(C.regelErgebnis({ ...e2eProfil, geburtsdatum: "1960-06-15" }, HEUTE2), null, "Regelaltersgrenze schon vorbei, aber Liste noch da");
+});
+
+test("vergleich(): Differenzen zur Regelaltersrente, 20 Jahre, entgangene Entgeltpunkte", () => {
+  const l = C.szenarien(C.fuerRechnung(e2eProfil, HEUTE2));
+  const reg = l.find((x) => x.beginnMi === C.grenzen("1968-03-15").regel.monat);
+  const frueh = l.find((x) => x.moeglich);
+  const v = C.vergleich(frueh, reg);
+  assert.equal(v.netto, frueh.netto - reg.netto);
+  assert.equal(v.brutto, frueh.bruttoGesamt - reg.bruttoGesamt);
+  assert.equal(v.rund, Math.round(frueh.netto - reg.netto));
+  assert.equal(v.minus20, (reg.netto - frueh.netto) * 240);
+  assert.equal(v.monate, reg.beginnMi - frueh.beginnMi);
+  assert.equal(v.epBrutto, frueh.epEntgangen * frueh.rwAkt);
+  assert.ok(v.minus20 > 0 && v.netto < 0);
+  assert.equal(C.vergleich(reg, reg).minus20, 0);
+});
+
+test("paarWerte() (RULE-001): Summe je Person, Splitting nur verheiratet und ab 1 € Ersparnis; Werte wie vorher angezeigt", () => {
+  const a = C.regelErgebnis(e2eProfil, HEUTE2), b = C.regelErgebnis(partnerProfil, HEUTE2);
+  const ledig = C.paarWerte(a, b, false);
+  assert.equal(ledig.netto, a.netto + b.netto); assert.equal(ledig.split, null);
+  assert.equal(ledig.ganz, 2114, "angezeigt vorher: 2.114 €");
+  assert.equal(ledig.notiz, "Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln.");
+  assert.equal(ledig.spaeter, a.beginnMi >= b.beginnMi ? a : b);
+  const verh = C.paarWerte(a, b, true);
+  const s = C.paarSteuer(a, b);
+  assert.ok(s.vorteil >= 1);
+  assert.equal(verh.netto, s.netto); assert.equal(verh.split.vorteil, s.vorteil);
+  assert.equal(verh.ganz, Math.round(a.netto) + Math.round(b.netto) + Math.round(s.vorteil));
+  assert.equal(verh.ganz, 2169, "angezeigt vorher: 2.169 €");
+  assert.match(verh.notiz, /Splitting, § 32a Abs\. 5 EStG/);
+  // Zwei gleiche Personen: Splitting spart nichts → Summe, Hinweis
+  const k = { ...e2eProfil, kinder: "", kirchensteuer: 9, weitere_einkuenfte: 12000, geburtsdatum: "1962-11-30", ri_anwartschaft: 1600, ri_prognose: 2100, wartezeit_heute: 40 };
+  const g = C.regelErgebnis(k, HEUTE2), gleich = C.paarWerte(g, g, true);
+  assert.ok(C.paarSteuer(g, g).vorteil < 1);
+  assert.equal(gleich.split, null); assert.equal(gleich.netto, 2 * g.netto);
+  assert.match(gleich.notiz, /senkt die Steuer hier nicht/);
+  // Eine Person ohne Ergebnis
+  const halb = C.paarWerte(a, null, true);
+  assert.equal(halb.netto, null); assert.equal(halb.ganz, null); assert.equal(halb.spaeter, null);
+  // Soli-Hinweis nur über der Freigrenze
+  const reich = C.regelErgebnis({ ...e2eProfil, kinder: "", ri_prognose: 2900, weitere_einkuenfte: 200000 }, HEUTE2);
+  const klein = C.regelErgebnis({ ...partnerProfil, ri_anwartschaft: 0, ri_prognose: 1 }, HEUTE2);
+  const mitSoli = C.paarWerte(reich, klein, true);
+  assert.ok(mitSoli.split && C.paarSteuer(reich, klein).soliHinweis);
+  assert.ok(mitSoli.notiz.endsWith(" " + C.paarSteuer(reich, klein).soliHinweis));
+});
+
+// Phase 3: eine Übergabe für Werte von außen (einlesen.js, CSV, Schätzhilfe) → DP_APP.uebernehmen()
+test("uebernahmeFelder(): nur Formularfelder für Pflicht- und Briefwerte, nur nicht leer, getrimmt", () => {
+  assert.deepEqual(U.uebernahmeFelder({ ri_anwartschaft: " 1.250,00 ", ri_prognose: "", ri_datum: "01.08.2026", wartezeit_heute: "38" }),
+    [["ri_anwartschaft", "1.250,00"], ["ri_datum", "01.08.2026"], ["wartezeit_heute", "38"]]);
+  assert.deepEqual(U.uebernahmeFelder({ geburtsdatum: "15.03.1968", ri_rentenwert: "40,79" }), [["geburtsdatum", "15.03.1968"], ["ri_rentenwert", "40,79"]]);
+  assert.deepEqual(U.uebernahmeFelder({ kirchensteuer: "9", form: "x", "ri-datei": "y", ri_prognose: null, ri_datum: undefined }), [], "andere Felder werden nie gesetzt");
+  assert.deepEqual(U.uebernahmeFelder(null), []);
+  assert.deepEqual(U.uebernahmeFelder({ ri_prognose: 1780 }), [["ri_prognose", "1780"]]);
+});
+
+test("Oberfläche: Werte von außen nur über DP_APP.uebernehmen(), kein künstliches input-Ereignis", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dateien = ["app.js", "einlesen.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d)];
+  for (const f of dateien) assert.ok(!/dispatchEvent\(new Event\("input"\)\)/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")), f);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "einlesen.js"), "utf8"), /window\.DP_APP\.uebernehmen\(werte\)/);
+  for (const f of fs.readdirSync(path.join(__dirname, "..", "app"))) assert.ok(fs.readFileSync(path.join(__dirname, "..", "app", f), "utf8").split("\n").length <= 250, `${f} unter 250 Zeilen`);
 });

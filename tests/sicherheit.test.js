@@ -8,6 +8,9 @@ const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const HEUTE = "2026-12-13";
 
+// Teile der Oberfläche (app/*.js, seit Phase 3): werden wie app.js geprüft
+const APP_TEILE = fs.readdirSync(path.join(root, "app")).map((d) => "app/" + d);
+
 test("profilPruefen: unbekannte Felder fallen weg (kein __proto__ o. Ä.)", () => {
   const roh = JSON.parse('{"geburtsdatum":"1968-03-15","__proto__":{"x":1},"boese":"<img onerror=1>","ri_prognose":"1.780,00"}');
   const { profil } = U.profilPruefen(roh, HEUTE);
@@ -74,7 +77,7 @@ test("Keine Fremd-Hosts für Skripte, Styles oder Schriften (Datenschutz)", () =
   for (const w of [300, 400, 600, 700]) assert.ok(fs.existsSync(path.join(root, `fonts/hanken-grotesk-latin-${w}-normal.woff2`)));
 });
 test("JS-Dateien: kein eval, new Function, document.write; innerHTML nur mit esc()/link() oder festen Texten", () => {
-  for (const f of ["app.js", "calc.js", "util.js", "params.js", "faq.js", "sw.js", "einlesen.js"]) {
+  for (const f of ["app.js", ...APP_TEILE, "calc.js", "util.js", "params.js", "faq.js", "sw.js", "einlesen.js"]) {
     const src = fs.readFileSync(path.join(root, f), "utf8");
     assert.ok(!/\beval\(|new Function|document\.write|insertAdjacentHTML|outerHTML\s*=/.test(src), f);
   }
@@ -89,7 +92,9 @@ test("FAQ und Wege: nur feste Links auf https, keine Skripte oder Handler", () =
 test("Service Worker cacht nur eigene Dateien und listet alle App-Dateien", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   assert.match(sw, /origin !== self\.location\.origin\) return/);
-  for (const f of ["index.html", "styles.css", "params.js", "util.js", "faq.js", "calc.js", "app.js", "einlesen.js"]) assert.ok(sw.includes(`"./${f}"`), f);
+  for (const f of ["index.html", "styles.css", "params.js", "util.js", "faq.js", "calc.js", "app.js", ...APP_TEILE, "einlesen.js"]) assert.ok(sw.includes(`"./${f}"`), f);
+  // Jeder Teil der Oberfläche wird geladen, vor app.js (Start)
+  for (const f of APP_TEILE) assert.ok(html.indexOf(`src="${f}"`) > 0 && html.indexOf(`src="${f}"`) < html.indexOf('src="app.js"'), f);
 });
 
 test("datumLesen(): deutsche Schreibweisen, ISO, unvollständig, ungültig", () => {
@@ -208,4 +213,30 @@ test("vendor/: jede Datei hat die Prüfsumme aus vendor/README.md", () => {
 
 test("index.html: mobile-web-app-capable gesetzt (apple-… allein ist veraltet)", () => {
   assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/);
+});
+
+// Phase 4 (Härtung, SEC-005 bis SEC-009)
+test("SEC-005 nachUpdate(): nur nach dem eigenen Knopf wird verworfen, ein fremder Link säubert nur die Adresse", () => {
+  assert.equal(U.nachUpdate("", null, 38), "nichts");
+  assert.equal(U.nachUpdate("?x=1", "40", 38), "nichts");
+  assert.equal(U.nachUpdate("?aktualisiert=9999", null, 38), "aufraeumen", "fremder Link ohne Marke");
+  assert.equal(U.nachUpdate("?aktualisiert=9999", "40", 38), "aufraeumen", "Marke passt nicht");
+  assert.equal(U.nachUpdate("?aktualisiert=40", "40", 38), "hart");
+  assert.equal(U.nachUpdate("?aktualisiert=40&hart=1", "40", 38), "hinweis");
+  assert.equal(U.nachUpdate("?aktualisiert=40", "40", 40), "aufraeumen", "Update hat geklappt");
+  assert.equal(U.nachUpdate("?aktualisiert=40&hart=1", null, 38), "aufraeumen");
+  const v = fs.readFileSync(path.join(root, "app/version.js"), "utf8");
+  assert.match(v, /sessionStorage\.setItem\(UKEY/);
+  assert.match(v, /\/\^dprente-v\\d\+\$\/\.test\(k\)/, "nur App-Caches löschen, nicht den Bibliotheks-Cache");
+});
+test("SEC-006/007 Service Worker: Cache-Schlüssel ohne Abfrage, Bibliotheks-Cache trägt die Versionen aus vendor/README.md", () => {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.ok(!/\.put\(req,/.test(sw), "kein Eintrag mit Abfrage im Schlüssel");
+  assert.match(sw, /const schluessel = url\.origin \+ url\.pathname;/);
+  const vendor = /const VENDOR = "([^"]+)"/.exec(sw)[1];
+  const readme = fs.readFileSync(path.join(root, "vendor/README.md"), "utf8");
+  const versionen = [...readme.matchAll(/^\| `[^`]+\/` \| [^|]+ \| ([0-9.]+) \|/gm)].map((m) => m[1]);
+  assert.equal(versionen.length, 4);
+  let rest = vendor;
+  for (const v of versionen) { assert.ok(rest.includes(v), `${v} fehlt im Cache-Namen ${vendor}`); rest = rest.slice(rest.indexOf(v) + v.length); }
 });

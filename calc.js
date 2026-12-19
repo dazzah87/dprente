@@ -57,10 +57,17 @@
     return list.length ? list[list.length - 1] : null;
   }
 
-  // Bezugsgröße je Monat für ein Kalenderjahr: neuester nicht-Entwurf-Wert, der in diesem Jahr gilt
+  /**
+   * Eintrag einer nach Jahr geordneten Liste, der im Jahr gilt: der neueste mit jahr <= Jahr, der kein Entwurf ist
+   * (Entwürfe werden nie verrechnet). Vor dem ersten Eintrag gilt der erste.
+   */
+  function jahresWert(liste, jahr) {
+    const gueltig = liste.filter((e) => e.status !== "entwurf");
+    return gueltig.filter((e) => e.jahr <= jahr).pop() || gueltig[0];
+  }
+  // Bezugsgröße je Monat für ein Kalenderjahr
   function bezugsgroesse(jahr) {
-    const V = P.versorgung, b27 = V.bezugsgroesse2027;
-    return b27 && b27.status !== "entwurf" && jahr >= b27.jahr ? b27.wert : V.bezugsgroesseMonat.wert;
+    return jahresWert(P.versorgung.bezugsgroessen, jahr).wert;
   }
   function besteuerungsanteil(jahr) {
     const b = P.steuer.besteuerungsanteil;
@@ -68,9 +75,11 @@
     return Math.min(1, r2((b.basisWert + b.schritt * (jahr - b.basisJahr)) * 1000) / 1000);
   }
 
-  /** § 32a EStG ab VZ 2026, Grundtarif. */
-  function est2026(zvE) {
-    const t = P.steuer.tarif2026;
+  /** Einkommensteuertarif § 32a EStG für ein Jahr: der neueste belegte Tarif, der kein Entwurf ist. */
+  const tarif = (jahr) => jahresWert(P.steuer.tarife, jahr);
+  /** § 32a EStG, Grundtarif, nach dem Tarif des Jahres. */
+  function est(zvE, jahr) {
+    const t = tarif(jahr);
     const x = Math.floor(Math.max(0, zvE));
     let s;
     if (x <= t.grundfreibetrag) s = 0;
@@ -80,6 +89,8 @@
     else s = t.zone5[0] * x - t.zone5[1];
     return Math.floor(s);
   }
+  /** Tarif 2026 (wie bisher, für Tests und Vergleiche). */
+  const est2026 = (zvE) => est(zvE, 2026);
 
   /** Durchschnittlicher KV-Zusatzbeitrag (BMG) für das Jahr, sonst der letzte bekannte. */
   function zusatzDurchschnitt(jahr) {
@@ -226,14 +237,17 @@
     // Eigener Aufwand für KV/PV im Monat (bei privat Versicherten: Beitrag minus Zuschuss)
     const kvEigen = pkv ? pkvBeitrag - zuschuss : kv + kvBav, pvEigen = pkv ? ppvBeitrag : pv + pvBav;
 
-    // Steuer (Regel 6): Mehrsteuer durch die Renten, erstes volles Rentenjahr, Tarif 2026
+    // Steuer (Regel 6): Mehrsteuer durch die Renten, erstes volles Rentenjahr, Tarif des heutigen Jahres (sonst der letzte belegte)
+    const t = tarif(heute.y);
     const jahresbrutto = brutto * 12;
     const weitere = Number(profil.weitere_einkuenfte) || 0;
     const zveMit = jahresbrutto * ba + bavSteuerpflichtig * 12 - P.steuer.werbungskostenPauschale.wert - P.steuer.sonderausgabenPauschale.wert - (kvEigen + pvEigen) * 12 + weitere;
     const zveOhne = Math.max(0, weitere - P.steuer.sonderausgabenPauschale.wert);
-    const estMit = est2026(zveMit), estOhne = est2026(zveOhne);
+    const estMit = est(zveMit, t.jahr), estOhne = est(zveOhne, t.jahr);
     const kiSt = (Number(profil.kirchensteuer) || 0) / 100;
-    const steuerJahr = (estMit - estOhne) * (1 + kiSt);
+    // Die Renten können die Steuer nicht senken: Mehrsteuer höchstens bis 0 (wie bei paarSteuer)
+    const estJahr = Math.max(0, estMit - estOhne);
+    const steuerJahr = estJahr * (1 + kiSt);
     const soliHinweis = estMit > P.steuer.soliFreigrenze.wert ? "Einkommensteuer über der Soli-Freigrenze: Solidaritätszuschlag ist nicht eingerechnet." : null;
     const steuer = steuerJahr / 12;
 
@@ -244,10 +258,10 @@
       bruttoGesamt: r2(brutto + bav), kvGesamt: r2(kvEigen), pvGesamt: r2(pvEigen),
       netto: r2(brutto + bav - kvEigen - pvEigen - steuer),
       kvSatz: kvSatzRentner, kvZusatz: zus, pvSatz: pvI.satz, pvText: pvI.text,
-      besteuerungsanteil: ba, zvE: Math.floor(Math.max(0, zveMit)), estJahr: estMit - estOhne, soliHinweis,
+      besteuerungsanteil: ba, zvE: Math.floor(Math.max(0, zveMit)), estJahr, soliHinweis,
       zveMitRoh: zveMit, zveOhne, kiSt,
       // Tarif gilt nur für sein Jahr: ab dem 1. Januar danach sichtbar machen, bis der neue Tarif belegt eingetragen ist
-      tarifJahr: P.steuer.tarif2026.jahr, tarifVeraltet: heute.y > P.steuer.tarif2026.jahr, heuteJahr: heute.y,
+      tarifJahr: t.jahr, tarifVeraltet: heute.y > t.jahr, heuteJahr: heute.y,
       jahresbrutto: r2(jahresbrutto),
     });
     res.rechenweg = rechenweg(res, profil);
@@ -283,7 +297,7 @@
       ] : []),
       { schritt: "Besteuerungsanteil", formel: `Rentenbeginn ${Math.floor(r.beginnMi / 12)}`, ergebnis: pct(r.besteuerungsanteil, 1), quelle: P.steuer.besteuerungsanteil.quelle },
       { schritt: "Zu versteuerndes Einkommen", formel: `${eur(r.jahresbrutto)} × ${pct(r.besteuerungsanteil, 1)} ${r.bav ? " + steuerpflichtiger Teil der Betriebsrenten × 12" : ""} − ${ganz(P.steuer.werbungskostenPauschale.wert)} − ${ganz(P.steuer.sonderausgabenPauschale.wert)} − KV/PV im Jahr${p.weitere_einkuenfte ? " + weitere Einkünfte" : ""}`, ergebnis: eur(r.zvE), quelle: P.steuer.vorsorgeKvPv.quelle },
-      { schritt: "Einkommensteuer durch die Rente", formel: `Tarif § 32a EStG ${r.tarifJahr}${p.kirchensteuer ? `, plus ${p.kirchensteuer} % Kirchensteuer` : ""}, ÷ 12`, ergebnis: "− " + eur(r.steuer), quelle: P.steuer.tarif2026.quelle },
+      { schritt: "Einkommensteuer durch die Rente", formel: `Tarif § 32a EStG ${r.tarifJahr}${p.kirchensteuer ? `, plus ${p.kirchensteuer} % Kirchensteuer` : ""}, ÷ 12`, ergebnis: "− " + eur(r.steuer), quelle: tarif(r.tarifJahr).quelle },
       { schritt: "Nettorente", formel: r.bav ? "Gesetzliche Rente + Betriebs- und private Renten − KV − PV − Steuer" : "Brutto − KV − PV − Steuer", ergebnis: eur(r.netto), quelle: null },
     ];
   }
@@ -311,17 +325,17 @@
    * Paare (Regel 6b): Zusammenveranlagung von Ehegatten oder Lebenspartnern (§§ 26, 26b, § 2 Abs. 8 EStG).
    * Tarif nach dem Splitting-Verfahren (§ 32a Abs. 5): das Zweifache der Steuer auf die Hälfte des gemeinsamen
    * zu versteuernden Einkommens. Der Sonderausgaben-Pauschbetrag verdoppelt sich (§ 10c Satz 2): in a und b je einmal enthalten.
-   * a, b: Ergebnisse von rechne() (jeweils möglich). Wie bei einer Person: Mehrsteuer durch die Renten, Tarif 2026.
+   * a, b: Ergebnisse von rechne() (jeweils möglich). Wie bei einer Person: Mehrsteuer durch die Renten, Tarif wie in der Einzelrechnung (tarifJahr).
    * Kirchensteuer: je Person mit ihrem Satz auf ihren Anteil (Anteil wie bei der Einzelrechnung).
    */
   function paarSteuer(a, b) {
     const f = P.steuer.splitting.wert;
-    const split = (zve) => f * est2026(Math.max(0, zve) / f);
+    const split = (zve) => f * est(Math.max(0, zve) / f, a.tarifJahr);
     const estMit = split(a.zveMitRoh + b.zveMitRoh);
-    const est = Math.max(0, estMit - split(a.zveOhne + b.zveOhne));
+    const estGem = Math.max(0, estMit - split(a.zveOhne + b.zveOhne));
     const summe = a.estJahr + b.estJahr;
     const anteilA = summe > 0 ? a.estJahr / summe : 0.5;
-    const gemeinsam = (est * (1 + anteilA * a.kiSt + (1 - anteilA) * b.kiSt)) / 12;
+    const gemeinsam = (estGem * (1 + anteilA * a.kiSt + (1 - anteilA) * b.kiSt)) / 12;
     const einzeln = a.steuer + b.steuer;
     return {
       einzeln: r2(einzeln), gemeinsam: r2(gemeinsam), vorteil: r2(einzeln - gemeinsam),
@@ -330,7 +344,62 @@
     };
   }
 
-  const api = { grenzen, paarSteuer, rechne, szenarien, breakEven, est2026, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  // ---- Für die Oberfläche (Phase 2: vorher in app.js), damit app.js nur noch formatiert ----
+
+  /** Profil aus dem Formular für die Rechnung: heutiger Tag, Datum des Briefs (sonst heute), Kinder als Liste. */
+  function fuerRechnung(p, heute) {
+    return { ...p, heute, ri_datum: p.ri_datum || heute, kinder: String(p.kinder || "").split(/[,;\s]+/).filter(Boolean) };
+  }
+
+  /** Alter [Jahre, Monate] zu Beginn des Monats mi; wer am 1. geboren ist, hat das Alter schon zu Beginn des Geburtsmonats. */
+  function alterBei(geb, mi) {
+    const g = parse(geb);
+    const mon = mi - mIdx(g.y, g.m) - (g.d === 1 ? 0 : 1);
+    return [Math.floor(mon / 12), mon % 12];
+  }
+
+  /** Freibetrag für Versorgungsbezüge in der KV im Jahr (Anteil der Bezugsgröße, auf Cent), wie in rechne(). */
+  const freibetragKV = (jahr) => r2(bezugsgroesse(jahr) / P.versorgung.anteilBezugsgroesse.wert);
+
+  /** Ergebnis zur Regelaltersgrenze für ein vollständiges Profil (Pflichtangaben prüft util.pflichtPruefen), oder null. */
+  function regelErgebnis(p0, heute) {
+    const q = fuerRechnung(p0, heute), l = szenarien(q);
+    if (!l.length || l[0].fehler) return null;
+    const r = l.find((x) => x.beginnMi === grenzen(q.geburtsdatum).regel.monat);
+    return r && r.moeglich ? r : null;
+  }
+
+  /**
+   * Gewählter Beginn r gegenüber der Regelaltersrente reg. minus20: was in 20 Jahren (240 Monaten) netto weniger
+   * ausgezahlt wird (Darstellungszeitraum, kein Rechenwert). epBrutto: entgangene Entgeltpunkte × heutiger Rentenwert.
+   */
+  function vergleich(r, reg) {
+    return {
+      netto: r.netto - reg.netto, brutto: r.bruttoGesamt - reg.bruttoGesamt, rund: Math.round(r.netto - reg.netto),
+      minus20: (reg.netto - r.netto) * 240, monate: reg.beginnMi - r.beginnMi, epBrutto: r.epEntgangen * r.rwAkt,
+    };
+  }
+
+  /**
+   * Paare (RULE-001): gemeinsames Netto = Summe beider Netto zur jeweiligen Regelaltersgrenze, Steuer je Person.
+   * Nur bei Verheirateten und nur, wenn die Zusammenveranlagung mindestens 1 € im Monat spart, gilt das Splitting.
+   * ganz: Summe aus den angezeigten ganzen Euro, damit die Rechnung in der Anzeige aufgeht. spaeter: der spätere Beginn.
+   */
+  function paarWerte(a, b, verheiratet) {
+    const w = { a, b, netto: a && b ? a.netto + b.netto : null, split: null, notiz: "Jede Rente zur eigenen Regelaltersgrenze. Steuer je Person einzeln." };
+    if (a && b && verheiratet) {
+      const s = paarSteuer(a, b);
+      if (s.vorteil >= 1) {
+        w.netto = s.netto; w.split = s;
+        w.notiz = "Jede Rente zur eigenen Regelaltersgrenze. Steuer mit gemeinsamer Steuererklärung (Splitting, § 32a Abs. 5 EStG), sobald beide Renten laufen." + (s.soliHinweis ? " " + s.soliHinweis : "");
+      } else w.notiz += " Eine gemeinsame Steuererklärung senkt die Steuer hier nicht.";
+    }
+    w.ganz = a && b ? Math.round(a.netto) + Math.round(b.netto) + (w.split ? Math.round(w.split.vorteil) : 0) : null;
+    w.spaeter = a && b ? (a.beginnMi >= b.beginnMi ? a : b) : null;
+    return w;
+  }
+
+  const api = { grenzen, paarSteuer, paarWerte, regelErgebnis, vergleich, alterBei, fuerRechnung, freibetragKV, rechne, szenarien, breakEven, est, est2026, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
