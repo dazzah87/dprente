@@ -16,7 +16,7 @@ Bitte **nicht** als öffentliches Issue. Nutzen Sie stattdessen „Report a vuln
 - **Quellen-Wächter:** Seitentext steht in Issues als Code (keine Erwähnungen oder Links), eine Weiterleitung auf einen anderen Host ist ein Fund, und die Prüfung auf doppelte Befunde zählt nur Einträge von `github-actions`. GitHub-Actions-Versionen sind per Commit-SHA festgelegt und werden von Dependabot aktuell gehalten.
 - **Gemeinsame Herkunft (bewusst so belassen):** Gemeinsame Adresse: Die App liegt unter `dazzah87.github.io`. Der Browser trennt gespeicherte Daten nach dieser Adresse, nicht nach dem Pfad `/dprente/`. Eine andere Website desselben GitHub-Kontos unter `dazzah87.github.io/…` könnte deshalb technisch die in dpRente gespeicherten Angaben lesen.
 - **Automatische Prüfungen** bei jedem Push (`.github/workflows/tests.yml`): `tests/sicherheit.test.js` prüft CSP, Inline-Code, Fremd-Hosts, Eingabeprüfung und Links.
-- **Quellen-Wächter** (`.github/workflows/quellen-waechter.yml`) hat nur Leserechte auf den Code und darf Issues anlegen. Er ändert keine Dateien.
+- **Quellen-Wächter** (`.github/workflows/quellen-waechter.yml`) hat nur Leserechte auf den Code und darf Issues anlegen. Er meldet außerdem neue Versionen und bekannte Sicherheitslücken der Bibliotheken in `vendor/` (npm-Registry und GitHub Advisory Database), denn Dependabot sieht diese Kopien nicht. Er ändert keine Dateien.
 
 ## Grenzen
 - Wer Zugriff auf das entsperrte Gerät hat, kann die gespeicherten Werte sehen. „Meine Angaben löschen“ (mit Rückfrage, kurz rückgängig zu machen) löscht Ihre eingegebenen Werte und die der Partnerin oder des Partners; die Einstellungen Farbschema und „Assistent erledigt“ bleiben. Alles entfernt das Löschen der Website-Daten im Browser.

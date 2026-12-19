@@ -23,6 +23,9 @@ jobs:
           restore-keys: waechter-stand-
       - name: Quellen abgleichen
         id: check
+        env:
+          # nur für api.github.com (GitHub Advisory Database), Leserechte genügen
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
           node scripts/quellen-waechter.js --stand waechter-stand.json > bericht.md
