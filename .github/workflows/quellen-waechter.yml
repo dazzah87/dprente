@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version: 26
       # Zähler „Läufe in Folge nicht erreichbar“ je Host von Lauf zu Lauf weitergeben
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -36,7 +36,8 @@ jobs:
           nr=$(gh issue list --label quellen-waechter --state open --json number --jq '.[0].number')
           if [ -n "$nr" ]; then
             # nur kommentieren, wenn sich der Befund seit dem letzten Eintrag geändert hat (Zeile 1 = Datum)
-            letzt=$(gh issue view "$nr" --json body,comments --jq '([.body] + [.comments[].body]) | last')
+            # nur eigene Einträge (github-actions) zählen, sonst könnte jeder mit einem Kommentar einen neuen Befund verdecken
+            letzt=$(gh issue view "$nr" --json body,comments --jq '([.body] + [.comments[] | select(.author.login == "github-actions" or .author.login == "github-actions[bot]" or .author.login == "app/github-actions") | .body]) | last')
             if [ "$(printf '%s\n' "$letzt" | tail -n +2)" = "$(tail -n +2 bericht.md)" ]; then
               echo "Befund unverändert, Issue #$nr bleibt offen." >> "$GITHUB_STEP_SUMMARY"
             else

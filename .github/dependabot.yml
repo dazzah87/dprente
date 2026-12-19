@@ -1,0 +1,7 @@
+# Hält die festen Versionen (Commit-SHAs) der GitHub Actions aktuell und prüft sie gegen die Tags der Actions.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

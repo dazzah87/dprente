@@ -6,6 +6,7 @@ const vText = (v, c) => (v || "–") + (c ? ` (${c})` : "");
 $("v-nr").textContent = vText(V.version, V.commit);
 $("v-datum").textContent = datumText(V.datum);
 let onlineNr = 0, updateHinweis = "";
+const UKEY = "dprente.update"; // Marke des Knopfs „Jetzt aktualisieren“ (nur dieser Tab)
 async function versionPruefen() {
   const st = $("v-status");
   st.textContent = "wird geprüft …";
@@ -35,18 +36,25 @@ $("v-update").addEventListener("click", async () => {
       if (r.installing || r.waiting) await new Promise((ok) => { const t = setTimeout(ok, 8000); navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); ok(); }, { once: true }); });
     }
   } catch { /* ohne Service Worker einfach neu laden */ }
-  location.replace(`./?aktualisiert=${onlineNr || V.nummer + 1}`);
+  const ziel = onlineNr || V.nummer + 1;
+  try { sessionStorage.setItem(UKEY, String(ziel)); } catch { /* */ }
+  location.replace(`./?aktualisiert=${ziel}`);
 });
+// Nur nach dem eigenen Knopf (Marke in sessionStorage) wird etwas verworfen; ein fremder ?aktualisiert-Link säubert nur die Adresse
 (async () => {
-  const q = new URLSearchParams(location.search), ziel = Number(q.get("aktualisiert"));
-  if (!ziel) return;
-  if (V.nummer < ziel && !q.has("hart")) {
+  let marke = null; try { marke = sessionStorage.getItem(UKEY); } catch { /* */ }
+  const was = window.DP_UTIL.nachUpdate(location.search, marke, V.nummer);
+  if (was === "nichts") return;
+  if (was === "hart") {
+    const ziel = Number(new URLSearchParams(location.search).get("aktualisiert"));
     try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch { /* */ }
-    try { for (const k of await caches.keys()) if (k.startsWith("dprente-")) await caches.delete(k); } catch { /* */ }
+    // nur App-Caches (dprente-v<Nummer>), die Bibliotheken zum Einlesen bleiben
+    try { for (const k of await caches.keys()) if (/^dprente-v\d+$/.test(k)) await caches.delete(k); } catch { /* */ }
     location.replace(`./?aktualisiert=${ziel}&hart=1`);
     return;
   }
+  try { sessionStorage.removeItem(UKEY); } catch { /* */ }
   history.replaceState(null, "", location.pathname + location.hash);
-  if (V.nummer < ziel) updateHinweis = " Das Update hat nicht geklappt: bitte die App einmal ganz schließen und neu öffnen.";
+  if (was === "hinweis") updateHinweis = " Das Update hat nicht geklappt: bitte die App einmal ganz schließen und neu öffnen.";
 })();
 versionPruefen();

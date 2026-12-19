@@ -258,7 +258,20 @@
     return Object.entries(werte || {}).filter(([id, t]) => UEBERNAHME.includes(id) && t != null && String(t).trim() !== "").map(([id, t]) => [id, String(t).trim()]);
   }
 
-  const api = { esc, pflichtPruefen, uebernahmeFelder, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
+  /**
+   * Nach „Jetzt aktualisieren“ (Adresse ?aktualisiert=N): was ist zu tun? Nur wenn der Knopf in diesem Tab
+   * die Marke N gesetzt hat (marke), werden Service Worker und App-Cache verworfen (hart); ein fremder Link
+   * säubert nur die Adresse. nichts | hart | hinweis (Update hat nicht geklappt) | aufraeumen
+   */
+  function nachUpdate(suche, marke, nummer) {
+    const q = new URLSearchParams(suche), ziel = Number(q.get("aktualisiert"));
+    if (!ziel) return "nichts";
+    if (marke !== String(ziel)) return "aufraeumen";
+    if (nummer < ziel && !q.has("hart")) return "hart";
+    return nummer < ziel ? "hinweis" : "aufraeumen";
+  }
+
+  const api = { esc, pflichtPruefen, uebernahmeFelder, nachUpdate, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

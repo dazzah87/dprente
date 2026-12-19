@@ -214,3 +214,29 @@ test("vendor/: jede Datei hat die Prüfsumme aus vendor/README.md", () => {
 test("index.html: mobile-web-app-capable gesetzt (apple-… allein ist veraltet)", () => {
   assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/);
 });
+
+// Phase 4 (Härtung, SEC-005 bis SEC-009)
+test("SEC-005 nachUpdate(): nur nach dem eigenen Knopf wird verworfen, ein fremder Link säubert nur die Adresse", () => {
+  assert.equal(U.nachUpdate("", null, 38), "nichts");
+  assert.equal(U.nachUpdate("?x=1", "40", 38), "nichts");
+  assert.equal(U.nachUpdate("?aktualisiert=9999", null, 38), "aufraeumen", "fremder Link ohne Marke");
+  assert.equal(U.nachUpdate("?aktualisiert=9999", "40", 38), "aufraeumen", "Marke passt nicht");
+  assert.equal(U.nachUpdate("?aktualisiert=40", "40", 38), "hart");
+  assert.equal(U.nachUpdate("?aktualisiert=40&hart=1", "40", 38), "hinweis");
+  assert.equal(U.nachUpdate("?aktualisiert=40", "40", 40), "aufraeumen", "Update hat geklappt");
+  assert.equal(U.nachUpdate("?aktualisiert=40&hart=1", null, 38), "aufraeumen");
+  const v = fs.readFileSync(path.join(root, "app/version.js"), "utf8");
+  assert.match(v, /sessionStorage\.setItem\(UKEY/);
+  assert.match(v, /\/\^dprente-v\\d\+\$\/\.test\(k\)/, "nur App-Caches löschen, nicht den Bibliotheks-Cache");
+});
+test("SEC-006/007 Service Worker: Cache-Schlüssel ohne Abfrage, Bibliotheks-Cache trägt die Versionen aus vendor/README.md", () => {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.ok(!/\.put\(req,/.test(sw), "kein Eintrag mit Abfrage im Schlüssel");
+  assert.match(sw, /const schluessel = url\.origin \+ url\.pathname;/);
+  const vendor = /const VENDOR = "([^"]+)"/.exec(sw)[1];
+  const readme = fs.readFileSync(path.join(root, "vendor/README.md"), "utf8");
+  const versionen = [...readme.matchAll(/^\| `[^`]+\/` \| [^|]+ \| ([0-9.]+) \|/gm)].map((m) => m[1]);
+  assert.equal(versionen.length, 4);
+  let rest = vendor;
+  for (const v of versionen) { assert.ok(rest.includes(v), `${v} fehlt im Cache-Namen ${vendor}`); rest = rest.slice(rest.indexOf(v) + v.length); }
+});

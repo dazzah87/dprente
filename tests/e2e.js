@@ -100,6 +100,10 @@ srv.listen(0, async () => {
       await p.waitForFunction(() => !location.search && /nicht geklappt/.test(document.getElementById("v-status").textContent), null, { timeout: 15000 }).catch(() => {});
       ok(/nicht geklappt/.test(await p.textContent("#v-status")) && !(await p.evaluate(() => location.search)), `${name}: Aktualisieren lädt neu, Fehlschlag wird gemeldet, Adresse wieder sauber`);
       await p.unroute("**/version.js?pruefen=*");
+      // SEC-005: ein fremder Link mit ?aktualisiert löscht nichts und meldet keinen Fehlschlag, er säubert nur die Adresse
+      await p.evaluate(() => sessionStorage.clear());
+      await p.goto(url.replace("index.html", "") + "?aktualisiert=9999"); await p.waitForTimeout(500);
+      ok(!/hart=1/.test(p.url()) && !(await p.evaluate(() => location.search)) && !/nicht geklappt/.test(await p.textContent("#v-status")), `${name}: fremder Aktualisieren-Link verwirft nichts`);
       // Farbschema: Umschalter wechselt hell/dunkel, Wahl bleibt nach Neuladen erhalten
       const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const vorher = await bg();
