@@ -222,7 +222,7 @@ test("faq.js: jede Antwort hat mindestens eine Quelle, Wege haben nummerierte Sc
   assert.ok(FAQ.length >= 10);
   for (const f of FAQ) { assert.ok(f.frage.endsWith("?"), f.frage); assert.ok(f.quellen.length >= 1, f.frage); for (const q of f.quellen) assert.match(q.url, /^https:\/\//); }
   assert.ok(WEGE.every((w) => w.schritte.length >= 3));
-  assert.ok(WEGE.flatMap((w) => w.schritte).some((s) => s.includes("https://app.rentenuebersicht.de")));
+  assert.ok(WEGE.flatMap((w) => w.schritte).flatMap((s) => s.match(/https:\/\/[^\s"<>)]+/g) || []).some((u) => new URL(u).hostname === "app.rentenuebersicht.de"));
 });
 
 test("Wartezeit unter 5 Jahren bei Regelalter: Regelaltersrente nicht möglich, keine Beträge", () => {
