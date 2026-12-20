@@ -3,7 +3,9 @@ const { chromium, devices } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
 const types = { ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".mjs": "text/javascript", ".gz": "application/gzip" };
-const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0]) === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(d); } }); });
+// Nur Dateien unterhalb des Projektordners ausliefern (kein „../“ aus der Adresse)
+const datei = (u) => { let p; try { p = decodeURIComponent(u.split("?")[0]); } catch { return null; } const f = path.resolve(root, "." + (p === "/" ? "/index.html" : p)); return f.startsWith(root + path.sep) ? f : null; };
+const srv = http.createServer((q, r) => { const f = datei(q.url); if (!f) { r.writeHead(404); r.end(); return; } fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(d); } }); });
 const ok = (c, m) => { if (!c) { throw new Error("FEHLER: " + m); } console.log("ok -", m); };
 srv.listen(0, async () => {
   const url = `http://localhost:${srv.address().port}/index.html`;
