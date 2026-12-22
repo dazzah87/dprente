@@ -111,7 +111,7 @@ function frueher() {
   $("f-wann").textContent = `Mit ${alterMit(alter)}, ab ${datumLang(r.beginn)}${r.moeglich ? ` · ${artText(r.rentenart)}` : ""}`;
   zaehle($("f-gross"), r.moeglich ? r.netto : null);
   const fs = $("f-satz");
-  fs.innerHTML = satz(r, reg, alter);
+  fs.innerHTML = satz(r, reg, alter).replace(/ %/g, "\u00a0%"); // Zahl und % nie trennen
   fs.classList.remove("neu"); void fs.offsetWidth; fs.classList.add("neu");
   $("f-wz-text").textContent = `Gerechnet mit ${zahlText(profil.wartezeit_heute)} Versicherungsjahren bis heute${istBeispiel && aktiv === 0 ? " (Beispiel)" : ""}.`;
   schnell();
@@ -137,7 +137,7 @@ function frueher() {
   $("f-ep").textContent = r.epEntgangen ? C.num(r.epEntgangen, 2) : "0";
   $("f-ep-d").textContent = r.epEntgangen ? `Weil Sie kürzer einzahlen: ≈ ${eur(v.epBrutto)} brutto im Monat weniger (Annahme: Beiträge wie bisher)` : "keine";
   $("f-slider").setAttribute("aria-valuetext", `${r.beginnText}, ${r.moeglich ? eur(r.netto) + " netto" : "nicht möglich"}`);
-  $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✗"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · ${link([].concat(a.quelle)[0].url, [].concat(a.quelle).map((q) => q.titel).join(", "))}</span></li>`).join("");
+  $("f-arten").innerHTML = r.arten.map((a) => `<li><span>${a.moeglich ? "✓" : "✕"}</span><span><b>${esc(a.name)}</b>: ${esc(a.grund)}${a.moeglich && a.monateFrueh ? `, ${a.monateFrueh} Monate Abschlag` : ""} · ${link([].concat(a.quelle)[0].url, [].concat(a.quelle).map((q) => q.titel).join(", "))}</span></li>`).join("");
   rechenweg(r.moeglich ? r : reg);
   draw();
 }
