@@ -71,6 +71,36 @@ srv.listen(0, async () => {
       ok(/weniger/.test(await p.textContent("#f-satz")), `${name}: Ein Monat früher per Knopf`);
       if (name === "iPhone") ok(await p.evaluate(() => getComputedStyle(document.querySelector("nav")).position === "fixed"), `${name}: Navigation unten am Handy`);
       if (name === "iPhone") ok((await p.locator("nav a.ziel .ic:visible").count()) === 4, `${name}: Navigation mit Symbolen`);
+      // Regler: die Zahl folgt sofort, der Satz bleibt voll sichtbar, nichts verschiebt sich
+      const zug = await p.evaluate(async () => {
+        const s = document.querySelector("#f-slider"), y = (q) => Math.round(document.querySelector(q).getBoundingClientRect().top - s.getBoundingClientRect().top);
+        const falsch = [], blass = [], lagen = new Set(), knopf = document.querySelector("#f-schnell button");
+        for (let v = 0; v <= Number(s.max); v++) {
+          s.value = v; s.dispatchEvent(new Event("input", { bubbles: true }));
+          if (v % 8 === 0) await new Promise(requestAnimationFrame);
+          const soll = document.querySelector("#f-netto").textContent, ist = document.querySelector("#f-gross").textContent;
+          if (soll !== "–" && soll !== ist) falsch.push(`${ist} statt ${soll}`);
+          if (getComputedStyle(document.querySelector("#f-satz")).opacity !== "1") blass.push(v);
+          lagen.add(`${y("#f-gross")}/${y("#f-wz")}`);
+        }
+        return { falsch, blass, lagen: [...lagen], gleich: knopf.isConnected };
+      });
+      ok(!zug.falsch.length, `${name}: Netto folgt dem Regler sofort (${zug.falsch.slice(0, 2).join(", ") || "immer richtig"})`);
+      ok(!zug.blass.length, `${name}: Satz verblasst beim Ziehen nicht`);
+      ok(zug.lagen.length === 1, `${name}: beim Ziehen verschiebt sich nichts (${zug.lagen.join(", ")})`);
+      ok(zug.gleich, `${name}: Schnellwahl behält ihre Knöpfe`);
+      // Umentscheiden mitten im Hochzählen: weiter von der sichtbaren Zahl aus, ohne Sprung
+      const sprung = await p.evaluate(async () => {
+        const g = document.querySelector("#f-gross"), k = document.querySelectorAll("#f-schnell button"), bild = () => new Promise(requestAnimationFrame);
+        const zahl = () => Number(g.textContent.replace(/\D/g, ""));
+        k[0].click(); await new Promise((f) => setTimeout(f, 900));
+        const start = zahl(); k[k.length - 1].click();
+        const t0 = performance.now(); while (performance.now() - t0 < 150) await bild();
+        const vorher = zahl(); k[0].click(); await bild();
+        const nachher = zahl(); await new Promise((f) => setTimeout(f, 900));
+        return { start, vorher, nachher, ende: zahl() };
+      });
+      ok(sprung.vorher > sprung.start && sprung.nachher <= sprung.vorher && sprung.ende === sprung.start, `${name}: Umentscheiden ohne Zahlensprung (${JSON.stringify(sprung)})`);
       await p.click("#quellen>summary");
       ok(await p.evaluate(() => { const s = document.querySelector("#quellen .scroll"); return s.scrollWidth <= s.clientWidth; }), `${name}: Rechenwerte vollständig lesbar, nichts abgeschnitten`);
       await p.click("#quellen>summary");
