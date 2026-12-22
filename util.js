@@ -111,7 +111,7 @@
   }
 
   /** Externe Links: nur https, öffnen ohne Referrer und ohne Zugriff auf diese Seite. */
-  const link = (url, text) => (/^https:\/\//.test(url) ? `<a href="${esc(url)}" rel="noopener noreferrer external">${esc(text)}</a>` : esc(text));
+  const link = (url, text) => (/^https:\/\//.test(url) ? `<a href="${esc(url)}" rel="noopener noreferrer external">${esc(text).replace(/(§§?) /g, "$1\u00a0")}</a>` : esc(text));
 
   /**
    * Datum aus Nutzereingabe: „15.03.1968“, „15.3.1968“, „15031968“ oder ISO „1968-03-15“ → ISO.

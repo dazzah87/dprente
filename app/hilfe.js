@@ -7,7 +7,7 @@ function faq() {
   const L = (q) => link(q.url, q.titel);
   // Direktlinks in den „Wo steht das?“-Hinweisen: nur feste Quellen aus faq.js, über link()
   // Zahlen in festen Texten aus params.js (über faq.js), Vorgabe im HTML nur als Rückfall
-  document.querySelectorAll("[data-wert]").forEach((e) => { const w = FW.W[e.dataset.wert]; if (w != null) e.textContent = w; });
+  document.querySelectorAll("[data-wert]").forEach((e) => { const w = FW.W[e.dataset.wert]; if (w != null) e.textContent = String(w).replace(/ %/g, "\u00a0%"); });
   document.querySelectorAll("[data-quelle]").forEach((e) => { const q = (window.DP_QUELLEN || {})[e.dataset.quelle]; if (q) e.innerHTML = link(q.url, q.titel); });
   $("faq-list").className = "faq";
   // Nach Thema gruppiert, kompakt: nur die Fragen sichtbar, Antwort per Antippen

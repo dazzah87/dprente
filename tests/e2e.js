@@ -70,6 +70,10 @@ srv.listen(0, async () => {
       await p.click("#f-minus");
       ok(/weniger/.test(await p.textContent("#f-satz")), `${name}: Ein Monat früher per Knopf`);
       if (name === "iPhone") ok(await p.evaluate(() => getComputedStyle(document.querySelector("nav")).position === "fixed"), `${name}: Navigation unten am Handy`);
+      if (name === "iPhone") ok((await p.locator("nav a.ziel .ic:visible").count()) === 4, `${name}: Navigation mit Symbolen`);
+      await p.click("#quellen>summary");
+      ok(await p.evaluate(() => { const s = document.querySelector("#quellen .scroll"); return s.scrollWidth <= s.clientWidth; }), `${name}: Rechenwerte vollständig lesbar, nichts abgeschnitten`);
+      await p.click("#quellen>summary");
       await p.click("#d-box summary");
       await p.fill("#geburtsdatum", "15.01.1962");
       await p.fill("#wartezeit_heute", "1");

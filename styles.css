@@ -2,10 +2,10 @@
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hanken-grotesk-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--fokus:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74;--link:#8fd3ff;--pinktext:#ff86a9;--feld:#06192d;--stark:#ffffff;--grau:#6a86a8;--steuer:#c8d6e6;--c-netto:#8fd3ff;--c-kv:#ff5c8a;--c-pv:#ff9ab6;--hauch:rgba(143,211,255,.05);--chev:url(chevron.svg);--schatten:none}
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--bg3:#123a63;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--fokus:#8fd3ff;--pink:#ff5c8a;--line:#2a4c74;--link:#8fd3ff;--pinktext:#ff86a9;--feld:#06192d;--stark:#ffffff;--grau:#6a86a8;--steuer:#c8d6e6;--c-netto:#8fd3ff;--c-kv:#ff5c8a;--c-pv:#ff9ab6;--hauch:rgba(143,211,255,.05);--regler:#ff5c8a;--platz:#8298b4;--pinkhell:#ff7da1;--chev:url(chevron.svg);--schatten:none}
 /* Helles Schema: folgt dem System, außer der Nutzer hat „dunkel“ gewählt; oder ausdrücklich „hell“ */
-@media(prefers-color-scheme:light){:root:not([data-thema=dunkel]){color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#74869c;--steuer:#6f8399;--c-netto:#1f7fc4;--c-kv:#e0406f;--c-pv:#a8244d;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}}
-:root[data-thema=hell]{color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#74869c;--steuer:#6f8399;--c-netto:#1f7fc4;--c-kv:#e0406f;--c-pv:#a8244d;--hauch:rgba(11,98,168,.04);--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}
+@media(prefers-color-scheme:light){:root:not([data-thema=dunkel]){color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#74869c;--steuer:#6f8399;--c-netto:#1f7fc4;--c-kv:#e0406f;--c-pv:#a8244d;--hauch:rgba(11,98,168,.04);--regler:#c41f4e;--platz:#5f7390;--pinkhell:#ff7da1;--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}}
+:root[data-thema=hell]{color-scheme:light;--bg:#f4f8fc;--bg2:#ffffff;--bg3:#e3edf7;--ink:#0a2540;--soft:#4b6280;--sky:#8fd3ff;--fokus:#0b62a8;--pink:#ff5c8a;--line:#cfdcea;--link:#0b62a8;--pinktext:#c41f4e;--feld:#ffffff;--stark:#0a2540;--grau:#74869c;--steuer:#6f8399;--c-netto:#1f7fc4;--c-kv:#e0406f;--c-pv:#a8244d;--hauch:rgba(11,98,168,.04);--regler:#c41f4e;--platz:#5f7390;--pinkhell:#ff7da1;--chev:url(chevron-hell.svg);--schatten:0 1px 2px rgba(10,37,64,.06),0 8px 24px rgba(10,37,64,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:72px;background:var(--bg)}
@@ -35,7 +35,7 @@ a{color:var(--link)}
 .s2{background:var(--bg2)}
 .s3{background:var(--bg)}
 .ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:14px 0 6px}
-input[type=range]{width:100%;height:44px;accent-color:var(--pink)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--regler);cursor:pointer}
 .pill{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:600;font-size:15px}
 .ok{background:var(--sky);color:#0a2540}.no{background:var(--pink);color:#0a2540}
 #chart{width:100%;height:220px;display:block;margin:8px 0 4px}
@@ -54,7 +54,7 @@ form{margin-top:12px}
 .banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--bg3);border-radius:10px;padding:10px 14px;margin:0 0 18px}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--pink);color:#0a2540;font-weight:700;text-decoration:none}
 fieldset{border:0;padding:0;margin:0}
-legend{font-weight:700;font-size:17px;margin-bottom:8px}
+legend{padding:0;font-weight:700;font-size:17px;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 24px}
 details.opt{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:0 14px}
 details.opt[open]{padding-bottom:14px}
@@ -87,21 +87,24 @@ button.link{background:transparent;color:var(--soft);text-decoration:underline}
 label{display:flex;flex-direction:column;gap:4px;font-size:15px}
 label small{color:var(--soft);font-size:13px}
 input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--feld);color:var(--ink)}
+::placeholder{color:var(--platz);opacity:1}
+select{appearance:none;background:var(--feld) var(--chev) no-repeat right 12px center/14px;padding-right:36px;text-overflow:ellipsis}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
 .chk{flex-direction:row;align-items:center;gap:10px}
-.chk input{width:22px;height:22px;min-height:0}
+.chk input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--link)}
 button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--pink);color:#0a2540;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
 button.ghost{background:transparent;color:var(--link);border:1px solid var(--line)}
-.note{border-left:3px solid var(--pink);padding:6px 12px;margin:12px 0;color:var(--soft);font-size:14px}
+.note{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0;color:var(--soft);font-size:14px}
 .err{color:var(--pinktext);font-weight:600}
-footer{color:var(--soft);font-size:14px}
+footer{color:var(--soft);font-size:14px;margin-top:32px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:400}.stack td:empty{display:none}.stack td.n{text-align:start}}
 
 .mt{margin-top:22px}
 .schnell{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .schnell button{font-size:15px;padding:8px 12px;background:var(--bg3);color:var(--ink);border:1px solid var(--line);font-weight:600}
 .schnell button[aria-pressed="true"]{background:var(--sky);color:#0a2540;border-color:var(--sky)}
-.ctrl{grid-template-columns:44px minmax(0,1fr) 44px auto}
+.ctrl{grid-template-columns:44px minmax(0,1fr) 44px}
 .step{padding:0;width:44px;font-size:22px;line-height:1;background:var(--bg3);color:var(--ink);border:1px solid var(--line)}
 .satz{font-size:clamp(17px,2.2vw,20px);line-height:1.45;margin:10px 0 0}
 .satz b{color:var(--link)}.satz em{font-style:normal;color:var(--pinktext);font-weight:600}
@@ -112,11 +115,11 @@ footer{color:var(--soft);font-size:14px}
   nav .wrap{padding:4px 6px;gap:0;justify-content:space-around;overflow:visible}
   nav a.home,nav a.mehr{display:none}
   nav a{flex:1;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 4px;min-height:56px;flex-direction:column;gap:3px}
-  nav .ic{display:block}
   nav .nm{display:none}
 }
-nav .ic{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{color:var(--ink);font-weight:700}
+@media(min-width:761px){nav .ic{display:none}}
 @media(max-width:760px){nav a[aria-current]{color:var(--link)}}
 footer p{max-width:none;margin:6px 0}
 footer .actions{margin-top:8px}
@@ -145,7 +148,7 @@ html{scroll-behavior:smooth}
 .status{font-weight:700}.status.ja{color:var(--link)}.status.nein{color:var(--pinktext)}
 .fuss{margin:6px 0 0}
 button,.btn{transition:transform .12s,background-color .2s,color .2s,border-color .2s}
-button:active,.btn:active{transform:scale(.96)}
+button:not(:disabled):active,.btn:active{transform:scale(.96)}
 summary,summary::after{transition:color .2s,transform .25s}
 details[open]>summary~*{animation:auf .3s ease-out}
 @keyframes auf{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -181,7 +184,7 @@ details[open]>summary~*{animation:auf .3s ease-out}
 #mehr details.opt{margin-top:10px}
 /* FAQ kompakt: Themen-Spalten, schmale Zeilen */
 .faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:6px 32px;padding-bottom:6px}
-.faq .thema h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:14px 0 2px;font-weight:600}
+.faq .thema h3{font-size:15px;color:var(--ink);margin:16px 0 4px;font-weight:700}
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{font-size:15px;font-weight:500;min-height:40px;padding:6px 40px 6px 0}
 .faq summary::after{width:24px;height:24px;margin-top:-12px;background-size:11px;right:0}
@@ -233,7 +236,6 @@ nav button.thema{margin-left:6px}
 summary:focus{outline:none}
 .tastatur details.opt:has(>summary:focus){outline:3px solid var(--link);outline-offset:2px}
 .legende .summe{color:var(--ink)}
-#h-box .legende{margin-bottom:14px}
 /* Großer Bildschirm mit Maus: Breite nutzen, Lesereihenfolge bleibt (oben Netto, darunter Früher in Rente).
    iPhone und iPad (Touch) behalten die kompakte Ein-Spalten-Ansicht. */
 @media(min-width:1200px) and (pointer:fine){
@@ -243,6 +245,8 @@ summary:focus{outline:none}
   .held>#h-box{grid-column:2;grid-row:1/span 6;align-self:start;margin:6px 0 0}
   /* Schnellwahl in einer Zeile */
   #f-schnell{flex-wrap:nowrap}
+  #f-zahlen .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #f-zahlen .stat.breit{grid-column:auto}
   #f-schnell button{flex:1 1 auto;white-space:nowrap;font-size:14px;padding:8px 10px}
   #frueher{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:56px;align-items:start}
   #frueher>*{grid-column:1}
@@ -287,7 +291,7 @@ summary:focus{outline:none}
 .info>summary{display:inline-flex;align-items:center;gap:6px;padding:2px 0;min-height:0;font-size:13px;font-weight:600;color:var(--link);cursor:pointer}
 .info>summary::after{content:none}
 .info>summary::before{content:"i";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;font-weight:700;font-style:italic;line-height:1}
-.info>p{margin:6px 0 0;padding:8px 10px;border-left:3px solid var(--sky);background:var(--hauch);color:var(--soft);border-radius:0 8px 8px 0}
+.info>p{margin:6px 0 0;padding:10px 12px;background:var(--bg3);color:var(--ink);border-radius:8px}
 .tastatur .info>summary:focus{outline:2px solid var(--link);outline-offset:2px;border-radius:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #d-box legend{margin-bottom:14px}
@@ -309,7 +313,7 @@ summary:focus{outline:none}
 /* Renteninformation einlesen */
 .ri-box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 18px;background:var(--hauch)}
 .ri-box h3{margin:0 0 4px;font-size:16px}
-.ri-box .datei{display:inline-flex;align-items:center;margin-top:10px;cursor:pointer}
+.ri-box .datei{display:inline-flex;flex-direction:row;align-items:center;font-size:inherit;margin-top:10px;cursor:pointer}
 .ri-box .datei input{position:absolute;width:1px;height:1px;opacity:0}
 .ri-felder{display:grid;gap:10px;margin:12px 0}
 .ri-zeile{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,11em);gap:10px;align-items:center}
@@ -327,7 +331,7 @@ summary:focus{outline:none}
 .paar-zahl b{font-size:1.6rem;color:var(--stark)}
 .aktionen{margin-top:14px}
 .aktionen button{font-size:15px;min-height:44px}
-.banner.erinnerung{border-left:4px solid var(--sky);font-size:14px;padding:6px 12px;margin-bottom:8px;gap:6px 12px}
+.banner.erinnerung{font-size:14px;padding:6px 12px;margin-bottom:8px;gap:6px 12px}
 .banner.erinnerung button{min-height:40px;padding:4px 12px;font-size:14px}
 #erinnerungen:not(:empty){margin:14px 0 0}
 .banner.erinnerung span{flex:1 1 220px}
@@ -353,7 +357,8 @@ summary:focus{outline:none}
 }
 
 /* Am Touch-Gerät größere Tippflächen für Aufklapper (Apple empfiehlt 44 px) */
-@media (pointer:coarse){.info>summary{min-height:44px}.faq summary{min-height:44px}}
+/* Tippfläche 44 px, aber ohne sichtbare Lücke zwischen Beschriftung und Feld */
+@media (pointer:coarse){.info>summary{min-height:44px}.feld>.info:not(#wz-hilfe)>summary{margin-block:-12px -6px}.faq summary{min-height:44px}}
 /* Fehlende Pflichtangabe */
 input[aria-invalid="true"]{border-color:var(--pinktext);box-shadow:0 0 0 1px var(--pinktext)}
 /* Im Assistenten ist Schritt 4 schon „optional“: kein zweiter Aufklapp-Kasten */
@@ -365,3 +370,36 @@ input[aria-invalid="true"]{border-color:var(--pinktext);box-shadow:0 0 0 1px var
 /* Schätzhilfe steht unter dem Feld, nicht in der Beschriftungszeile */
 .feld:has(>.info)>#wz-hilfe{order:3;flex:1 1 100%}
 .wz-hilfe{display:grid;gap:6px;margin-top:6px}.wz-hilfe label{font-weight:600;font-size:14px}
+/* Feinschliff 0.22 */
+h1,h2,h3{text-wrap:balance}
+p,li{text-wrap:pretty}
+p,li,.note{max-width:80ch}
+.banner,.actions,.kopf,.eyebrow,#d-kurz,#f-arten li{max-width:none}
+a{text-underline-offset:.15em}
+/* Ziffern der großen Zahl haben links Weißraum: optisch an der Textkante ausrichten */
+#h-netto,#f-gross{margin-left:-.06em}
+/* Kästen in Kästen: Grundfarbe statt immer dunklerer Tönung */
+#d-box .ri-box,#d-box .bav-zeile,#d-box details.opt{background:var(--bg)}
+.arten+.hinweis{margin-top:14px}
+#wiz-err{margin-top:18px}
+.banner.frage{margin:14px 0 0}
+#mehr h2{margin-bottom:16px}
+details.opt>:last-child:is(p,ul,.note){margin-bottom:4px}
+/* Rechenwerte: teils ganze Sätze, darum umbrechen und linksbündig */
+#q-tab td.n{white-space:normal;text-align:start}
+#q-tab th:first-child{width:28%}#q-tab th:nth-child(2){width:28%}
+#r-tab th:nth-child(3){text-align:right}
+#chart rect{cursor:pointer}
+/* Schritt 1 hat schon „Renteninformation einlesen“ als Hauptaktion */
+.wiz:has(.pane[data-step="1"]:not([hidden])) #wiz-next{background:transparent;color:var(--link);border:1px solid var(--line)}
+@media(max-width:600px){#wiz-skip{flex-basis:100%;padding-inline:0;text-align:start}}
+@media(hover:hover){
+  button:not(:disabled):hover,.btn:hover{background:var(--pinkhell)}
+  button.ghost:hover,.btn.ghostlink:hover,.wiz:has(.pane[data-step="1"]:not([hidden])) #wiz-next:hover{background:var(--bg3)}
+  button.link:hover{background:transparent;color:var(--ink)}
+  .schnell button:hover,.step:not(:disabled):hover{background:var(--bg3);border-color:var(--link)}
+  .schnell button[aria-pressed="true"]:hover{background:var(--sky)}
+  #csv-tab button:not(:disabled):hover{background:var(--sky)}
+  button.thema:hover{background:var(--bg3)}
+}
+.stack td{overflow-wrap:anywhere;hyphens:auto}
