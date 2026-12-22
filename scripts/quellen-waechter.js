@@ -3,24 +3,28 @@
  * dpRente Quellen-Wächter: prüft wöchentlich (GitHub Actions), ob jede Quelle in belege.json
  * noch den belegten Wert enthält, und ob neue Rechtsgrundlagen erschienen sind.
  * Er ÄNDERT KEINE WERTE. Bei Abweichungen entsteht ein GitHub-Issue zur menschlichen Prüfung.
- * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] [--stand waechter-stand.json] > bericht.md ; Exit-Code 1 bei Funden.
- * --stand: Datei mit der Zahl der Läufe in Folge, in denen ein Host gar nicht erreichbar war (wird gelesen und
- * fortgeschrieben). Ab GRENZE_AUSFAELLE Läufen in Folge wird der Ausfall ein Fund statt eines Hinweises.
+ * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] [--stand waechter-stand.json] > bericht.md ; Exit-Code 0 ohne Fund, 10 bei Funden,
+ * jeder andere Code (Node meldet 1) heißt Absturz: der Workflow scheitert dann, statt ein Issue anzulegen.
+ * --stand: Datei mit der Zahl der Läufe in Folge, in denen ein Host keine brauchbare Antwort gab (keine
+ * Verbindung, HTTP-Fehler, unlesbar; wird gelesen und fortgeschrieben). Ab GRENZE_AUSFAELLE Läufen in Folge wird der Ausfall ein Fund statt eines Hinweises.
  * Außerdem: Bibliotheken in vendor/ (Tabelle in vendor/README.md) gegen die npm-Registry (neuere Version) und die
  * GitHub Advisory Database (bekannte Sicherheitslücke in der eingebauten Version) prüfen. Auch hier: nur melden.
  */
 const fs = require("fs"), path = require("path");
 const TIMEOUT_MS = 20000; // eine hängende Quelle darf den Lauf nicht blockieren
 const GRENZE_AUSFAELLE = 3; // wöchentlicher Lauf: drei Wochen in Folge nicht erreichbar = Fund
+const EXIT_FUND = 10; // nicht 1: damit beendet sich Node auch bei einem Absturz
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", bdquo: "„", ldquo: "“", rdquo: "”", sect: "§", euro: "€", bull: "•", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß" };
+/** Zeichen zur Nummer; ungültige Nummern (fremde Seite) ergeben das Ersatzzeichen statt eines Absturzes. */
+function zeichen(n) { return n <= 0x10ffff ? String.fromCodePoint(n) : "\ufffd"; }
 /** HTML → reiner, normalisierter Text (Leerzeichen, Anführungszeichen, Bindestriche vereinheitlicht). */
 function text(html) {
   return norm(String(html)
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (_, n) => zeichen(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => zeichen(parseInt(n, 16)))
     .replace(/&([a-z]+);/gi, (m, n) => (n in ENT ? ENT[n] : m)));
 }
 function norm(s) {
@@ -86,19 +90,20 @@ async function vendorPruefen(pakete, fetchFn, funde, hinweise, merke, token) {
     const npm = `https://registry.npmjs.org/${paket}/latest`;
     try {
       const s = await holen(npm, fetchFn, "application/json");
-      merke(npm, true);
-      if (s.status !== 200) hinweise.push(`npm-Registry liefert HTTP ${s.status} für ${paket}`);
+      if (s.status !== 200) { hinweise.push(`npm-Registry liefert HTTP ${s.status} für ${paket}`); merke(npm, false, `HTTP ${s.status}`); }
       else {
         const neu = JSON.parse(s.body).version;
+        merke(npm, true);
         if (typeof neu === "string" && neuer(neu, version)) funde.push(`Neue Version von **${paket}** (vendor/${ordner}/): ${code(neu)}, eingebaut ist ${version}. Änderungen und Sicherheitshinweise lesen, dann nach vendor/README.md aktualisieren – https://www.npmjs.com/package/${paket}`);
       }
     } catch (e) { hinweise.push(`Version von ${paket} nicht prüfbar (${grund(e)})`); merke(npm, false, grund(e)); }
     const gh = `https://api.github.com/advisories?ecosystem=npm&affects=${encodeURIComponent(`${paket}@${version}`)}&per_page=100`;
     try {
       const s = await holen(gh, fetchFn, "application/vnd.github+json", token);
+      if (s.status !== 200) { hinweise.push(`GitHub Advisory Database liefert HTTP ${s.status} für ${paket}`); merke(gh, false, `HTTP ${s.status}`); continue; }
+      const meldungen = JSON.parse(s.body);
       merke(gh, true);
-      if (s.status !== 200) { hinweise.push(`GitHub Advisory Database liefert HTTP ${s.status} für ${paket}`); continue; }
-      for (const a of JSON.parse(s.body)) {
+      for (const a of meldungen) {
         if (!a || a.withdrawn_at) continue;
         const id = /^GHSA(-[0-9a-z]{4}){3}$/.test(a.ghsa_id) ? a.ghsa_id : "unbekannt";
         funde.push(`Sicherheitslücke in **${paket} ${version}** (vendor/${ordner}/): ${id}, Schweregrad ${code(a.severity)}: ${code(a.summary)} – https://github.com/advisories/${id}`);
@@ -111,7 +116,7 @@ function host(url) { try { return new URL(url).host; } catch { return url; } }
 
 async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], token = "" }) {
   const funde = [], hinweise = [];
-  // je Host: ob in diesem Lauf mindestens ein Abruf eine Antwort bekam, und welche Abrufe scheiterten
+  // je Host: ob in diesem Lauf mindestens ein Abruf eine brauchbare Antwort bekam, und welche Abrufe scheiterten
   const erreicht = new Map(), gescheitert = new Map();
   const merke = (url, ok, grundText) => {
     const h = host(url);
@@ -119,6 +124,7 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], t
     else { if (!gescheitert.has(h)) gescheitert.set(h, []); gescheitert.get(h).push(`${url} (${grundText})`); }
   };
   const nachUrl = new Map();
+  const umfang = { gesamt: belege.werte.length, geprueft: 0, manuell: belege.werte.filter((b) => b.manuell).length };
   for (const b of belege.werte) {
     // PDF-Quellen kann der Wächter nicht als Text lesen: nur als Hinweis zur Handprüfung melden
     if (b.manuell) { hinweise.push(`Bitte von Hand prüfen (${b.manuell}): **${b.id}** „${b.zitat}“ – ${b.url}`); continue; }
@@ -130,6 +136,7 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], t
     if (host(seite.ziel) !== host(url)) { funde.push(`Quelle leitet auf einen anderen Host um: ${url} → ${host(seite.ziel)} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
     if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
     const t = text(seite.body);
+    umfang.geprueft += liste.length;
     for (const b of liste) {
       const r = pruefe(b, t);
       if (r === "fehlt") funde.push(`**${b.id}**: Wert „${b.zahlImZitat}“ nicht mehr auf der Seite gefunden. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
@@ -145,6 +152,8 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], t
       if (belege.werte.some((b) => b.url.includes(`${kurz}_${j}`))) continue;
       try {
         const s = await holen(url, fetchFn);
+        // 404 = noch nicht erschienen; alles andere sagt nichts darüber aus und zählt als Ausfall
+        if (s.status !== 200 && s.status !== 404) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (HTTP ${s.status})`); merke(url, false, `HTTP ${s.status}`); continue; }
         merke(url, true);
         if (s.status === 200) funde.push(`Neue ${name} ${j} veröffentlicht: ${url} – ${wert} in belege.json und params.js nachtragen.`);
       } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grund(e)})`); merke(url, false, grund(e)); }
@@ -158,12 +167,15 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], t
     stand[h] = (Number(vorher[h]) || 0) + 1;
     if (stand[h] >= GRENZE_AUSFAELLE) funde.push(`**${h}** ist seit ${stand[h]} Läufen in Folge nicht erreichbar. Geänderte Werte und neue Verordnungen dort werden nicht erkannt: bitte von Hand prüfen. Zuletzt: ${liste.join("; ")}`);
   }
-  return { funde, hinweise, stand };
+  return { funde, hinweise, stand, umfang };
 }
 
-function bericht({ funde, hinweise }, datum) {
-  const z = [`# Quellen-Wächter ${datum}`, ""];
-  z.push(funde.length ? "## Bitte prüfen" : "Alle belegten Werte wurden in ihren Quellen gefunden.");
+function bericht({ funde, hinweise, umfang = { gesamt: 0, geprueft: 0, manuell: 0 } }, datum) {
+  const { gesamt, geprueft, manuell } = umfang, offen = gesamt - geprueft - manuell;
+  const z = [`# Quellen-Wächter ${datum}`, "", `Geprüft: ${geprueft} von ${gesamt} Belegen, ${offen} nicht prüfbar, ${manuell} nur von Hand.`, ""];
+  if (funde.length) z.push("## Bitte prüfen");
+  else if (offen) z.push("Keine Abweichung gefunden, aber die Prüfung ist unvollständig (siehe Hinweise).");
+  else z.push("Alle belegten Werte, die sich automatisch prüfen lassen, wurden in ihren Quellen gefunden.");
   for (const f of funde) z.push(`- [ ] ${f}`);
   if (hinweise.length) { z.push("", "## Hinweise"); for (const h of hinweise) z.push(`- ${h}`); }
   z.push("", "Vorgehen bei Rechenwerten: Quelle öffnen, neuen Wortlaut in belege.json eintragen, dann params.js anpassen und Tests laufen lassen (siehe CLAUDE.md). Bei Bibliotheken: Hinweise des Projekts lesen, Dateien nach vendor/README.md ersetzen, Prüfsummen und Cache-Namen in sw.js nachziehen. Der Wächter ändert selbst nichts.");
@@ -185,6 +197,6 @@ if (require.main === module) {
     const erg = await lauf({ belege, jahr, vorher, vendor, token: process.env.GITHUB_TOKEN || "" });
     if (standDatei) fs.writeFileSync(standDatei, JSON.stringify(erg.stand) + "\n");
     process.stdout.write(bericht(erg, new Date().toISOString().slice(0, 10)) + "\n");
-    process.exitCode = erg.funde.length ? 1 : 0;
+    process.exitCode = erg.funde.length ? EXIT_FUND : 0;
   })();
 }
