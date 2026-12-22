@@ -169,3 +169,85 @@ test("Workflow: Token für den Wächter nur mit Leserechten", () => {
   assert.match(yml, /permissions:\n  contents: read\n  issues: write\n/);
   assert.match(yml, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n        run: \|\n          set \+e\n          node scripts\/quellen-waechter\.js/);
 });
+
+// Verlässlichkeit: keine falsche Entwarnung, HTTP-Fehler zählen als Ausfall, Absturz ist kein Fund
+const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+const ANTWORT = (status, body = "") => ({ status, ok: status === 200, text: async () => body });
+const ZWEI_BELEGE = { werte: [
+  { id: "a", url: "https://tot.example/a", zitat: "Wert 1,0", zahlImZitat: "1,0" },
+  { id: "b", url: "https://ok.example/b", zitat: "Wert 2,0", zahlImZitat: "2,0" },
+  { id: "m", url: "https://ok.example/m.pdf", zitat: "z", zahlImZitat: "z", manuell: "PDF" },
+] };
+test("bericht(): keine Entwarnung, wenn Quellen nicht erreichbar waren", async () => {
+  const erg = await W.lauf({ belege: ZWEI_BELEGE, jahr: 2026, fetchFn: async (url) => { if (url.includes("tot.example")) throw new Error("offline"); return url.includes("ok.example") ? ANTWORT(200, "Wert 2,0") : ANTWORT(404); } });
+  assert.deepEqual(erg.funde, []);
+  const md = W.bericht(erg, "x");
+  assert.doesNotMatch(md, /Alle belegten Werte/);
+  assert.match(md, /Keine Abweichung gefunden, aber die Prüfung ist unvollständig/);
+  assert.match(md, /Geprüft: 1 von 3 Belegen, 1 nicht prüfbar, 1 nur von Hand/);
+});
+test("bericht(): Entwarnung, wenn alle automatisch prüfbaren Belege gefunden wurden", async () => {
+  const erg = await W.lauf({ belege: ZWEI_BELEGE, jahr: 2026, fetchFn: async (url) => (url.includes(".example") ? ANTWORT(200, "Wert 1,0 Wert 2,0") : ANTWORT(404)) });
+  const md = W.bericht(erg, "x");
+  assert.match(md, /Alle belegten Werte, die sich automatisch prüfen lassen/);
+  assert.match(md, /Geprüft: 2 von 3 Belegen, 0 nicht prüfbar, 1 nur von Hand/);
+});
+test("lauf(): HTTP-Fehler bei neuen Verordnungen stehen als Hinweis im Bericht, 404 heißt nur „noch nicht erschienen“", async () => {
+  const f503 = await W.lauf({ belege: { werte: [] }, jahr: 2026, fetchFn: async () => ANTWORT(503) });
+  assert.equal(f503.hinweise.filter((h) => /Prüfung .*verordnung 202[67] nicht möglich \(HTTP 503\)/.test(h)).length, 4);
+  const f404 = await W.lauf({ belege: { werte: [] }, jahr: 2026, fetchFn: async () => ANTWORT(404) });
+  assert.deepEqual(f404.hinweise, []);
+  assert.deepEqual(f404.stand, {});
+});
+test("lauf(): dauerhafte HTTP-Fehler und unlesbare Antworten zählen als Ausfall und werden ein Fund", async () => {
+  const vendor = [{ ordner: "pdfjs", paket: "pdfjs-dist", version: "6.5.438" }];
+  const hosts = ["www.gesetze-im-internet.de", "registry.npmjs.org", "api.github.com"];
+  for (const [name, antwort] of [["403", ANTWORT(403)], ["503", ANTWORT(503)]]) {
+    const erg = await W.lauf({ belege: { werte: [] }, jahr: 2026, vendor, vorher: Object.fromEntries(hosts.map((h) => [h, 2])), fetchFn: async () => antwort });
+    assert.deepEqual(erg.stand, Object.fromEntries(hosts.map((h) => [h, 3])), name);
+    for (const h of hosts) assert.ok(erg.funde.some((f) => f.startsWith(`**${h}**`) && f.includes(`HTTP ${name}`)), `${h} ${name}`);
+  }
+  const html = await W.lauf({ belege: { werte: [] }, jahr: 2026, vendor, fetchFn: async (url) => (url.includes("gesetze-im-internet") ? ANTWORT(404) : ANTWORT(200, "<html>")) });
+  assert.deepEqual(html.stand, { "registry.npmjs.org": 1, "api.github.com": 1 });
+});
+test("text(): ungültige Zeichennummern führen nicht zum Absturz", () => {
+  assert.equal(W.text("a&#1114112;b&#x110000;c"), "a\ufffdb\ufffdc");
+});
+
+/** Startet den Wächter wie im Workflow, mit eigener belege.json und nachgebildetem fetch. */
+function starte(belegeText, fetchCode) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "waechter-"));
+  try {
+    fs.mkdirSync(path.join(dir, "scripts")); fs.mkdirSync(path.join(dir, "vendor"));
+    fs.copyFileSync(path.join(__dirname, "../scripts/quellen-waechter.js"), path.join(dir, "scripts/quellen-waechter.js"));
+    fs.writeFileSync(path.join(dir, "vendor/README.md"), "");
+    fs.writeFileSync(path.join(dir, "belege.json"), belegeText);
+    fs.writeFileSync(path.join(dir, "fetch.js"), `globalThis.fetch = ${fetchCode};`);
+    return spawnSync(process.execPath, ["-r", path.join(dir, "fetch.js"), path.join(dir, "scripts/quellen-waechter.js"), "--jahr", "2026"], { encoding: "utf8" });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+test("Exit-Code: 0 ohne Fund, 10 bei Fund, 1 nur bei Absturz", () => {
+  const seite = (text) => `async (u) => ({ status: u.includes("x.example") ? 200 : 404, ok: u.includes("x.example"), text: async () => "${text}" })`;
+  const belege = JSON.stringify({ werte: [{ id: "a", url: "https://x.example/a", zitat: "Wert 1,0", zahlImZitat: "1,0" }] });
+  assert.equal(starte(belege, seite("Wert 1,0")).status, 0);
+  const fund = starte(belege, seite("Wert 9,9"));
+  assert.equal(fund.status, 10);
+  assert.match(fund.stdout, /## Bitte prüfen/);
+  assert.equal(starte("{kaputt", seite("")).status, 1);
+});
+test("Workflow: Issue nur bei Code 10, Absturz lässt den Lauf scheitern", () => {
+  const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/quellen-waechter.yml"), "utf8");
+  assert.match(yml, /name: Issue anlegen oder ergänzen\n        if: steps\.check\.outputs\.code == '10'/);
+  const skript = yml.match(/id: check\n[\s\S]*?run: \|\n((?: {10}.*\n)+)/)[1].replace(/^ {10}/gm, "");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "waechter-yml-"));
+  try {
+    fs.writeFileSync(path.join(dir, "node"), "#!/bin/sh\necho Bericht\nexit $FAKE_CODE\n", { mode: 0o755 });
+    for (const [code, erwartet] of [[0, 0], [10, 0], [1, 1], [134, 134]]) {
+      const out = path.join(dir, `out${code}`), summary = path.join(dir, `summary${code}`);
+      const r = spawnSync("bash", ["-e", "-c", skript], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_CODE: String(code), GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary } });
+      assert.equal(r.status, erwartet, `Code ${code}: ${r.stderr}`);
+      assert.equal(fs.readFileSync(out, "utf8"), `code=${code}\n`);
+      assert.match(fs.readFileSync(summary, "utf8"), /Bericht/);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

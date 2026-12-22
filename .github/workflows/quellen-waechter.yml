@@ -29,10 +29,13 @@ jobs:
         run: |
           set +e
           node scripts/quellen-waechter.js --stand waechter-stand.json > bericht.md
-          echo "code=$?" >> "$GITHUB_OUTPUT"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
           cat bericht.md >> "$GITHUB_STEP_SUMMARY"
+          # 0 = kein Fund, 10 = Fund; alles andere ist ein Absturz und lässt den Lauf scheitern
+          case "$code" in 0|10) exit 0 ;; *) exit "$code" ;; esac
       - name: Issue anlegen oder ergänzen
-        if: steps.check.outputs.code == '1'
+        if: steps.check.outputs.code == '10'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
