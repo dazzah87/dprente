@@ -51,6 +51,8 @@ let rz = 0; window.addEventListener("resize", () => { clearTimeout(rz); rz = set
 
 // Fokusrahmen um Aufklapp-Kästen nur bei Tastaturbedienung (Safari zeigt ihn sonst auch nach Klick)
 document.addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("tastatur"); });
+// iOS zeigt den gedrückten Zustand (:active) nur, wenn es einen touchstart-Empfänger gibt
+document.addEventListener("touchstart", () => {}, { passive: true });
 document.addEventListener("pointerdown", () => document.documentElement.classList.remove("tastatur"));
 
 extLinks();

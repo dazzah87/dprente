@@ -18,7 +18,8 @@ nav{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5
 nav .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:6px 0}
 nav a.home{margin-right:auto;padding-left:0}
 nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
-nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--bg3)}
+nav a:focus-visible,nav a:active{color:var(--ink);background:var(--bg3)}
+@media(hover:hover){nav a:hover{color:var(--ink);background:var(--bg3)}}
 h1{font-weight:300;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 8px}
 h2{font-weight:600;font-size:clamp(24px,3.4vw,32px);line-height:1.1;margin:0 0 6px}
 h3{font-size:17px;margin:0 0 6px}
@@ -403,3 +404,35 @@ details.opt>:last-child:is(p,ul,.note){margin-bottom:4px}
   button.thema:hover{background:var(--bg3)}
 }
 .stack td{overflow-wrap:anywhere;hyphens:auto}
+/* Bewegung 0.23 */
+/* Rückmeldung schon beim Drücken: Navigation und Aufklapper wie die Buttons; beim Loslassen weich zurück */
+nav a,summary,button,.btn{-webkit-tap-highlight-color:transparent}
+nav a{transition:background-color .2s,color .2s}
+nav a:active{transition-duration:0s}
+nav .ic{transition:transform .2s}
+nav a:active .ic{transform:scale(.9)}
+summary::after{transition:transform .25s,background-color .2s}
+summary:active{color:var(--ink)}
+summary:active::after{background-color:var(--line);transition-duration:.25s,0s}
+/* Platz für den längsten Text freihalten: beim Ziehen am Regler verschiebt sich nichts */
+#frueher>.eyebrow{align-content:end;min-height:2lh;margin-top:4px}
+#f-satz{min-height:3lh}
+@media(min-width:700px) and (max-width:1199px){#f-satz{min-height:2lh}}
+@media(max-width:559px){#frueher>.eyebrow{min-height:3lh}#f-satz{min-height:4lh}}
+@media(max-width:359px){#frueher>.eyebrow{min-height:4lh}#f-satz{min-height:5lh}#f-gross{font-size:38px}}
+/* Navigation: durchscheinend, Inhalt läuft weich darunter durch */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) and (color:color-mix(in srgb,red 50%,transparent)){
+  nav{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+  @media(prefers-reduced-transparency:reduce){nav{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+  @media(prefers-contrast:more){nav{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+}
+/* Schnellwahl am Handy: die Markierung gleitet zum gewählten Knopf. Ohne Anker-Positionierung bleibt der Knopf selbst gefärbt. */
+@supports (anchor-name:--wahl) and (left:anchor(--wahl left)){
+  @media(max-width:560px){
+    #f-schnell{position:relative;isolation:isolate}
+    #f-schnell button[aria-pressed="true"]{anchor-name:--wahl;background:transparent}
+    #f-schnell:has([aria-pressed="true"])::before{content:"";position:absolute;z-index:-1;border-radius:9px;background:var(--sky);
+      position-anchor:--wahl;inset:anchor(top) anchor(right) anchor(bottom) anchor(left);transition:inset .3s cubic-bezier(.2,.8,.2,1)}
+    @media(forced-colors:active){#f-schnell::before{background:Highlight}}
+  }
+}

@@ -63,18 +63,22 @@ function kurz(p) {
 
 // Zahl weich hochzählen (nur Anzeige; ohne Animation sofort der Endwert)
 const ruhig = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const zaehler = new WeakMap();
-function zaehle(el, ziel) {
-  if (ziel == null) { zaehler.set(el, null); el.textContent = "nicht möglich"; return; }
-  const von = zaehler.get(el) ?? (ruhig() ? ziel : 0);
-  // (null nach „nicht möglich“ → von 0 an zählen)
-  zaehler.set(el, ziel);
-  if (ruhig() || von === ziel) { el.textContent = eur(ziel); return; }
+const zaehler = new WeakMap(); // Element → { ziel, wert }; wert = Zahl, die gerade auf dem Bildschirm steht
+function zaehle(el, ziel, sofort) {
+  if (ziel == null) { zaehler.delete(el); el.textContent = "nicht möglich"; return; }
+  const alt = zaehler.get(el);
+  if (alt && alt.ziel === ziel && !sofort) return; // läuft schon dorthin oder steht dort
+  // Von der sichtbaren Zahl aus weiterzählen, nicht vom alten Ziel (sonst springt sie beim Umentscheiden)
+  const von = alt ? alt.wert : 0, lauf = { ziel, wert: ziel };
+  zaehler.set(el, lauf);
+  if (sofort || ruhig() || Math.round(von) === Math.round(ziel)) { el.textContent = eur(ziel); return; }
+  lauf.wert = von;
   const t0 = performance.now(), dauer = 700;
   const schritt = (t) => {
-    if (zaehler.get(el) !== ziel) return; // neuer Wert kam dazwischen
-    const k = Math.min(1, (t - t0) / dauer), e = 1 - Math.pow(1 - k, 3);
-    el.textContent = eur(Math.round(von + (ziel - von) * e));
+    if (zaehler.get(el) !== lauf) return; // neuer Wert kam dazwischen
+    const k = Math.min(1, Math.max(0, (t - t0) / dauer)), e = 1 - Math.pow(1 - k, 3);
+    lauf.wert = k < 1 ? von + (ziel - von) * e : ziel;
+    el.textContent = eur(Math.round(lauf.wert));
     if (k < 1) requestAnimationFrame(schritt);
   };
   requestAnimationFrame(schritt);
@@ -101,7 +105,8 @@ function hero(r, p) {
   $("h-leg").innerHTML = teile.map(([k, v, l]) => `<li><i class="${k}"></i>${esc(l)} <b>${esc(eur(v))}</b></li>`).join("") + `<li class="summe">= Brutto <b>${esc(eur(r.bruttoGesamt))}</b>${r.bav ? ` (gesetzliche Rente ${esc(eur(r.brutto))} + ${r.bavListe.some((e) => e.privat) ? "weitere Renten" : "Betriebsrenten"} ${esc(eur(r.bav))})` : ""}</li>`;
 }
 
-function frueher() {
+// direkt = Regler und ± 1 Monat: alles folgt sofort dem Finger, ohne Hochzählen und Einblenden
+function frueher(direkt) {
   const r = liste[idx], reg = liste[regelIdx];
   const st = $("f-status");
   st.textContent = r.moeglich ? "✓ möglich" : "✕ nicht möglich";
@@ -109,10 +114,11 @@ function frueher() {
   const alter = alterBei(profil.geburtsdatum, r.beginnMi);
   $("f-beginn").textContent = datumLang(r.beginn);
   $("f-wann").textContent = `Mit ${alterMit(alter)}, ab ${datumLang(r.beginn)}${r.moeglich ? ` · ${artText(r.rentenart)}` : ""}`;
-  zaehle($("f-gross"), r.moeglich ? r.netto : null);
+  zaehle($("f-gross"), r.moeglich ? r.netto : null, direkt);
   const fs = $("f-satz");
   fs.innerHTML = satz(r, reg, alter).replace(/ %/g, "\u00a0%"); // Zahl und % nie trennen
-  fs.classList.remove("neu"); void fs.offsetWidth; fs.classList.add("neu");
+  fs.classList.remove("neu");
+  if (!direkt) { void fs.offsetWidth; fs.classList.add("neu"); }
   $("f-wz-text").textContent = `Gerechnet mit ${zahlText(profil.wartezeit_heute)} Versicherungsjahren bis heute${istBeispiel && aktiv === 0 ? " (Beispiel)" : ""}.`;
   schnell();
   $("f-minus").disabled = idx <= 0;
@@ -173,15 +179,21 @@ function ziele() {
   return z;
 }
 function schnell() {
+  const box = $("f-schnell"), z = ziele();
+  // Dieselben Knöpfe behalten: nur so gleitet die Markierung, und Druck-Rückmeldung und Tastaturfokus bleiben
+  if (box.children.length === z.length && z.every(([t], n) => box.children[n].textContent === t)) {
+    z.forEach(([, i], n) => { const b = box.children[n]; b.dataset.i = i; b.setAttribute("aria-pressed", i === idx); });
+    return;
+  }
   // Tastaturfokus erhalten: der neu gebaute Knopf an derselben Stelle bekommt ihn zurück
-  const box = $("f-schnell"), alt = [...box.children].indexOf(document.activeElement);
-  box.innerHTML = ziele().map(([t, i]) => `<button type="button" data-i="${i}" aria-pressed="${i === idx}">${esc(t)}</button>`).join("");
+  const alt = [...box.children].indexOf(document.activeElement);
+  box.innerHTML = z.map(([t, i]) => `<button type="button" data-i="${i}" aria-pressed="${i === idx}">${esc(t)}</button>`).join("");
   if (alt >= 0 && box.children[alt]) box.children[alt].focus();
 }
-const waehle = (i) => { idx = Math.max(0, Math.min(liste.length - 1, i)); $("f-slider").value = idx; frueher(); };
+const waehle = (i, direkt) => { idx = Math.max(0, Math.min(liste.length - 1, i)); $("f-slider").value = idx; frueher(direkt); };
 $("f-schnell").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) waehle(Number(b.dataset.i)); });
-$("f-minus").addEventListener("click", () => waehle(idx - 1));
-$("f-plus").addEventListener("click", () => waehle(idx + 1));
+$("f-minus").addEventListener("click", () => waehle(idx - 1, true));
+$("f-plus").addEventListener("click", () => waehle(idx + 1, true));
 
 function rechenweg(r) {
   $("r-sub").textContent = `Für Rentenbeginn ${datumLang(r.beginn)} (${r.rentenart}). Die Quelle steht in der letzten Spalte; ohne Quelle sind Ihre eigenen Angaben.`;
@@ -216,4 +228,4 @@ function draw() {
 }
 const ro = new ResizeObserver(draw); ro.observe(svg);
 svg.addEventListener("click", (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) { idx = Number(i); $("f-slider").value = idx; frueher(); } });
-$("f-slider").addEventListener("input", (e) => { idx = Number(e.target.value); frueher(); });
+$("f-slider").addEventListener("input", (e) => { idx = Number(e.target.value); frueher(true); });
