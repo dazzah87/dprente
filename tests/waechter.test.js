@@ -251,3 +251,53 @@ test("Workflow: Issue nur bei Code 10, Absturz lässt den Lauf scheitern", () =>
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// Zweitquellen: gesetze-im-internet.de ist von GitHub aus oft nicht erreichbar
+const GII = "https://www.gesetze-im-internet.de/x/", DRV = "https://rvrecht.example/x_2021.html";
+const mitZweit = (zweit) => ({ werte: [{ id: "a", url: GII, zitat: "Wert 1,0", zahlImZitat: "1,0", zweit }, { id: "ohne", url: GII, zitat: "Wert 3,0", zahlImZitat: "3,0" }] });
+const nurZweit = (seite, abrufe = []) => async (url) => { abrufe.push(url); if (url.includes("gesetze-im-internet")) throw new Error("offline"); return { ...ANTWORT(200, seite), url }; };
+test("Zweitquelle: wird geprüft, wenn die erste Quelle nicht erreichbar ist, und zählt als geprüft", async () => {
+  const erg = await W.lauf({ belege: mitZweit({ url: DRV }), jahr: 2026, fetchFn: nurZweit("Wert 1,0") });
+  assert.deepEqual(erg.funde, []);
+  assert.deepEqual(erg.umfang, { gesamt: 2, geprueft: 1, manuell: 0, zweit: 1 });
+  assert.match(W.bericht(erg, "x"), /Geprüft: 1 von 2 Belegen, 1 nicht prüfbar, 0 nur von Hand\. Über eine Zweitquelle geprüft: 1\./);
+});
+test("Zweitquelle: eigenes Zitat gilt, Abweichung ist ein Fund mit der Adresse der Zweitquelle", async () => {
+  const belege = mitZweit({ url: DRV, zitat: "Betrag | 1,00 EUR", zahlImZitat: "1,00" });
+  assert.deepEqual((await W.lauf({ belege, jahr: 2026, fetchFn: nurZweit("<td>Betrag</td><td>1,00 EUR</td>") })).funde, []);
+  const neu = await W.lauf({ belege, jahr: 2026, fetchFn: nurZweit("<td>Betrag</td><td>2,00 EUR</td>") });
+  assert.equal(neu.funde.length, 1);
+  assert.match(neu.funde[0], /\*\*a\*\*.*1,00.*rvrecht\.example/);
+});
+test("Zweitquelle: kein Abruf, solange die erste Quelle antwortet", async () => {
+  const abrufe = [];
+  await W.lauf({ belege: mitZweit({ url: DRV }), jahr: 2026, fetchFn: async (url) => { abrufe.push(url); return url === GII ? ANTWORT(200, "Wert 1,0 Wert 3,0") : ANTWORT(404); } });
+  assert.ok(!abrufe.includes(DRV));
+});
+test("Zweitquelle: ebenfalls nicht erreichbar heißt nicht geprüft", async () => {
+  const erg = await W.lauf({ belege: mitZweit({ url: DRV }), jahr: 2026, fetchFn: async () => { throw new Error("offline"); } });
+  assert.equal(erg.umfang.geprueft, 0);
+  assert.equal(erg.stand["rvrecht.example"], 1);
+});
+test("Zweitquelle: neuerer Rechtsstand in Kraft ist ein Fund, ein künftiger nicht", async () => {
+  const seite = "Inkrafttreten 01.01.2021 Version 001.00 Wert 1,0 Zusatzinformationen Rechtsstände ab 01.01.2027 01.01.2021 01.01.1992 Notizen";
+  const lauf = (heute) => W.lauf({ belege: mitZweit({ url: DRV }), jahr: 2026, heute, fetchFn: nurZweit(seite) });
+  assert.deepEqual((await lauf("2026-12-31")).funde, []);
+  const jan = await lauf("2027-01-01");
+  assert.equal(jan.funde.length, 1);
+  assert.match(jan.funde[0], /Neuer Rechtsstand ab 01\.01\.2027.*rvrecht\.example.*betrifft a\)/);
+});
+test("Ausfall-Fund nennt ungeprüfte Belege und bleibt von Lauf zu Lauf gleich", async () => {
+  const lauf = (n) => W.lauf({ belege: mitZweit({ url: DRV }), jahr: 2026, vorher: { "www.gesetze-im-internet.de": n }, fetchFn: nurZweit("Wert 1,0") });
+  const a = await lauf(2), b = await lauf(7);
+  assert.deepEqual(a.funde, b.funde, "sonst entsteht jede Woche ein neuer Kommentar");
+  assert.match(a.funde[0], /Ohne Prüfung: ohne\./);
+});
+test("Workflow: Issue nur auf main, Bericht steht auch im Log", () => {
+  const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/quellen-waechter.yml"), "utf8");
+  assert.match(yml, /if: steps\.check\.outputs\.code == '10' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(yml, /tee -a "\$GITHUB_STEP_SUMMARY"/);
+});
+test("norm(): zerlegte Umlaute (u + Trema) gelten als derselbe Buchstabe", () => {
+  assert.equal(W.norm("fu\u0308nften Kind"), W.norm("fünften Kind"));
+});

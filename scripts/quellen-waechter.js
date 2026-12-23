@@ -7,6 +7,8 @@
  * jeder andere Code (Node meldet 1) heißt Absturz: der Workflow scheitert dann, statt ein Issue anzulegen.
  * --stand: Datei mit der Zahl der Läufe in Folge, in denen ein Host keine brauchbare Antwort gab (keine
  * Verbindung, HTTP-Fehler, unlesbar; wird gelesen und fortgeschrieben). Ab GRENZE_AUSFAELLE Läufen in Folge wird der Ausfall ein Fund statt eines Hinweises.
+ * Zweitquelle: Ist eine Seite nicht erreichbar, prüft er den Beleg an der Stelle in „zweit“ (belege.json: url, bei anderem Wortlaut
+ * auch zitat und zahlImZitat). Führt die Seite Rechtsstände (rvRecht der DRV), ist ein neuerer, schon geltender Rechtsstand ein Fund.
  * Außerdem: Bibliotheken in vendor/ (Tabelle in vendor/README.md) gegen die npm-Registry (neuere Version) und die
  * GitHub Advisory Database (bekannte Sicherheitslücke in der eingebauten Version) prüfen. Auch hier: nur melden.
  */
@@ -28,7 +30,7 @@ function text(html) {
     .replace(/&([a-z]+);/gi, (m, n) => (n in ENT ? ENT[n] : m)));
 }
 function norm(s) {
-  return String(s).replace(/[   \s]+/g, " ").replace(/­/g, "").replace(/[„“”"]/g, '"').replace(/[‚‘’']/g, "'").replace(/[–—−-]/g, "-").replace(/[•·]/g, "•").trim().toLowerCase();
+  return String(s).normalize("NFC").replace(/[   \s]+/g, " ").replace(/­/g, "").replace(/[„“”"]/g, '"').replace(/[‚‘’']/g, "'").replace(/[–—−-]/g, "-").replace(/[•·]/g, "•").trim().toLowerCase();
 }
 
 /** Prüft einen Beleg gegen den Seitentext. ok | zahl (nur die Zahl gefunden) | fehlt */
@@ -114,7 +116,15 @@ async function vendorPruefen(pakete, fetchFn, funde, hinweise, merke, token) {
 
 function host(url) { try { return new URL(url).host; } catch { return url; } }
 
-async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], token = "" }) {
+/** rvRecht: „TT.MM.JJJJ“ des neuesten geltenden Rechtsstands, wenn er jünger ist als der gezeigte, sonst "". */
+function neuerRechtsstand(seitentext, heute) {
+  const iso = (d) => d.split(".").reverse().join("-");
+  const gezeigt = seitentext.match(/inkrafttreten (\d\d\.\d\d\.\d{4})/), liste = seitentext.match(/rechtsstände ab ((?:\d\d\.\d\d\.\d{4} ?)+)/);
+  if (!gezeigt || !liste) return "";
+  return liste[1].trim().split(" ").filter((d) => iso(d) <= heute && iso(d) > iso(gezeigt[1])).sort((a, b) => (iso(a) < iso(b) ? 1 : -1))[0] || "";
+}
+
+async function lauf({ belege, jahr, heute = new Date().toISOString().slice(0, 10), fetchFn = fetch, vorher = {}, vendor = [], token = "" }) {
   const funde = [], hinweise = [];
   // je Host: ob in diesem Lauf mindestens ein Abruf eine brauchbare Antwort bekam, und welche Abrufe scheiterten
   const erreicht = new Map(), gescheitert = new Map();
@@ -123,27 +133,38 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], t
     if (ok) erreicht.set(h, true);
     else { if (!gescheitert.has(h)) gescheitert.set(h, []); gescheitert.get(h).push(`${url} (${grundText})`); }
   };
-  const nachUrl = new Map();
-  const umfang = { gesamt: belege.werte.length, geprueft: 0, manuell: belege.werte.filter((b) => b.manuell).length };
+  const nachUrl = new Map(), nachZweitUrl = new Map(), ungeprueft = new Map();
+  const dazu = (karte, schluessel, b) => { if (!karte.has(schluessel)) karte.set(schluessel, []); karte.get(schluessel).push(b); };
+  const umfang = { gesamt: belege.werte.length, geprueft: 0, manuell: belege.werte.filter((b) => b.manuell).length, zweit: 0 };
   for (const b of belege.werte) {
     // PDF-Quellen kann der Wächter nicht als Text lesen: nur als Hinweis zur Handprüfung melden
     if (b.manuell) { hinweise.push(`Bitte von Hand prüfen (${b.manuell}): **${b.id}** „${b.zitat}“ – ${b.url}`); continue; }
-    if (!nachUrl.has(b.url)) nachUrl.set(b.url, []); nachUrl.get(b.url).push(b); }
-  for (const [url, liste] of nachUrl) {
+    dazu(nachUrl, b.url, b);
+  }
+  const pruefeSeite = async (url, liste, zweit) => {
     let seite;
-    try { seite = await holen(url, fetchFn); merke(url, true); } catch (e) { hinweise.push(`Quelle nicht erreichbar: ${url} (${grund(e)})`); merke(url, false, grund(e)); continue; }
+    try { seite = await holen(url, fetchFn); merke(url, true); } catch (e) {
+      hinweise.push(`${zweit ? "Zweitquelle" : "Quelle"} nicht erreichbar: ${url} (${grund(e)})`); merke(url, false, grund(e));
+      for (const b of liste) { if (!zweit && b.zweit) dazu(nachZweitUrl, b.zweit.url, { ...b, ...b.zweit }); else dazu(ungeprueft, host(url), b.id); }
+      return;
+    }
     // Weiterleitung auf einen anderen Host: Inhalt nicht als Quelle werten, sondern melden
-    if (host(seite.ziel) !== host(url)) { funde.push(`Quelle leitet auf einen anderen Host um: ${url} → ${host(seite.ziel)} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
-    if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); continue; }
+    if (host(seite.ziel) !== host(url)) { funde.push(`Quelle leitet auf einen anderen Host um: ${url} → ${host(seite.ziel)} (betrifft ${liste.map((b) => b.id).join(", ")})`); return; }
+    if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); return; }
     const t = text(seite.body);
     umfang.geprueft += liste.length;
+    if (zweit) umfang.zweit += liste.length;
+    const neu = neuerRechtsstand(t, heute);
+    if (neu) funde.push(`Neuer Rechtsstand ab ${neu}, gezeigt wird ein älterer: ${url} (betrifft ${liste.map((x) => x.id).join(", ")}). Neue Fassung öffnen, Werte vergleichen und die Adresse in belege.json nachziehen.`);
     for (const b of liste) {
       const r = pruefe(b, t);
       if (r === "fehlt") funde.push(`**${b.id}**: Wert „${b.zahlImZitat}“ nicht mehr auf der Seite gefunden. Bisheriges Zitat: „${b.zitat}“ – ${url}`);
       // Kurze Zahlen („35“, „1,0“) stehen fast immer irgendwo auf der Seite: geänderter Wortlaut ist deshalb immer ein Fund.
       else if (r === "zahl") funde.push(`**${b.id}**: Wortlaut geändert, „${b.zahlImZitat}“ steht noch auf der Seite. Bisheriges Zitat: „${b.zitat}“ – ${url}${umfeld(t, b.zahlImZitat)}`);
     }
-  }
+  };
+  for (const [url, liste] of nachUrl) await pruefeSeite(url, liste, false);
+  for (const [url, liste] of nachZweitUrl) await pruefeSeite(url, liste, true);
   // Neue Verordnungen: Rentenwert (jährlich vor dem 1. Juli) und Bezugsgröße (jährlich zum 1. Januar)
   const VERORDNUNGEN = [["rwbestv", "Rentenwertbestimmungsverordnung", "Rentenwert"], ["svbezgrv", "Sozialversicherungs-Rechengrößenverordnung", "Bezugsgröße (und Freibetrag für Betriebsrenten)"]];
   for (const [kurz, name, wert] of VERORDNUNGEN) {
@@ -165,14 +186,18 @@ async function lauf({ belege, jahr, fetchFn = fetch, vorher = {}, vendor = [], t
   for (const [h, liste] of gescheitert) {
     if (erreicht.has(h)) continue;
     stand[h] = (Number(vorher[h]) || 0) + 1;
-    if (stand[h] >= GRENZE_AUSFAELLE) funde.push(`**${h}** ist seit ${stand[h]} Läufen in Folge nicht erreichbar. Geänderte Werte und neue Verordnungen dort werden nicht erkannt: bitte von Hand prüfen. Zuletzt: ${liste.join("; ")}`);
+    if (stand[h] >= GRENZE_AUSFAELLE) {
+      // feste Zahl statt Zähler: sonst sieht jeder Lauf wie ein neuer Befund aus und das Issue bekommt jede Woche einen Kommentar
+      const ohne = ungeprueft.has(h) ? ` Ohne Prüfung: ${ungeprueft.get(h).join(", ")}.` : "";
+      funde.push(`**${h}** ist seit ${GRENZE_AUSFAELLE} Läufen in Folge nicht erreichbar (oder länger).${ohne} Änderungen und neue Verordnungen dort werden nicht erkannt: bitte von Hand prüfen. Zuletzt: ${liste.join("; ")}`);
+    }
   }
   return { funde, hinweise, stand, umfang };
 }
 
-function bericht({ funde, hinweise, umfang = { gesamt: 0, geprueft: 0, manuell: 0 } }, datum) {
-  const { gesamt, geprueft, manuell } = umfang, offen = gesamt - geprueft - manuell;
-  const z = [`# Quellen-Wächter ${datum}`, "", `Geprüft: ${geprueft} von ${gesamt} Belegen, ${offen} nicht prüfbar, ${manuell} nur von Hand.`, ""];
+function bericht({ funde, hinweise, umfang = { gesamt: 0, geprueft: 0, manuell: 0, zweit: 0 } }, datum) {
+  const { gesamt, geprueft, manuell, zweit } = umfang, offen = gesamt - geprueft - manuell;
+  const z = [`# Quellen-Wächter ${datum}`, "", `Geprüft: ${geprueft} von ${gesamt} Belegen, ${offen} nicht prüfbar, ${manuell} nur von Hand.${zweit ? ` Über eine Zweitquelle geprüft: ${zweit}.` : ""}`, ""];
   if (funde.length) z.push("## Bitte prüfen");
   else if (offen) z.push("Keine Abweichung gefunden, aber die Prüfung ist unvollständig (siehe Hinweise).");
   else z.push("Alle belegten Werte, die sich automatisch prüfen lassen, wurden in ihren Quellen gefunden.");

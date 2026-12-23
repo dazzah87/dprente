@@ -1,5 +1,5 @@
 {
- "_hinweis": "Wörtliche Zitate aus geöffneten Quellen (abgerufen 2026-12-13). tests/belege.test.js prüft, dass params.js genau diese Werte enthält und jedes Zitat die Zahl enthält. Wer einen Wert ändert, muss hier zuerst den neuen Beleg mit Zitat und URL eintragen.",
+ "_hinweis": "Wörtliche Zitate aus geöffneten Quellen (abgerufen 2026-12-13). tests/belege.test.js prüft, dass params.js genau diese Werte enthält und jedes Zitat die Zahl enthält. Wer einen Wert ändert, muss hier zuerst den neuen Beleg mit Zitat und URL eintragen. „zweit“ ist eine amtliche Zweitquelle (geöffnet am 2026-12-23), die der Quellen-Wächter prüft, wenn die erste Quelle nicht erreichbar ist; ohne eigenes Zitat gilt derselbe Wortlaut.",
  "abgerufen": "2026-12-13",
  "werte": [
   {
@@ -16,7 +16,11 @@
    "wert": 42.52,
    "zahlImZitat": "42,52",
    "zitat": "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2026 42,52 Euro.",
-   "url": "https://www.gesetze-im-internet.de/rwbestv_2026/BJNR0B20A0026.html"
+   "url": "https://www.gesetze-im-internet.de/rwbestv_2026/BJNR0B20A0026.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/awert_aktrtwt.html",
+    "zitat": "Zeitraum | Aktueller Rentenwert | 01.07.2026 bis 30.06.2027 | 42,52 EUR"
+   }
   },
   {
    "id": "rentenwert_2025",
@@ -24,7 +28,11 @@
    "wert": 40.79,
    "zahlImZitat": "40,79",
    "zitat": "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2025 40,79 Euro.",
-   "url": "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html"
+   "url": "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/awert_aktrtwt.html",
+    "zitat": "01.07.2025 bis 30.06.2026 | 40,79 EUR"
+   }
   },
   {
    "id": "abschlag",
@@ -32,7 +40,10 @@
    "wert": 0.003,
    "zahlImZitat": "0,003",
    "zitat": "für jeden Kalendermonat um 0,003 niedriger als 1,0",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__77.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__77.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0076_100/0077/0077_2021_01_01.html"
+   }
   },
   {
    "id": "zuschlag",
@@ -40,7 +51,10 @@
    "wert": 0.005,
    "zahlImZitat": "0,005",
    "zitat": "für jeden Kalendermonat um 0,005 höher als 1,0",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__77.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__77.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0076_100/0077/0077_2021_01_01.html"
+   }
   },
   {
    "id": "rentenartfaktor",
@@ -48,7 +62,11 @@
    "wert": 1.0,
    "zahlImZitat": "1,0",
    "zitat": "Renten wegen Alters: 1,0 (Tabelle § 67 SGB VI)",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__67.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__67.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0051_75/0067/0067_2002_01_01.html",
+    "zitat": "Renten wegen Alters | 1,0"
+   }
   },
   {
    "id": "regelalter_ab1964",
@@ -56,7 +74,10 @@
    "wert": 67,
    "zahlImZitat": "67.",
    "zitat": "Die Regelaltersgrenze wird mit Vollendung des 67. Lebensjahres erreicht.",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__35.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__35.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0035/0035_2008_01_01.html"
+   }
   },
   {
    "id": "langj_grenze",
@@ -64,7 +85,10 @@
    "wert": 67,
    "zahlImZitat": "67.",
    "zitat": "das 67. Lebensjahr vollendet",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0036/0036_2008_01_01.html"
+   }
   },
   {
    "id": "langj_frueh",
@@ -72,7 +96,10 @@
    "wert": 63,
    "zahlImZitat": "63.",
    "zitat": "Die vorzeitige Inanspruchnahme dieser Altersrente ist nach Vollendung des 63. Lebensjahres möglich.",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0036/0036_2008_01_01.html"
+   }
   },
   {
    "id": "langj_wartezeit",
@@ -80,7 +107,10 @@
    "wert": 35,
    "zahlImZitat": "35",
    "zitat": "die Wartezeit von 35 Jahren erfüllt",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__36.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0036/0036_2008_01_01.html"
+   }
   },
   {
    "id": "sb_grenze",
@@ -88,7 +118,10 @@
    "wert": 65,
    "zahlImZitat": "65.",
    "zitat": "das 65. Lebensjahr vollendet haben",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0037/0037_2008_01_01.html"
+   }
   },
   {
    "id": "sb_frueh",
@@ -96,7 +129,10 @@
    "wert": 62,
    "zahlImZitat": "62.",
    "zitat": "nach Vollendung des 62. Lebensjahres möglich.",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0037/0037_2008_01_01.html"
+   }
   },
   {
    "id": "sb_wartezeit",
@@ -104,7 +140,10 @@
    "wert": 35,
    "zahlImZitat": "35",
    "zitat": "die Wartezeit von 35 Jahren erfüllt haben",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__37.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0037/0037_2008_01_01.html"
+   }
   },
   {
    "id": "bl_grenze",
@@ -112,7 +151,10 @@
    "wert": 65,
    "zahlImZitat": "65.",
    "zitat": "das 65. Lebensjahr vollendet und",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__38.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__38.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0038/0038_2012_01_01.html"
+   }
   },
   {
    "id": "bl_wartezeit",
@@ -120,7 +162,10 @@
    "wert": 45,
    "zahlImZitat": "45",
    "zitat": "die Wartezeit von 45 Jahren erfüllt",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__38.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__38.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0038/0038_2012_01_01.html"
+   }
   },
   {
    "id": "allg_wartezeit",
@@ -128,7 +173,11 @@
    "wert": 5,
    "zahlImZitat": "fünf",
    "zitat": "allgemeine Wartezeit von fünf Jahren",
-   "url": "https://www.gesetze-im-internet.de/sgb_6/__50.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_6/__50.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0050/0050_2012_01_01.html",
+    "zitat": "allgemeinen Wartezeit von fünf Jahren"
+   }
   },
   {
    "id": "kv_allgemein",
@@ -136,7 +185,10 @@
    "wert": 0.146,
    "zahlImZitat": "14,6",
    "zitat": "Der allgemeine Beitragssatz beträgt 14,6 Prozent der beitragspflichtigen Einnahmen der Mitglieder.",
-   "url": "https://www.gesetze-im-internet.de/sgb_5/__241.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_5/__241.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/05_SGB_V/0241/0241_2015_01_01.html"
+   }
   },
   {
    "id": "kv_haelfte",
@@ -176,7 +228,11 @@
    "wert": 0.006,
    "zahlImZitat": "0,6",
    "zitat": "um einen Beitragszuschlag in Höhe von 0,6 Beitragssatzpunkten",
-   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+   "zweit": {
+    "url": "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1",
+    "zitat": "Beitragszuschlag für Kinderlose in Höhe von 0,6 Prozent der beitragspflichtigen Einnahmen"
+   }
   },
   {
    "id": "pv_kind",
@@ -184,7 +240,11 @@
    "wert": 0.0025,
    "zahlImZitat": "0,25",
    "zitat": "für jedes Kind ab dem zweiten Kind bis zum fünften Kind um jeweils einen Abschlag in Höhe von 0,25 Beitragssatzpunkten",
-   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+   "zweit": {
+    "url": "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1",
+    "zitat": "Mitglieder mit Kindern erhalten je Kind unter 25 Jahren einen Abschlag in Höhe von 0,25 Beitragssatzpunkten. Dies gilt vom zweiten bis zum fünften Kind."
+   }
   },
   {
    "id": "pv_kind_alter",
@@ -192,7 +252,10 @@
    "wert": 25,
    "zahlImZitat": "25.",
    "zitat": "bis zum Ablauf des Monats, in dem das jeweilige Kind das 25. Lebensjahr vollendet hat",
-   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+   "zweit": {
+    "url": "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1"
+   }
   },
   {
    "id": "pv_kinderlos_2027_entwurf",
@@ -208,7 +271,10 @@
    "wert": 102,
    "zahlImZitat": "102",
    "zitat": "ein Pauschbetrag von insgesamt 102 Euro.",
-   "url": "https://www.gesetze-im-internet.de/estg/__9a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__9a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0009a/0009a_2026_01_01.html"
+   }
   },
   {
    "id": "sa_pausch",
@@ -216,7 +282,10 @@
    "wert": 36,
    "zahlImZitat": "36",
    "zitat": "ein Pauschbetrag von 36 Euro",
-   "url": "https://www.gesetze-im-internet.de/estg/__10c.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__10c.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0010c/0010c_2015_01_01.html"
+   }
   },
   {
    "id": "grundfreibetrag_2026",
@@ -224,7 +293,10 @@
    "wert": 12348,
    "zahlImZitat": "12 348",
    "zitat": "bis 12 348 Euro (Grundfreibetrag): 0;",
-   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0032a/0032a_2026_01_01.html"
+   }
   },
   {
    "id": "zone2_bis",
@@ -232,7 +304,10 @@
    "wert": 17799,
    "zahlImZitat": "17 799",
    "zitat": "von 12 349 Euro bis 17 799 Euro: (914,51 • y + 1 400) • y;",
-   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0032a/0032a_2026_01_01.html"
+   }
   },
   {
    "id": "zone3_bis",
@@ -240,7 +315,10 @@
    "wert": 69878,
    "zahlImZitat": "69 878",
    "zitat": "von 17 800 Euro bis 69 878 Euro: (173,10 • z + 2 397) • z + 1 034,87;",
-   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0032a/0032a_2026_01_01.html"
+   }
   },
   {
    "id": "zone4_bis",
@@ -248,7 +326,10 @@
    "wert": 277825,
    "zahlImZitat": "277 825",
    "zitat": "von 69 879 Euro bis 277 825 Euro: 0,42 • x – 11 135,63;",
-   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0032a/0032a_2026_01_01.html"
+   }
   },
   {
    "id": "zone5_ab",
@@ -256,7 +337,10 @@
    "wert": 19470.38,
    "zahlImZitat": "19 470,38",
    "zitat": "von 277 826 Euro an: 0,45 • x – 19 470,38.",
-   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0032a/0032a_2026_01_01.html"
+   }
   },
   {
    "id": "grundfreibetrag_2027_entwurf",
@@ -280,7 +364,11 @@
    "wert": 0.825,
    "zahlImZitat": "82,5",
    "zitat": "2023: 82,5",
-   "url": "https://www.gesetze-im-internet.de/estg/__22.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__22.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0022/0022_2027_01_01.html",
+    "zitat": "2023 | 82,5"
+   }
   },
   {
    "id": "ba_schritt",
@@ -304,7 +392,12 @@
    "wert": "2025-07-01",
    "zahlImZitat": "1. Juli 2025",
    "zitat": "Der aktuelle Rentenwert beträgt ab dem 1. Juli 2025 40,79 Euro.",
-   "url": "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html"
+   "url": "https://www.gesetze-im-internet.de/rwbestv_2025/BJNR0940A0025.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/awert_aktrtwt.html",
+    "zahlImZitat": "01.07.2025",
+    "zitat": "01.07.2025 bis 30.06.2026 | 40,79 EUR"
+   }
   },
   {
    "id": "rentenwert_2026_ab",
@@ -320,7 +413,12 @@
    "wert": 3955,
    "zahlImZitat": "3 955",
    "zitat": "Umgerechnet auf den Monat ergeben sich 3 955 Euro.",
-   "url": "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html"
+   "url": "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/awert_bzgr.html",
+    "zahlImZitat": "3.955",
+    "zitat": "2026 | 47.460 | 3.955"
+   }
   },
   {
    "id": "bezugsgroesse_2027_monat_bgbl",
@@ -397,7 +495,10 @@
    "wert": 2,
    "zahlImZitat": "Zweifache",
    "zitat": "das Zweifache des Steuerbetrags, der sich für die Hälfte ihres gemeinsam zu versteuernden Einkommens nach Absatz 1 ergibt (Splitting-Verfahren).",
-   "url": "https://www.gesetze-im-internet.de/estg/__32a.html"
+   "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+   "zweit": {
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0032a/0032a_2026_01_01.html"
+   }
   },
   {
    "id": "soli_freigrenze_splitting",
