@@ -133,11 +133,13 @@ async function lauf({ belege, jahr, heute = new Date().toISOString().slice(0, 10
     if (ok) erreicht.set(h, true);
     else { if (!gescheitert.has(h)) gescheitert.set(h, []); gescheitert.get(h).push(`${url} (${grundText})`); }
   };
+  const seitenGeprueft = new Set(), ohneErsatz = new Set(), ersetzt = new Set();
   const nachUrl = new Map(), nachZweitUrl = new Map(), ungeprueft = new Map();
   const dazu = (karte, schluessel, b) => { if (!karte.has(schluessel)) karte.set(schluessel, []); karte.get(schluessel).push(b); };
-  const umfang = { gesamt: belege.werte.length, geprueft: 0, manuell: belege.werte.filter((b) => b.manuell).length, zweit: 0 };
+  const umfang = { gesamt: belege.werte.length, geprueft: 0, manuell: belege.werte.filter((b) => b.manuell && !b.zweit).length, zweit: 0 };
   for (const b of belege.werte) {
-    // PDF-Quellen kann der Wächter nicht als Text lesen: nur als Hinweis zur Handprüfung melden
+    // PDF-Quellen kann der Wächter nicht als Text lesen: Zweitquelle nehmen, sonst als Hinweis zur Handprüfung melden
+    if (b.manuell && b.zweit) { dazu(nachZweitUrl, b.zweit.url, { ...b, ...b.zweit }); continue; }
     if (b.manuell) { hinweise.push(`Bitte von Hand prüfen (${b.manuell}): **${b.id}** „${b.zitat}“ – ${b.url}`); continue; }
     dazu(nachUrl, b.url, b);
   }
@@ -145,7 +147,12 @@ async function lauf({ belege, jahr, heute = new Date().toISOString().slice(0, 10
     let seite;
     try { seite = await holen(url, fetchFn); merke(url, true); } catch (e) {
       hinweise.push(`${zweit ? "Zweitquelle" : "Quelle"} nicht erreichbar: ${url} (${grund(e)})`); merke(url, false, grund(e));
-      for (const b of liste) { if (!zweit && b.zweit) dazu(nachZweitUrl, b.zweit.url, { ...b, ...b.zweit }); else dazu(ungeprueft, host(url), b.id); }
+      for (const b of liste) {
+        if (!zweit && b.zweit) { dazu(nachZweitUrl, b.zweit.url, { ...b, ...b.zweit, erst: host(url) }); ersetzt.add(host(url)); continue; }
+        dazu(ungeprueft, host(url), b.id);
+        // auch die Zweitquelle fiel aus: der Host der ersten Quelle ist damit nicht abgedeckt
+        if (b.erst && b.erst !== host(url)) dazu(ungeprueft, b.erst, b.id);
+      }
       return;
     }
     // Weiterleitung auf einen anderen Host: Inhalt nicht als Quelle werten, sondern melden
@@ -153,6 +160,7 @@ async function lauf({ belege, jahr, heute = new Date().toISOString().slice(0, 10
     if (seite.status !== 200) { funde.push(`Quelle liefert HTTP ${seite.status}: ${url} (betrifft ${liste.map((b) => b.id).join(", ")})`); return; }
     const t = text(seite.body);
     umfang.geprueft += liste.length;
+    seitenGeprueft.add(url);
     if (zweit) umfang.zweit += liste.length;
     const neu = neuerRechtsstand(t, heute);
     if (neu) funde.push(`Neuer Rechtsstand ab ${neu}, gezeigt wird ein älterer: ${url} (betrifft ${liste.map((x) => x.id).join(", ")}). Neue Fassung öffnen, Werte vergleichen und die Adresse in belege.json nachziehen.`);
@@ -166,18 +174,21 @@ async function lauf({ belege, jahr, heute = new Date().toISOString().slice(0, 10
   for (const [url, liste] of nachUrl) await pruefeSeite(url, liste, false);
   for (const [url, liste] of nachZweitUrl) await pruefeSeite(url, liste, true);
   // Neue Verordnungen: Rentenwert (jährlich vor dem 1. Juli) und Bezugsgröße (jährlich zum 1. Januar)
-  const VERORDNUNGEN = [["rwbestv", "Rentenwertbestimmungsverordnung", "Rentenwert"], ["svbezgrv", "Sozialversicherungs-Rechengrößenverordnung", "Bezugsgröße (und Freibetrag für Betriebsrenten)"]];
-  for (const [kurz, name, wert] of VERORDNUNGEN) {
+  // Vierter Eintrag: Wertetabelle der rvRecht. Ihr Zitat beginnt mit der Kopfzeile, eine neue Zeile für ein neues Jahr fällt also dort auf.
+  const TABELLEN = "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/";
+  const VERORDNUNGEN = [["rwbestv", "Rentenwertbestimmungsverordnung", "Rentenwert", `${TABELLEN}awert_aktrtwt.html`], ["svbezgrv", "Sozialversicherungs-Rechengrößenverordnung", "Bezugsgröße (und Freibetrag für Betriebsrenten)", `${TABELLEN}awert_bzgr.html`]];
+  for (const [kurz, name, wert, tabelle] of VERORDNUNGEN) {
     for (const j of [jahr, jahr + 1]) {
       const url = `https://www.gesetze-im-internet.de/${kurz}_${j}/`;
       if (belege.werte.some((b) => b.url.includes(`${kurz}_${j}`))) continue;
+      const ausfall = (grundText) => { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grundText})`); merke(url, false, grundText); if (!seitenGeprueft.has(tabelle)) ohneErsatz.add(host(url)); };
       try {
         const s = await holen(url, fetchFn);
         // 404 = noch nicht erschienen; alles andere sagt nichts darüber aus und zählt als Ausfall
-        if (s.status !== 200 && s.status !== 404) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (HTTP ${s.status})`); merke(url, false, `HTTP ${s.status}`); continue; }
+        if (s.status !== 200 && s.status !== 404) { ausfall(`HTTP ${s.status}`); continue; }
         merke(url, true);
         if (s.status === 200) funde.push(`Neue ${name} ${j} veröffentlicht: ${url} – ${wert} in belege.json und params.js nachtragen.`);
-      } catch (e) { hinweise.push(`Prüfung ${name} ${j} nicht möglich (${grund(e)})`); merke(url, false, grund(e)); }
+      } catch (e) { ausfall(grund(e)); }
     }
   }
   await vendorPruefen(vendor, fetchFn, funde, hinweise, merke, token);
@@ -186,7 +197,10 @@ async function lauf({ belege, jahr, heute = new Date().toISOString().slice(0, 10
   for (const [h, liste] of gescheitert) {
     if (erreicht.has(h)) continue;
     stand[h] = (Number(vorher[h]) || 0) + 1;
-    if (stand[h] >= GRENZE_AUSFAELLE) {
+    // Host mit Belegen oder Verordnungen, für die Zweitquellen in diesem Lauf alles abgedeckt haben: kein Handlungsbedarf
+    const abgedeckt = !ungeprueft.has(h) && !ohneErsatz.has(h) && ersetzt.has(h);
+    if (stand[h] >= GRENZE_AUSFAELLE && abgedeckt) hinweise.push(`${h} ist wiederholt nicht erreichbar, aber alle Belege und neuen Verordnungen dort wurden über Zweitquellen geprüft.`);
+    else if (stand[h] >= GRENZE_AUSFAELLE) {
       // feste Zahl statt Zähler: sonst sieht jeder Lauf wie ein neuer Befund aus und das Issue bekommt jede Woche einen Kommentar
       const ohne = ungeprueft.has(h) ? ` Ohne Prüfung: ${ungeprueft.get(h).join(", ")}.` : "";
       funde.push(`**${h}** ist seit ${GRENZE_AUSFAELLE} Läufen in Folge nicht erreichbar (oder länger).${ohne} Änderungen und neue Verordnungen dort werden nicht erkannt: bitte von Hand prüfen. Zuletzt: ${liste.join("; ")}`);

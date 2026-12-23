@@ -82,16 +82,24 @@ test("Beleg § 22 EStG: Ertragsanteil nach vollendetem Lebensjahr 60–70", () =
 });
 
 test("Zweitquellen: amtlich, anderer Host als die erste Quelle, Zitat enthält die Zahl", () => {
-  const AMTLICH = new Set(["rvrecht.deutsche-rentenversicherung.de", "www.bundesgesundheitsministerium.de"]);
+  const AMTLICH = new Set(["rvrecht.deutsche-rentenversicherung.de", "www.bundesgesundheitsministerium.de", "www.finanzamt.nrw.de", "www.vbl.de"]);
+  // Das Bundesgesetzblatt gibt es nur als PDF; die Wertetabelle der rvRecht führt 2027 noch nicht
+  const AUSNAHME = { bezugsgroesse_2027_monat_bgbl: "www.tk.de" };
   for (const b of B.werte.filter((x) => x.zweit)) {
     const u = new URL(b.zweit.url);
     assert.equal(u.protocol, "https:", b.id);
-    assert.ok(AMTLICH.has(u.host), `${b.id}: ${u.host}`);
-    assert.notEqual(u.host, new URL(b.url).host, b.id);
+    assert.ok(AMTLICH.has(u.host) || AUSNAHME[b.id] === u.host, `${b.id}: ${u.host}`);
+    // PDF-Belege: hier geht es um ein lesbares Format, nicht um einen Ausfall, derselbe Host ist in Ordnung
+    if (!b.manuell) assert.notEqual(u.host, new URL(b.url).host, b.id);
     assert.ok((b.zweit.zitat || b.zitat).includes(b.zweit.zahlImZitat || b.zahlImZitat), b.id);
   }
 });
-test("Belege auf gesetze-im-internet.de haben eine Zweitquelle (Ausnahme: Solidaritätszuschlag)", () => {
-  const ohne = B.werte.filter((b) => new URL(b.url).host === "www.gesetze-im-internet.de" && !b.zweit).map((b) => b.id);
-  assert.deepEqual(ohne, ["soli_freigrenze", "soli_freigrenze_splitting"]);
+test("Belege auf gesetze-im-internet.de und PDF-Belege haben eine Zweitquelle", () => {
+  const ohne = B.werte.filter((b) => (b.manuell || new URL(b.url).host === "www.gesetze-im-internet.de") && !b.zweit).map((b) => b.id);
+  assert.deepEqual(ohne, []);
+});
+test("Zitate der Wertetabellen beginnen mit der Kopfzeile, damit eine Zeile für ein neues Jahr auffällt", () => {
+  const zitat = (id) => B.werte.find((b) => b.id === id).zweit.zitat;
+  assert.match(zitat("rentenwert_2026_verordnung"), /^Zeitraum \| Aktueller Rentenwert \| 01\.07\.2026/);
+  assert.match(zitat("bezugsgroesse_2026_monat"), /^20 vom Hundert vom monatlichen Wert \| 2026/);
 });

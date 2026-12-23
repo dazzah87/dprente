@@ -354,7 +354,12 @@
    "wert": 20350,
    "zahlImZitat": "20 350",
    "zitat": "20 350 Euro",
-   "url": "https://www.gesetze-im-internet.de/solzg_1995/__3.html"
+   "url": "https://www.gesetze-im-internet.de/solzg_1995/__3.html",
+   "zweit": {
+    "url": "https://www.finanzamt.nrw.de/steuerinfos/unternehmen/lohnsteuer-fuer-arbeitgebende/lohnsteuer-fuer-arbeitgebende",
+    "zahlImZitat": "20.350",
+    "zitat": "2026 | 1.692,83 Euro | 20.350 Euro | 3.391,67 Euro | 40.700 Euro | Auch in den Fällen, in denen Sie die Lohnsteuer pauschalieren"
+   }
   },
   {
    "id": "ba_2023",
@@ -414,7 +419,7 @@
    "zweit": {
     "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/awert_bzgr.html",
     "zahlImZitat": "3.955",
-    "zitat": "2026 | 47.460 | 3.955"
+    "zitat": "20 vom Hundert vom monatlichen Wert | 2026 | 47.460 | 3.955"
    }
   },
   {
@@ -425,7 +430,12 @@
    "zitat": "Umgerechnet auf den Monat ergeben sich 4 130 Euro.",
    "url": "https://www.recht.bund.de/bgbl/1/2026/387/regelungstext.pdf?__blob=publicationFile&v=1",
    "manuell": "PDF des Bundesgesetzblatts, als Text nicht lesbar",
-   "hinweis": "§ 1 Sozialversicherungsrechengrößen-Verordnung 2027, BGBl. 2026 I Nr. 387 vom 18.12.2026 (Ausfertigung 18.12.2026): „Die Bezugsgröße nach § 18 des Vierten Buches Sozialgesetzbuch für das Jahr 2027 beträgt 49 560 Euro. Umgerechnet auf den Monat ergeben sich 4 130 Euro.“ Geöffnet am 2026-12-19; Seite: https://www.recht.bund.de/bgbl/1/2026/387/VO.html"
+   "hinweis": "§ 1 Sozialversicherungsrechengrößen-Verordnung 2027, BGBl. 2026 I Nr. 387 vom 18.12.2026 (Ausfertigung 18.12.2026): „Die Bezugsgröße nach § 18 des Vierten Buches Sozialgesetzbuch für das Jahr 2027 beträgt 49 560 Euro. Umgerechnet auf den Monat ergeben sich 4 130 Euro.“ Geöffnet am 2026-12-19; Seite: https://www.recht.bund.de/bgbl/1/2026/387/VO.html",
+   "zweit": {
+    "url": "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/sv-rechengroessen-2027-2227000",
+    "zahlImZitat": "4.130",
+    "zitat": "KV/PV/RV/ALV | 4.130 | 3.955"
+   }
   },
   {
    "id": "bezugsgroesse_2027_monat",
@@ -475,7 +485,11 @@
    "zahlImZitat": "0,3",
    "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
    "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35",
-   "manuell": "PDF der VBL, als Text nicht lesbar"
+   "manuell": "PDF der VBL, als Text nicht lesbar",
+   "zweit": {
+    "url": "https://www.vbl.de/de/berechnung",
+    "zitat": "mindert sich die Betriebsrente für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent."
+   }
   },
   {
    "id": "vbl_abschlag_max",
@@ -484,7 +498,11 @@
    "zahlImZitat": "10,8",
    "zitat": "Die Betriebsrente mindert sich für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent.",
    "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35",
-   "manuell": "PDF der VBL, als Text nicht lesbar"
+   "manuell": "PDF der VBL, als Text nicht lesbar",
+   "zweit": {
+    "url": "https://www.vbl.de/de/berechnung",
+    "zitat": "mindert sich die Betriebsrente für jeden Monat, für den der Zugangsfaktor nach § 77 SGB VI herabgesetzt ist, um 0,3 Prozent, höchstens jedoch um insgesamt 10,8 Prozent."
+   }
   },
   {
    "id": "splitting",
@@ -503,7 +521,12 @@
    "wert": 40700,
    "zahlImZitat": "40 700",
    "zitat": "in den Fällen des § 32a Absatz 5 und 6 des Einkommensteuergesetzes 40 700 Euro",
-   "url": "https://www.gesetze-im-internet.de/solzg_1995/__3.html"
+   "url": "https://www.gesetze-im-internet.de/solzg_1995/__3.html",
+   "zweit": {
+    "url": "https://www.finanzamt.nrw.de/steuerinfos/unternehmen/lohnsteuer-fuer-arbeitgebende/lohnsteuer-fuer-arbeitgebende",
+    "zahlImZitat": "40.700",
+    "zitat": "2026 | 1.692,83 Euro | 20.350 Euro | 3.391,67 Euro | 40.700 Euro | Auch in den Fällen, in denen Sie die Lohnsteuer pauschalieren"
+   }
   }
  ],
  "tabellen": {

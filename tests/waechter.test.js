@@ -301,3 +301,25 @@ test("Workflow: Issue nur auf main, Bericht steht auch im Log", () => {
 test("norm(): zerlegte Umlaute (u + Trema) gelten als derselbe Buchstabe", () => {
   assert.equal(W.norm("fu\u0308nften Kind"), W.norm("fünften Kind"));
 });
+
+// Ausfall ohne Lücke: alles über Zweitquellen geprüft, neue Verordnungen über die Wertetabellen der rvRecht
+const RV = "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/07_AktuelleWerte/A-C/";
+const mitTabellen = (...namen) => ({ werte: namen.map((n) => ({ id: n, url: GII + n, zitat: "Wert 1,0", zahlImZitat: "1,0", zweit: { url: `${RV}${n}.html` } })) });
+test("Ausfall ist nur ein Hinweis, wenn Zweitquellen alles abdecken, auch neue Verordnungen", async () => {
+  const lauf = (belege) => W.lauf({ belege, jahr: 2026, vorher: { "www.gesetze-im-internet.de": 5 }, fetchFn: nurZweit("Wert 1,0") });
+  const voll = await lauf(mitTabellen("awert_aktrtwt", "awert_bzgr"));
+  assert.deepEqual(voll.funde, []);
+  assert.ok(voll.hinweise.some((h) => /www\.gesetze-im-internet\.de.*Zweitquellen/.test(h)));
+  assert.equal(voll.stand["www.gesetze-im-internet.de"], 6, "Zähler läuft weiter");
+  const luecke = await lauf(mitTabellen("awert_aktrtwt"));
+  assert.equal(luecke.funde.length, 1, "Bezugsgröße nicht abgedeckt: weiter ein Fund");
+  assert.match(luecke.funde[0], /neue Verordnungen/);
+  const beideWeg = await W.lauf({ belege: mitTabellen("awert_aktrtwt", "awert_bzgr"), jahr: 2026, vorher: { "www.gesetze-im-internet.de": 5 }, fetchFn: async () => { throw new Error("offline"); } });
+  assert.match(beideWeg.funde[0], /Ohne Prüfung: awert_aktrtwt, awert_bzgr\./);
+});
+test("Beleg mit manuell und Zweitquelle wird automatisch über die Zweitquelle geprüft", async () => {
+  const werte = [{ id: "m", url: "https://a.example/m.pdf", zitat: "Wert 1,0", zahlImZitat: "1,0", manuell: "PDF", zweit: { url: DRV } }];
+  const erg = await W.lauf({ belege: { werte }, jahr: 2026, fetchFn: async (url) => (url === DRV ? ANTWORT(200, "Wert 1,0") : ANTWORT(404)) });
+  assert.deepEqual(erg.umfang, { gesamt: 1, geprueft: 1, manuell: 0, zweit: 1 });
+  assert.deepEqual([erg.funde, erg.hinweise], [[], []]);
+});
