@@ -330,7 +330,7 @@ summary:focus{outline:none}
 .paar h3{margin:0 0 4px}
 .paar-zahl{margin:0;font-size:1.15rem}
 .paar-zahl b{font-size:1.6rem;color:var(--stark)}
-.aktionen{margin-top:14px}
+.aktionen{margin:0}
 .aktionen button{font-size:15px;min-height:44px}
 .banner.erinnerung{font-size:14px;padding:6px 12px;margin-bottom:8px;gap:6px 12px}
 .banner.erinnerung button{min-height:40px;padding:4px 12px;font-size:14px}
