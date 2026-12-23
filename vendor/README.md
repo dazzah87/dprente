@@ -9,7 +9,7 @@ Nur für „Renteninformation einlesen“. Werden erst beim ersten Einlesen gela
 | `tesseract-core/` | tesseract.js-core (nur LSTM-Varianten `*-lstm.wasm.js`) | 7.0.0 | Apache-2.0 |
 | `tessdata/` | @tesseract.js-data/deu (`4.0.0_best_int/deu.traineddata.gz`, nur LSTM) | 1.0.0 | Apache-2.0 |
 
-Die Dateien sind unverändert aus den npm-Paketen kopiert. Aktualisieren: Pakete mit `npm pack` holen, Dateien ersetzen, Version hier und in `version.js` erhöhen. Der Quellen-Wächter (`scripts/quellen-waechter.js`) liest die Tabelle oben und meldet wöchentlich neuere Versionen auf npm und Sicherheitsmeldungen zur eingebauten Version; die Spalte „Version“ muss deshalb stimmen.
+Die Dateien sind unverändert aus den npm-Paketen kopiert. Aktualisieren: Pakete mit `npm pack` holen, Dateien ersetzen, dann die Version in der Tabelle oben und im Cache-Namen `VENDOR` in `sw.js` eintragen, die Prüfsummen unten erneuern und die App-Version in `version.js` erhöhen. Der Quellen-Wächter (`scripts/quellen-waechter.js`) liest die Tabelle oben und meldet wöchentlich neuere Versionen auf npm und Sicherheitsmeldungen zur eingebauten Version; die Spalte „Version“ muss deshalb stimmen.
 
 ## Prüfsummen (SHA-256)
 

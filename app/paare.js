@@ -38,7 +38,7 @@ $("verheiratet").addEventListener("change", () => {
   paar();
 });
 $("partner-weg").addEventListener("click", () => {
-  personen[1] = null; verheiratet = false; try { localStorage.removeItem(KEY2); localStorage.removeItem(VKEY); } catch { /* */ }
+  personen[1] = null; verheiratet = false; try { for (const k of [KEY2, VKEY, RIKEY + 1]) localStorage.removeItem(k); } catch { /* */ }
   aktiv = 0; profil = personen[0]; formFuellen(); idx = 0; render(); $("partner-neu").focus();
 });
 // Ergebnis zur Regelaltersgrenze für eine Person, oder null, wenn Angaben fehlen

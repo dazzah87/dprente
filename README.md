@@ -6,10 +6,58 @@ Gesetzliche Rente auf einen Blick: Brutto und Netto bei Regelaltersgrenze, früh
 
 **App:** https://dazzah87.github.io/dprente/
 
+## Was die App kann
+- Netto und Brutto bei Regelaltersgrenze, mit Kranken- und Pflegeversicherung (gesetzlich oder privat) und Steuer.
+- Früher oder später in Rente: ab wann möglich, Abschlag oder Zuschlag, Unterschied im Monat.
+- Betriebsrenten, VBL, Riester, Rürup und private Renten mitrechnen.
+- Paare: gemeinsames Netto, auf Wunsch mit gemeinsamer Steuererklärung.
+- Renteninformation einlesen (PDF oder Foto), Zusammenfassung drucken, Erinnerung in den Kalender.
+
+Nicht berechnet werden künftige Rentenerhöhungen, Inflation, freiwillige gesetzliche Krankenversicherung und die Höhe des Solidaritätszuschlags.
+
 ## Starten
-- iPhone/iPad: Link in Safari öffnen, Teilen → „Zum Home-Bildschirm“. Läuft danach offline.
-- Lokal: `python3 -m http.server` in diesem Ordner, dann http://localhost:8000 öffnen.
-- Tests: `node --test --experimental-test-coverage tests/*.test.js` und `node tests/e2e.js` (Browser). Beide laufen bei jedem Push automatisch (GitHub Actions, Browser-Test mit Chromium und Barrierefreiheits-Prüfung mit axe-core für WCAG 2.1 AA, hell und dunkel). Lokal braucht der Browser-Test `playwright` und `axe-core`. Die Actions sind auf Commit-SHAs festgelegt.
+- iPhone/iPad: Link in Safari öffnen, Teilen → „Zum Home-Bildschirm“. Läuft danach offline; das Einlesen erst, wenn es für PDF bzw. Foto einmal mit Internet benutzt wurde.
+- Lokal: `python3 -m http.server` in diesem Ordner, dann http://localhost:8000 öffnen. Es gibt keinen Build-Schritt.
+
+## Aufbau
+| Datei | Aufgabe |
+|---|---|
+| `params.js` | alle Rechenwerte, jeder mit Status und Quelle |
+| `belege.json` | wörtliches Zitat und Adresse zu jedem Rechenwert |
+| `calc.js` | reine Rechenfunktionen, ohne Oberfläche |
+| `util.js` | Eingaben prüfen, Zahlen, Datum, CSV |
+| `index.html`, `styles.css`, `app/`, `app.js` | Oberfläche; rechnet nichts selbst |
+| `einlesen.js`, `vendor/` | Renteninformation einlesen, Bibliotheken selbst gehostet |
+| `faq.js` | Fragen und Antworten, Schritt-für-Schritt-Wege |
+| `sw.js`, `version.js` | Offline-Betrieb und Updates |
+| `scripts/quellen-waechter.js` | wöchentliche Prüfung der Quellen |
+| `tests/` | Rechen-, Beleg-, Sicherheits- und Browser-Tests |
+
+Alle Regeln im Einzelnen (Rechenannahmen, Oberfläche, Versionierung, jährliche Pflege) stehen in [CLAUDE.md](CLAUDE.md).
+
+## Testen
+Node.js 20 oder neuer (GitHub Actions nutzt 26).
+
+```sh
+# Rechnung, Belege, Sicherheit, Quellen-Wächter
+node --test tests/*.test.js
+
+# Browser-Test (iPhone und Desktop, Barrierefreiheit nach WCAG 2.1 AA)
+npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4.14.1
+npx playwright install chromium
+node tests/e2e.js
+```
+
+Beide laufen bei jedem Push automatisch. `calc.js` und `util.js` müssen dabei zu 100 % der Zeilen und mindestens 95 % der Zweige abgedeckt sein.
+
+## Mitmachen
+Fehler und Ideen bitte als [Issue](https://github.com/dazzah87/dprente/issues), ohne eigene Rentendaten. Sicherheitslücken nur privat melden, siehe [SECURITY.md](SECURITY.md).
+
+Einen Rechenwert ändern:
+1. Quelle öffnen. Ein Suchergebnis reicht nicht.
+2. Zitat und Adresse in `belege.json` eintragen.
+3. Wert in `params.js` ändern. Entwürfe bekommen den Status `entwurf` und werden nicht verrechnet.
+4. Tests laufen lassen. Sie schlagen fehl, wenn Wert und Beleg nicht zusammenpassen.
 
 ## Daten
 Eingaben aus der Renteninformation der DRV (von Hand oder per „Renteninformation einlesen“: PDF-Text oder Foto mit Texterkennung, beides nur im Browser, Werte erst nach Bestätigung) oder dem CSV-Export der Digitalen Rentenübersicht (rentenuebersicht.de, Login mit Online-Ausweis + Steuer-ID). Gespeichert wird nur im Browser (localStorage), auch die Angaben einer Partnerin oder eines Partners. Zusammenfassung zum Drucken/als PDF und Kalender-Erinnerung (.ics) entstehen auf dem Gerät. Es gibt keinen Server und keine Weitergabe.
@@ -35,4 +83,4 @@ Lücken bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 Orientierung, keine Rentenauskunft. Verbindlich ist die Rentenauskunft der DRV.
 
 ## Lizenz
-Code: [MIT](LICENSE). Bibliotheken zum Einlesen in `vendor/` (pdf.js, Tesseract.js, deutsches Sprachmodell): Apache-2.0, siehe [vendor/README.md](vendor/README.md). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten amtlichen Quellen.
+Code: [MIT](LICENSE). Bibliotheken zum Einlesen in `vendor/` (pdf.js, Tesseract.js, deutsches Sprachmodell): Apache-2.0, siehe [vendor/README.md](vendor/README.md). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten Quellen.

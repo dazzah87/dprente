@@ -40,10 +40,10 @@ let rueckTimer = null;
 $("loeschen-ja").addEventListener("click", () => {
   $("loeschen-frage").hidden = true;
   const vorher = {};
-  try { for (const k of [KEY, KEY2, VKEY]) vorher[k] = localStorage.getItem(k); } catch { /* */ }
+  try { for (const k of [KEY, KEY2, VKEY, RIKEY + 0, RIKEY + 1]) vorher[k] = localStorage.getItem(k); } catch { /* */ }
   personen[1] = null; aktiv = 0; profil = { ...BEISPIEL }; personen[0] = profil; istBeispiel = true;
   verheiratet = false;
-  try { for (const k of [KEY, KEY2, VKEY]) localStorage.removeItem(k); } catch { /* */ }
+  try { for (const k of [KEY, KEY2, VKEY, RIKEY + 0, RIKEY + 1]) localStorage.removeItem(k); } catch { /* */ }
   formFuellen(); idx = 0; render(); erinnerungen();
   const z = $("geloescht"); z.hidden = false; $("rueckgaengig").focus();
   clearTimeout(rueckTimer); rueckTimer = setTimeout(() => { z.hidden = true; }, 15000);
