@@ -323,3 +323,9 @@ test("Beleg mit manuell und Zweitquelle wird automatisch über die Zweitquelle g
   assert.deepEqual(erg.umfang, { gesamt: 1, geprueft: 1, manuell: 0, zweit: 1 });
   assert.deepEqual([erg.funde, erg.hinweise], [[], []]);
 });
+test("Workflow: Läufe höchstens 5 Tage auseinander, sonst löscht GitHub den Ausfall-Zähler im Cache (nach 7 Tagen ohne Zugriff)", () => {
+  const yml = require("fs").readFileSync(require("path").join(__dirname, "../.github/workflows/quellen-waechter.yml"), "utf8");
+  const tage = yml.match(/cron: "\d+ \d+ \* \* ([\d,]+)"/)[1].split(",").map(Number).sort();
+  const abstaende = tage.map((t, i) => (i + 1 < tage.length ? tage[i + 1] : tage[0] + 7) - t);
+  assert.ok(Math.max(...abstaende) <= 5, `Abstände in Tagen: ${abstaende.join(", ")}`);
+});

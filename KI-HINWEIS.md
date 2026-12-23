@@ -6,7 +6,7 @@ dpRente wurde mit Unterstützung von **Claude**, einem KI-Modell von Anthropic, 
 - **Keine erfundenen Werte.** Jeder Rechenwert steht nur in `params.js`, mit Status und Quelle. Für jeden Wert gibt es in `belege.json` ein **wörtliches Zitat** aus einer geöffneten amtlichen Quelle (Gesetze im Internet, Deutsche Rentenversicherung, BMG, Bundesregierung).
 - **Tests erzwingen das.** `tests/belege.test.js` schlägt fehl, wenn ein Wert in `params.js` vom Beleg abweicht, ein Zitat die Zahl nicht enthält oder ein Wert ohne Beleg dasteht.
 - **Entwürfe werden nicht verrechnet.** Geplante Gesetzesänderungen werden nur angezeigt.
-- **Quellen-Wächter.** Eine wöchentliche GitHub Action prüft, ob die Zitate noch an der Quelle stehen, und meldet Abweichungen als Issue. Sie ändert keine Werte.
+- **Quellen-Wächter.** Eine GitHub Action prüft zweimal pro Woche, ob die Zitate noch an der Quelle stehen, und meldet Abweichungen als Issue. Sie ändert keine Werte.
 - **Regeln für die KI** stehen in `CLAUDE.md`.
 
 ## Was die KI nicht bekommt

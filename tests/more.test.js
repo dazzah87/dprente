@@ -208,12 +208,11 @@ test("params.js: jeder Wert mit Status hat eine Quelle, Entwürfe sind markiert"
     for (const [k, v] of Object.entries(o)) if (k !== "quelle") walk(v, pfad + "." + k);
   };
   walk(P, "P");
-  assert.equal(P.pv.kinderlosZuschlagEntwurf.status, "entwurf");
   assert.equal(P.steuer.grundfreibetragEntwurf.status, "entwurf");
 });
-test("params.js: Jahreslisten (Tarife, Bezugsgrößen) aufsteigend nach Jahr, je mindestens ein gültiger Eintrag", () => {
+test("params.js: Jahreslisten (Tarife, Bezugsgrößen, Zusatzbeitrag, Zuschlag für Kinderlose) aufsteigend nach Jahr, je mindestens ein gültiger Eintrag", () => {
   // jahresWert() nimmt den letzten passenden Eintrag der Liste: das stimmt nur bei aufsteigender Reihenfolge
-  for (const [name, liste] of [["steuer.tarife", P.steuer.tarife], ["versorgung.bezugsgroessen", P.versorgung.bezugsgroessen]]) {
+  for (const [name, liste] of [["steuer.tarife", P.steuer.tarife], ["versorgung.bezugsgroessen", P.versorgung.bezugsgroessen], ["kv.zusatzDurchschnitt", P.kv.zusatzDurchschnitt], ["pv.kinderlosZuschlaege", P.pv.kinderlosZuschlaege]]) {
     assert.ok(liste.length >= 1 && liste.some((e) => e.status !== "entwurf"), name + ": kein gültiger Eintrag");
     for (let i = 1; i < liste.length; i++) assert.ok(liste[i].jahr > liste[i - 1].jahr, `${name}.${i}: Jahr ${liste[i].jahr} nicht nach ${liste[i - 1].jahr}`);
   }
@@ -471,8 +470,7 @@ test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js
   const de = (x, d = 2) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: d });
   const proz = (x) => de(x * 100) + " %", pkt = (x) => de(x * 100) + " Punkte", euro2 = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 2 });
   const verboten = new Set([
-    proz(P.kv.allgemein.wert), proz(P.pv.satz.wert), proz(P.pv.satz.wert + P.pv.kinderlosZuschlag.wert),
-    pkt(P.pv.kinderlosZuschlag.wert), pkt(P.pv.kinderlosZuschlagEntwurf.wert), pkt(P.pv.abschlagJeKind.wert),
+    proz(P.kv.allgemein.wert), proz(P.pv.satz.wert), ...P.pv.kinderlosZuschlaege.flatMap((z) => [proz(P.pv.satz.wert + z.wert), pkt(z.wert)]), pkt(P.pv.abschlagJeKind.wert),
     proz(P.zugangsfaktor.proMonatFrueher), proz(P.zugangsfaktor.proMonatSpaeter), de(P.zugangsfaktor.proMonatFrueher, 3), de(P.zugangsfaktor.proMonatSpaeter, 3),
     proz(P.versorgung.vblAbschlagHoechstens.wert), ...P.versorgung.bezugsgroessen.map((b) => euro2(b.wert / P.versorgung.anteilBezugsgroesse.wert)),
     ...P.rentenwerte.map((r) => euro2(r.wert)), ...P.kv.zusatzDurchschnitt.map((z) => proz(z.wert)),
@@ -597,6 +595,30 @@ test("jahresWert(): neuester Eintrag bis zum Jahr, Entwurf zählt nie, vor dem e
     assert.equal(C.tarif(2027).jahr, 2026);
     assert.equal(C.est(20000, 2027), C.est2026(20000));
   } finally { t.pop(); }
+});
+
+test("Zusatzbeitrag im Entwurf wird nicht verrechnet", () => {
+  const l = P.kv.zusatzDurchschnitt;
+  l.push({ jahr: 2028, wert: 0.05, status: "entwurf" });
+  try { assert.equal(C.zusatzDurchschnitt(2028).jahr, 2027); } finally { l.pop(); }
+});
+test("Zuschlag für Kinderlose nach Jahr: Entwurf zählt nie, nach der Verkündung genügt der Status, vorher gilt der alte Wert", () => {
+  const { bauen } = require("../faq.js");
+  const fall = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [] };
+  const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+  const satz = (heute) => Math.round(C.rechne({ ...fall, heute }, mi).pvSatz * 1e4) / 1e4;
+  const neu = P.pv.kinderlosZuschlaege.find((z) => z.jahr === 2027), status = neu.status;
+  try {
+    neu.status = "entwurf";
+    assert.equal(satz("2027-01-01"), 0.042);
+    assert.equal(bauen(2027).W.pvOhne, "4,2 %");
+    neu.status = "gesetz";
+    assert.equal(satz("2026-12-31"), 0.042);
+    assert.equal(satz("2027-01-01"), 0.045);
+    assert.match(C.rechne({ ...fall, heute: "2027-01-01" }, mi).pvText, /kinderlos: 3,6 % \+ 0,9 Punkte/);
+    assert.equal(C.rechne({ ...fall, heute: "2027-01-01", kinder: ["1998"] }, mi).pvSatz, P.pv.satz.wert);
+    assert.equal(bauen(2027).W.pvOhne, "4,5 %", "FAQ und Hinweis rechnen mit demselben Jahr");
+  } finally { neu.status = status; }
 });
 
 test("Hilfetexte nach Jahr: Freibetrag Betriebsrenten 2026 = 197,75 €, ab 2027 = 206,50 € (gleiche Regel wie die Rechnung)", () => {

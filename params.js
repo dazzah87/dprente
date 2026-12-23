@@ -115,8 +115,12 @@
     pv: {
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
       rentnerTraegtAllein: { status: "gesetz", quelle: Q.sgb11_59, quelle2: Q.tk, hinweis: "§ 59 Abs. 1 Satz 1 SGB XI: „die Beiträge aus der Rente der gesetzlichen Rentenversicherung sind von dem Mitglied allein zu tragen“." },
-      kinderlosZuschlag: { wert: 0.006, abAlter: 23, status: "gesetz", quelle: Q.sgb11 },
-      kinderlosZuschlagEntwurf: { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok, hinweis: "Pflegeneuordnungsgesetz (PNOG): Bundestag 11.12.2026 beschlossen; bis zur Verkündung im Bundesgesetzblatt Entwurf, wird nicht verrechnet. Kinderlose dann 4,5 % statt 4,2 %." },
+      // Zuschlag für Kinderlose nach Jahr (calc.js jahresWert): gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf.
+      // Nach der Verkündung im BGBl.: Beleg mit neuem Zitat eintragen, dann hier Status und Quelle ändern.
+      kinderlosZuschlaege: [
+        { jahr: 2026, wert: 0.006, abAlter: 23, status: "gesetz", quelle: Q.sgb11 },
+        { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok, hinweis: "Pflegeneuordnungsgesetz (PNOG): Bundestag 11.12.2026 beschlossen; bis zur Verkündung im Bundesgesetzblatt Entwurf, wird nicht verrechnet. Kinderlose dann 4,5 % statt 4,2 %." },
+      ],
       abschlagJeKind: { wert: 0.0025, abKind: 2, bisKind: 5, unterAlter: 25, status: "gesetz", quelle: Q.sgb11 },
     },
 

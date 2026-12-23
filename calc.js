@@ -92,11 +92,10 @@
   /** Tarif 2026 (wie bisher, für Tests und Vergleiche). */
   const est2026 = (zvE) => est(zvE, 2026);
 
-  /** Durchschnittlicher KV-Zusatzbeitrag (BMG) für das Jahr, sonst der letzte bekannte. */
-  function zusatzDurchschnitt(jahr) {
-    const l = P.kv.zusatzDurchschnitt;
-    return l.filter((z) => z.jahr <= jahr).pop() || l[0];
-  }
+  /** Durchschnittlicher KV-Zusatzbeitrag (BMG) für das Jahr, sonst der letzte bekannte (Entwürfe zählen nie). */
+  const zusatzDurchschnitt = (jahr) => jahresWert(P.kv.zusatzDurchschnitt, jahr);
+  /** PV-Zuschlag für Kinderlose (§ 55 Abs. 3 SGB XI) für das Jahr, dieselbe Regel. */
+  const kinderlosZuschlag = (jahr) => jahresWert(P.pv.kinderlosZuschlaege, jahr);
 
   /** Kind als Geburtsjahr (1998) oder Monat und Jahr („03.1998“ bzw. „1998-03“) → { y, m } (m = 0: Monat unbekannt). */
   function kindLesen(k) {
@@ -108,12 +107,15 @@
   }
   const punkte = (x) => (x * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Punkte";
 
-  /** PV-Satz bei Rentenbeginn (§ 55 SGB XI). Abschlag für das 2. bis 5. Kind „bis zum Ablauf des Monats, in dem das
+  /** PV-Satz bei Rentenbeginn (§ 55 SGB XI), Zuschlag für Kinderlose nach dem heutigen Jahr. Abschlag für das 2. bis 5. Kind „bis zum Ablauf des Monats, in dem das
    *  jeweilige Kind das 25. Lebensjahr vollendet hat“. Ohne Geburtsmonat vorsichtig: nur bis Januar des Jahres mit 25. */
   function pvSatz(profil, beginnMi) {
     const pv = P.pv, aj = pv.abschlagJeKind;
     const kinder = (profil.kinder || []).map(kindLesen).filter((k) => k.y > 1900 && k.m >= 0 && k.m <= 12).sort((a, b) => a.y - b.y || a.m - b.m);
-    if (!kinder.length) return { satz: pv.satz.wert + pv.kinderlosZuschlag.wert, text: `kinderlos: ${pct(pv.satz.wert, 1)} + ${punkte(pv.kinderlosZuschlag.wert)}`, abschlagBis: null };
+    if (!kinder.length) {
+      const zuschlag = kinderlosZuschlag(parse(profil.heute).y).wert;
+      return { satz: pv.satz.wert + zuschlag, text: `kinderlos: ${pct(pv.satz.wert, 1)} + ${punkte(zuschlag)}`, abschlagBis: null };
+    }
     let abz = 0, bis = null;
     kinder.forEach((k, i) => {
       const nr = i + 1, ende = mIdx(k.y + aj.unterAlter, k.m || 1);
@@ -399,7 +401,7 @@
     return w;
   }
 
-  const api = { grenzen, paarSteuer, paarWerte, regelErgebnis, vergleich, alterBei, fuerRechnung, freibetragKV, rechne, szenarien, breakEven, est, est2026, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  const api = { grenzen, paarSteuer, paarWerte, regelErgebnis, vergleich, alterBei, fuerRechnung, freibetragKV, rechne, szenarien, breakEven, est, est2026, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, kinderlosZuschlag, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

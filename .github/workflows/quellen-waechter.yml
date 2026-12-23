@@ -1,7 +1,8 @@
 name: Quellen-Wächter
 on:
   schedule:
-    - cron: "17 6 * * 1"   # jeden Montag 06:17 UTC
+    # Montag und Donnerstag 06:17 UTC: GitHub löscht den Zähler im Cache nach 7 Tagen ohne Zugriff, ein wöchentlicher Lauf käme zu spät
+    - cron: "17 6 * * 1,4"
   workflow_dispatch:
 permissions:
   contents: read
