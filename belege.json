@@ -61,11 +61,10 @@
    "pfad": "rentenartfaktor.wert",
    "wert": 1.0,
    "zahlImZitat": "1,0",
-   "zitat": "Renten wegen Alters: 1,0 (Tabelle § 67 SGB VI)",
+   "zitat": "Renten wegen Alters | 1,0",
    "url": "https://www.gesetze-im-internet.de/sgb_6/__67.html",
    "zweit": {
-    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0051_75/0067/0067_2002_01_01.html",
-    "zitat": "Renten wegen Alters | 1,0"
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0051_75/0067/0067_2002_01_01.html"
    }
   },
   {
@@ -172,11 +171,10 @@
    "pfad": "allgemeineWartezeit.jahre",
    "wert": 5,
    "zahlImZitat": "fünf",
-   "zitat": "allgemeine Wartezeit von fünf Jahren",
+   "zitat": "allgemeinen Wartezeit von fünf Jahren",
    "url": "https://www.gesetze-im-internet.de/sgb_6/__50.html",
    "zweit": {
-    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0050/0050_2012_01_01.html",
-    "zitat": "allgemeinen Wartezeit von fünf Jahren"
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/01_Sozialgesetzbuch/06_SGB_VI/pp_0026_50/0050/0050_2012_01_01.html"
    }
   },
   {
@@ -363,11 +361,10 @@
    "pfad": "steuer.besteuerungsanteil.basisWert",
    "wert": 0.825,
    "zahlImZitat": "82,5",
-   "zitat": "2023: 82,5",
+   "zitat": "2023 | 82,5",
    "url": "https://www.gesetze-im-internet.de/estg/__22.html",
    "zweit": {
-    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0022/0022_2027_01_01.html",
-    "zitat": "2023 | 82,5"
+    "url": "https://rvrecht.deutsche-rentenversicherung.de/SharedDocs/rvRecht/05_Normen_und_Vertraege/02_C-K/EStG/0022/0022_2027_01_01.html"
    }
   },
   {
