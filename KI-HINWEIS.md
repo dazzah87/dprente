@@ -3,7 +3,7 @@
 dpRente wurde mit Unterstützung von **Claude**, einem KI-Modell von Anthropic, entwickelt. Code, Tests, Texte, Logo und Dokumentation sind im Dialog mit dem Betreiber entstanden. Commits, an denen Claude beteiligt war, tragen die Zeile `Co-Authored-By: Claude …`.
 
 ## Wie Fehler durch KI vermieden werden
-- **Keine erfundenen Werte.** Jeder Rechenwert steht nur in `params.js`, mit Status und Quelle. Für jeden Wert gibt es in `belege.json` ein **wörtliches Zitat** aus einer geöffneten amtlichen Quelle (Gesetze im Internet, Deutsche Rentenversicherung, BMG, Bundesregierung).
+- **Keine erfundenen Werte.** Jeder Rechenwert steht nur in `params.js`, mit Status und Quelle. Für jeden Wert gibt es in `belege.json` ein **wörtliches Zitat** aus einer geöffneten Quelle: Gesetz oder Behörde, vereinzelt eine Krankenkasse (AOK, TK) oder die VBL-Satzung.
 - **Tests erzwingen das.** `tests/belege.test.js` schlägt fehl, wenn ein Wert in `params.js` vom Beleg abweicht, ein Zitat die Zahl nicht enthält oder ein Wert ohne Beleg dasteht.
 - **Entwürfe werden nicht verrechnet.** Geplante Gesetzesänderungen werden nur angezeigt.
 - **Quellen-Wächter.** Eine wöchentliche GitHub Action prüft, ob die Zitate noch an der Quelle stehen, und meldet Abweichungen als Issue. Sie ändert keine Werte.
