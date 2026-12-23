@@ -282,7 +282,9 @@ srv.listen(0, async () => {
       ok(ics.split("\r\n").every((z) => Buffer.byteLength(z) <= 75) && /\r\n /.test(ics), "Kalender: lange Zeilen nach RFC 5545 gefaltet");
       ok(dl.suggestedFilename() === "dprente-erinnerungen.ics" && (ics.match(/BEGIN:VEVENT/g) || []).length === 3 && ics.includes(`DTSTART;VALUE=DATE:${juli}`) && ics.includes("RRULE:FREQ=YEARLY") && ics.includes("\r\n"), "Kalender: .ics mit Rentenwert-Termin und je Person einem Termin für die Renteninformation");
       await p.click('#p-wahl-blick button[data-p="1"]');
+      await p.evaluate(() => localStorage.setItem("dprente.erinnerung.ri1", "2025-01-15"));
       await p.click("#partner-weg");
+      ok((await p.evaluate(() => localStorage.getItem("dprente.erinnerung.ri1"))) === null, "Paare: Partner/in entfernen löscht auch das Datum der ausgeblendeten Erinnerung");
       ok(await p.isHidden("#paar") && (await p.textContent("#h-wer")) === "Ihre Rente" && (await p.evaluate(() => localStorage.getItem("dprente.profil2.v1") || localStorage.getItem("dprente.paar.verheiratet"))) === null, "Paare: Partner/in entfernen löscht die Angaben");
       // Meine Angaben löschen: erst Rückfrage, dann löschen, „Rückgängig“ holt alles zurück
       await p.evaluate(() => { document.getElementById("d-box").open = true; });
@@ -291,9 +293,13 @@ srv.listen(0, async () => {
       ok(await p.isVisible("#loeschen-frage") && (await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === vorLoeschen, "Löschen: erst eine Rückfrage, noch nichts gelöscht");
       await p.click("#loeschen-nein");
       ok(await p.isHidden("#loeschen-frage") && (await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === vorLoeschen, "Löschen: Abbrechen lässt alles stehen");
+      const riDaten = () => p.evaluate(() => [0, 1].map((i) => localStorage.getItem("dprente.erinnerung.ri" + i)).join());
+      await p.evaluate(() => { localStorage.setItem("dprente.erinnerung.ri0", "2025-01-15"); localStorage.setItem("dprente.erinnerung.ri1", "2025-02-15"); });
       await p.click("#reset"); await p.click("#loeschen-ja");
+      ok((await riDaten()) === ",", "Löschen: auch das Datum ausgeblendeter Erinnerungen ist weg");
       ok((await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === null && await p.isVisible("#geloescht") && await p.isVisible("#beispiel"), "Löschen: nach „Ja, löschen“ weg, Beispielwerte und „Rückgängig“ sichtbar");
       await p.click("#rueckgaengig");
+      ok((await riDaten()) === "2025-01-15,2025-02-15", "Löschen: „Rückgängig“ stellt auch ausgeblendete Erinnerungen wieder her");
       ok((await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === vorLoeschen && await p.isHidden("#geloescht") && await p.isHidden("#beispiel") && (await p.inputValue("#ri_anwartschaft")).startsWith("1.250"), "Löschen: „Rückgängig“ stellt die Angaben wieder her");
       ok(errs.length === 0, "Erweiterungen: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
