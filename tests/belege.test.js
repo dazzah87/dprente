@@ -7,7 +7,7 @@ const C = require("../calc.js");
 const B = require("../belege.json");
 
 const fbKV = (jahr) => Math.round((C.bezugsgroesse(jahr) / P.versorgung.anteilBezugsgroesse.wert) * 100) / 100;
-const BER = { pvKinderlos: Math.round((P.pv.satz.wert + P.pv.kinderlosZuschlag.wert) * 1e4) / 1e4, freibetragKV2026: fbKV(2026), freibetragKV2027: fbKV(2027) };
+const BER = { pvKinderlos: Math.round((P.pv.satz.wert + C.jahresWert(P.pv.kinderlosZuschlaege, 2026).wert) * 1e4) / 1e4, freibetragKV2026: fbKV(2026), freibetragKV2027: fbKV(2027) };
 const get0 = (o, pfad) => pfad.split(".").reduce((x, k) => (x == null ? undefined : x[k]), o);
 const get = (o, pfad) => (pfad.startsWith("_berechnet.") ? BER[pfad.split(".")[1]] : get0(o, pfad));
 const urls = (o, out = new Set()) => { if (o && typeof o === "object") { if (o.url) out.add(o.url); Object.values(o).forEach((v) => urls(v, out)); } return out; };

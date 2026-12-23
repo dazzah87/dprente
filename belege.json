@@ -222,7 +222,7 @@
   },
   {
    "id": "pv_kinderlos",
-   "pfad": "pv.kinderlosZuschlag.wert",
+   "pfad": "pv.kinderlosZuschlaege.0.wert",
    "wert": 0.006,
    "zahlImZitat": "0,6",
    "zitat": "um einen Beitragszuschlag in Höhe von 0,6 Beitragssatzpunkten",
@@ -257,7 +257,7 @@
   },
   {
    "id": "pv_kinderlos_2027_entwurf",
-   "pfad": "pv.kinderlosZuschlagEntwurf.wert",
+   "pfad": "pv.kinderlosZuschlaege.1.wert",
    "wert": 0.009,
    "zahlImZitat": "0,9",
    "zitat": "Ab dem 1. Januar 2027 erhöht sich der Beitragszuschlag für Kinderlose von bisher 0,6 Prozent um 0,3 Prozent auf insgesamt 0,9 Prozent.",

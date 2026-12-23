@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * dpRente Quellen-Wächter: prüft wöchentlich (GitHub Actions), ob jede Quelle in belege.json
+ * dpRente Quellen-Wächter: prüft zweimal pro Woche (GitHub Actions), ob jede Quelle in belege.json
  * noch den belegten Wert enthält, und ob neue Rechtsgrundlagen erschienen sind.
  * Er ÄNDERT KEINE WERTE. Bei Abweichungen entsteht ein GitHub-Issue zur menschlichen Prüfung.
  * Aufruf: node scripts/quellen-waechter.js [--jahr 2027] [--stand waechter-stand.json] > bericht.md ; Exit-Code 0 ohne Fund, 10 bei Funden,
@@ -14,7 +14,7 @@
  */
 const fs = require("fs"), path = require("path");
 const TIMEOUT_MS = 20000; // eine hängende Quelle darf den Lauf nicht blockieren
-const GRENZE_AUSFAELLE = 3; // wöchentlicher Lauf: drei Wochen in Folge nicht erreichbar = Fund
+const GRENZE_AUSFAELLE = 3; // zwei Läufe je Woche: rund anderthalb Wochen in Folge nicht erreichbar = Fund
 const EXIT_FUND = 10; // nicht 1: damit beendet sich Node auch bei einem Absturz
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", bdquo: "„", ldquo: "“", rdquo: "”", sect: "§", euro: "€", bull: "•", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß" };
