@@ -69,6 +69,7 @@ srv.listen(0, async () => {
       ok(/Regelaltersgrenze/.test(await p.textContent("#f-satz")), `${name}: Schnellwahl Regelaltersgrenze`);
       await p.click("#f-minus");
       ok(/weniger/.test(await p.textContent("#f-satz")), `${name}: Ein Monat früher per Knopf`);
+      ok(await p.evaluate(() => { scrollTo(0, 0); const r = (q) => document.querySelector(q).getBoundingClientRect(); return r("#drucken").top >= r("#frueher").bottom && r("#kalender").top >= r("#frueher").bottom && (innerWidth > 760 || r("#f-titel").bottom <= r("nav").top); }), `${name}: „Früher in Rente“ vor Drucken und Kalender${name === "iPhone" ? ", Überschrift beim Öffnen sichtbar" : ""}`);
       if (name === "iPhone") ok(await p.evaluate(() => getComputedStyle(document.querySelector("nav")).position === "fixed"), `${name}: Navigation unten am Handy`);
       if (name === "iPhone") ok((await p.locator("nav a.ziel .ic:visible").count()) === 4, `${name}: Navigation mit Symbolen`);
       // Regler: die Zahl folgt sofort, der Satz bleibt voll sichtbar, nichts verschiebt sich
