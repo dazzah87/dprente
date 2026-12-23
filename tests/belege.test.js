@@ -80,3 +80,18 @@ test("Beleg § 22 EStG: Ertragsanteil nach vollendetem Lebensjahr 60–70", () =
   for (const [a, w] of Object.entries(B.tabellen.ertragsanteil_22_estg.werte)) assert.equal(P.steuer.ertragsanteil.tabelle[a], w, `Alter ${a}`);
   assert.equal(Object.keys(P.steuer.ertragsanteil.tabelle).length, Object.keys(B.tabellen.ertragsanteil_22_estg.werte).length);
 });
+
+test("Zweitquellen: amtlich, anderer Host als die erste Quelle, Zitat enthält die Zahl", () => {
+  const AMTLICH = new Set(["rvrecht.deutsche-rentenversicherung.de", "www.bundesgesundheitsministerium.de"]);
+  for (const b of B.werte.filter((x) => x.zweit)) {
+    const u = new URL(b.zweit.url);
+    assert.equal(u.protocol, "https:", b.id);
+    assert.ok(AMTLICH.has(u.host), `${b.id}: ${u.host}`);
+    assert.notEqual(u.host, new URL(b.url).host, b.id);
+    assert.ok((b.zweit.zitat || b.zitat).includes(b.zweit.zahlImZitat || b.zahlImZitat), b.id);
+  }
+});
+test("Belege auf gesetze-im-internet.de haben eine Zweitquelle (Ausnahme: Solidaritätszuschlag)", () => {
+  const ohne = B.werte.filter((b) => new URL(b.url).host === "www.gesetze-im-internet.de" && !b.zweit).map((b) => b.id);
+  assert.deepEqual(ohne, ["soli_freigrenze", "soli_freigrenze_splitting"]);
+});
