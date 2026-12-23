@@ -25,6 +25,17 @@ async function versionPruefen() {
   }
 }
 $("v-pruefen").addEventListener("click", versionPruefen);
+// Neue Version ist im Hintergrund geladen und wartet: freigeben, sobald diese Seite fertig geladen ist (nie mitten im Laden, sonst
+// mischen sich zwei Versionen). Diese Seite läuft unverändert weiter, der nächste Start nimmt die neue Version.
+function freigeben(r) {
+  const los = () => { if (r.waiting) r.waiting.postMessage("aktivieren"); };
+  if (document.readyState === "complete") los(); else window.addEventListener("load", los, { once: true });
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.ready.then((r) => {
+  const beobachten = (w) => { if (w) w.addEventListener("statechange", () => { if (w.state === "installed") freigeben(r); }); };
+  freigeben(r); beobachten(r.installing);
+  r.addEventListener("updatefound", () => beobachten(r.installing));
+}).catch(() => {});
 // Aktualisieren: neuen Service Worker abwarten, dann frisch laden. Ist danach noch die alte Version da,
 // einmal alles Zwischengespeicherte (nur App-Dateien, nicht Ihre Eingaben) verwerfen und erneut laden.
 $("v-update").addEventListener("click", async () => {

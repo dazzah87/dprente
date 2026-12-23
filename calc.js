@@ -264,7 +264,8 @@
       tarifJahr: t.jahr, tarifVeraltet: heute.y > t.jahr, heuteJahr: heute.y,
       jahresbrutto: r2(jahresbrutto),
     });
-    res.rechenweg = rechenweg(res, profil);
+    // Texte des Rechenwegs erst beim Lesen bauen: angezeigt wird ein Monat, gerechnet werden alle (Zahlen formatieren kostet die meiste Zeit)
+    Object.defineProperty(res, "rechenweg", { enumerable: true, get: () => rechenweg(res, profil) });
     return res;
   }
 
@@ -363,10 +364,10 @@
 
   /** Ergebnis zur Regelaltersgrenze für ein vollständiges Profil (Pflichtangaben prüft util.pflichtPruefen), oder null. */
   function regelErgebnis(p0, heute) {
-    const q = fuerRechnung(p0, heute), l = szenarien(q);
-    if (!l.length || l[0].fehler) return null;
-    const r = l.find((x) => x.beginnMi === grenzen(q.geburtsdatum).regel.monat);
-    return r && r.moeglich ? r : null;
+    const q = fuerRechnung(p0, heute), h = parse(heute), regelMi = grenzen(q.geburtsdatum).regel.monat;
+    if (regelMi <= mIdx(h.y, h.m)) return null; // wie szenarien(): frühester Beginn ist der nächste Monat
+    const r = rechne(q, regelMi);
+    return r.moeglich ? r : null;
   }
 
   /**

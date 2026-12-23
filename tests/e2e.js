@@ -322,6 +322,8 @@ srv.listen(0, async () => {
       ok(/Einkommensteuertarif \d{4} gerechnet/.test(dr) === tarifAlt, `Drucken: Hinweis auf den Tarif des Vorjahres nur, wenn er auch oben steht (${tarifAlt ? "angezeigt" : "keiner"})`);
       await ctx.close();
     }
+    // Updates: alte und neue Dateien nie gemischt, auch bei langsamer Verbindung und offline
+    await require("./e2e-update.js")(chromium, ok);
     // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen
     {
       const axeQuelle = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");

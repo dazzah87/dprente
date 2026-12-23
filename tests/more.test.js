@@ -734,3 +734,11 @@ test("Oberfläche: Werte von außen nur über DP_APP.uebernehmen(), kein künstl
   assert.match(fs.readFileSync(path.join(__dirname, "..", "einlesen.js"), "utf8"), /window\.DP_APP\.uebernehmen\(werte\)/);
   for (const f of ["app.js", ...fs.readdirSync(path.join(__dirname, "..", "app")).map((d) => "app/" + d)]) assert.ok(fs.readFileSync(path.join(__dirname, "..", f), "utf8").split("\n").length <= 250, `${f} unter 250 Zeilen`);
 });
+
+test("Rechenweg entsteht erst beim Lesen, regelErgebnis() rechnet dasselbe wie szenarien()", () => {
+  const q = C.fuerRechnung(e2eProfil, HEUTE2), liste = C.szenarien(q);
+  for (const r of liste.filter((x) => x.moeglich)) assert.equal(typeof Object.getOwnPropertyDescriptor(r, "rechenweg").get, "function");
+  const regel = liste.find((x) => x.beginnMi === C.grenzen(q.geburtsdatum).regel.monat);
+  assert.ok(regel.rechenweg.length > 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(C.regelErgebnis(e2eProfil, HEUTE2))), JSON.parse(JSON.stringify(regel)));
+});
