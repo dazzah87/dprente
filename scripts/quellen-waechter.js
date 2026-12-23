@@ -30,7 +30,7 @@ function text(html) {
     .replace(/&([a-z]+);/gi, (m, n) => (n in ENT ? ENT[n] : m)));
 }
 function norm(s) {
-  return String(s).replace(/[   \s]+/g, " ").replace(/­/g, "").replace(/[„“”"]/g, '"').replace(/[‚‘’']/g, "'").replace(/[–—−-]/g, "-").replace(/[•·]/g, "•").trim().toLowerCase();
+  return String(s).normalize("NFC").replace(/[   \s]+/g, " ").replace(/­/g, "").replace(/[„“”"]/g, '"').replace(/[‚‘’']/g, "'").replace(/[–—−-]/g, "-").replace(/[•·]/g, "•").trim().toLowerCase();
 }
 
 /** Prüft einen Beleg gegen den Seitentext. ok | zahl (nur die Zahl gefunden) | fehlt */

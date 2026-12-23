@@ -298,3 +298,6 @@ test("Workflow: Issue nur auf main, Bericht steht auch im Log", () => {
   assert.match(yml, /if: steps\.check\.outputs\.code == '10' && github\.ref == 'refs\/heads\/main'/);
   assert.match(yml, /tee -a "\$GITHUB_STEP_SUMMARY"/);
 });
+test("norm(): zerlegte Umlaute (u + Trema) gelten als derselbe Buchstabe", () => {
+  assert.equal(W.norm("fu\u0308nften Kind"), W.norm("fünften Kind"));
+});
