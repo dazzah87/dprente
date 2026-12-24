@@ -1,7 +1,10 @@
 // Browser-Test (Playwright, Chromium): node tests/e2e.js  (startet einen lokalen Server)
-const { chromium, devices } = require("playwright");
+// Mit der Safari-Engine, nur in iPhone-Größe: DP_BROWSER=webkit node tests/e2e.js  (braucht zusätzlich Chromium: nur das kann PDFs erzeugen)
+const { chromium, webkit, devices } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
+const SAFARI = process.env.DP_BROWSER === "webkit";
+const GROSS = SAFARI ? devices["iPhone 13"] : { viewport: { width: 1200, height: 900 } };
 const types = { ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".mjs": "text/javascript", ".gz": "application/gzip" };
 // Nur Dateien unterhalb des Projektordners ausliefern (kein „../“ aus der Adresse)
 const datei = (u) => { let p; try { p = decodeURIComponent(u.split("?")[0]); } catch { return null; } const f = path.resolve(root, "." + (p === "/" ? "/index.html" : p)); return f.startsWith(root + path.sep) ? f : null; };
@@ -9,14 +12,15 @@ const srv = http.createServer((q, r) => { const f = datei(q.url); if (!f) { r.wr
 const ok = (c, m) => { if (!c) { throw new Error("FEHLER: " + m); } console.log("ok -", m); };
 srv.listen(0, async () => {
   const url = `http://localhost:${srv.address().port}/index.html`;
-  const b = await chromium.launch();
+  const b = await (SAFARI ? webkit : chromium).launch();
+  const vorlagen = SAFARI ? await chromium.launch() : b; // erzeugt die Test-Briefe als PDF und Foto
   // Feste Uhr für den Browser: Stand der Rechenwerte (params.js), sonst hängen Ergebnisse und Knöpfe vom Tag des Laufs ab.
   // Zum Prüfen eines anderen Tages: DP_HEUTE=2027-01-05 node tests/e2e.js
   const heute = process.env.DP_HEUTE || require("../params.js").stand;
   const neu = b.newContext.bind(b);
   b.newContext = async (...a) => { const c = await neu(...a); await c.clock.setFixedTime(new Date(`${heute}T12:00:00`)); return c; };
   try {
-    for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1200, height: 900 } }]]) {
+    for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", GROSS]].slice(0, SAFARI ? 1 : 2)) {
       const ctx = await b.newContext(opts); const p = await ctx.newPage();
       const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/serviceworker|service worker/i.test(m.text())) errs.push(m.text()); });
       await p.goto(url);
@@ -160,9 +164,9 @@ srv.listen(0, async () => {
         <h3>Rente wegen voller Erwerbsminderung</h3><p>Wären Sie heute voll erwerbsgemindert, bekämen Sie eine monatliche Rente von 1.402,17 EUR.</p>
         <h3>Höhe Ihrer künftigen Regelaltersrente</h3><p>Sollten bis zum Erreichen der Regelaltersgrenze Beiträge wie im Durchschnitt der letzten fünf Kalenderjahre gezahlt werden, bekämen Sie eine monatliche Rente von 1.780,45 EUR.</p>
         <p>Ihre bereits erreichte Rentenanwartschaft entspräche einer monatlichen Rente von 1.250,10 EUR.</p></body></html>`;
-      const hilf = await b.newPage(); await hilf.setContent(brief);
+      const hilf = await vorlagen.newPage(); await hilf.setContent(brief);
       const pdf = await hilf.pdf({ format: "A4" }); const png = await hilf.screenshot({ fullPage: true }); await hilf.close();
-      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }); const p = await ctx.newPage();
+      const ctx = await b.newContext(GROSS); const p = await ctx.newPage();
       const errs = []; p.on("pageerror", (e) => errs.push(e.message));
       const fremd = []; p.on("request", (r) => { if (!r.url().startsWith("http://localhost") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) fremd.push(r.url()); });
       await p.goto(url); await p.click("#wiz-skip"); await p.click("#d-box summary");
@@ -179,7 +183,7 @@ srv.listen(0, async () => {
       ok(a === "1.250,10" && h === "1.780,45", "Einlesen Foto: Texterkennung findet beide Beträge");
       // Großes Foto (über 3000 px): wird vor der Texterkennung verkleinert und trotzdem gelesen
       {
-        const gctx = await b.newContext({ deviceScaleFactor: 5 }); const g = await gctx.newPage(); await g.setContent(brief);
+        const gctx = await vorlagen.newContext({ deviceScaleFactor: 5 }); const g = await gctx.newPage(); await g.setContent(brief);
         const gross = await g.screenshot({ fullPage: true }); await gctx.close();
         const breite = gross.readUInt32BE(16);
         await p.click("#ri-verwerfen"); await p.waitForSelector("#ri-vorschlag", { state: "hidden" });
@@ -193,7 +197,7 @@ srv.listen(0, async () => {
         <div style="display:grid;grid-template-columns:480px 160px"><div><b>Rente wegen voller Erwerbsminderung</b><br>bekämen Sie von uns eine monatliche Rente von:<br><b>Höhe Ihrer künftigen Regelaltersrente</b><br>Ihre bislang erreichte Rentenanwartschaft entspräche nach heutigem Stand<br>einer monatlichen Rente von:<br>Sollten bis zum Rentenbeginn Beiträge wie im Durchschnitt der letzten fünf<br>Kalenderjahre gezahlt werden, bekämen Sie eine monatliche Rente von:</div>
         <div style="border:1px solid #000;text-align:right;padding-top:18px;line-height:2.2">1.512,40 EUR<br><br>1.223,73 EUR<br><br>1.498,02 EUR</div></div>
         <p>Der aktuelle Rentenwert beträgt zurzeit 40,79 EUR.</p><p>Bisher haben wir folgende Beiträge erhalten: Von Ihnen 101.234,56 EUR, Von Ihrem/n Arbeitgeber/n 99.876,54 EUR. Entgeltpunkte insgesamt 30,0007</p></body></html>`;
-      const hilf2 = await b.newPage(); await hilf2.setContent(brief2);
+      const hilf2 = await vorlagen.newPage(); await hilf2.setContent(brief2);
       const pdf2 = await hilf2.pdf({ format: "A4" }); await hilf2.close();
       await p.fill("#geburtsdatum", "15.03.1968");
       await p.setInputFiles("#ri-datei", { name: "brief2.pdf", mimeType: "application/pdf", buffer: pdf2 });
@@ -205,7 +209,7 @@ srv.listen(0, async () => {
       await p.click("#ri-verwerfen");
       // Renteninformation von vor Juli 2025: kein Rentenwert hinterlegt, Einlesen darf nicht abbrechen
       const alt = brief2.replace("Datum 03.06.2026", "Datum 15.03.2025").replace("40,79 EUR", "39,32 EUR");
-      const hilf3 = await b.newPage(); await hilf3.setContent(alt);
+      const hilf3 = await vorlagen.newPage(); await hilf3.setContent(alt);
       const pdf3 = await hilf3.pdf({ format: "A4" }); await hilf3.close();
       await p.setInputFiles("#ri-datei", { name: "alt.pdf", mimeType: "application/pdf", buffer: pdf3 });
       await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 30000 });
@@ -218,7 +222,7 @@ srv.listen(0, async () => {
     }
     // Einlesen als Startpunkt: im Assistenten gleich auf der ersten Seite
     {
-      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }); const p = await ctx.newPage();
+      const ctx = await b.newContext(GROSS); const p = await ctx.newPage();
       await p.goto(url);
       const [fc] = await Promise.all([p.waitForEvent("filechooser"), p.click("#wiz-einlesen")]);
       ok(!!fc && await p.isVisible("#ri-box") && /Schritt 3/.test(await p.textContent("#wiz-pos")), "Einlesen von der ersten Seite: Dateiauswahl öffnet sich, Schritt 3 mit Einlesen");
@@ -228,7 +232,7 @@ srv.listen(0, async () => {
     }
     // Erinnerungen, Paare, Drucken, Kalender
     {
-      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: "reduce", acceptDownloads: true }); const p = await ctx.newPage();
+      const ctx = await b.newContext({ ...GROSS, reducedMotion: "reduce", acceptDownloads: true }); const p = await ctx.newPage();
       const errs = []; p.on("pageerror", (e) => errs.push(e.message));
       await p.goto(url);
       await p.evaluate(() => { localStorage.clear(); localStorage.setItem("dprente.assistent.fertig", "1"); localStorage.setItem("dprente.rentenwert.gesehen", "2025-07-01");
@@ -271,7 +275,7 @@ srv.listen(0, async () => {
       ok(await p.evaluate(() => window.gedruckt === true) && /Zusammenfassung/.test(dr) && /Partner\/in/.test(dr) && /Gemeinsam/.test(dr), "Drucken: Zusammenfassung mit beiden Renten und gemeinsamem Netto");
       await p.emulateMedia({ media: "print" });
       ok(await p.isVisible("#druck") && await p.isHidden("#blick") && await p.isHidden("nav"), "Drucken: im Druck nur die Zusammenfassung");
-      await p.pdf({ format: "A4" }).then((buf) => ok((buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length === 1, "Drucken: Zusammenfassung passt auf eine Seite"));
+      if (!SAFARI) await p.pdf({ format: "A4" }).then((buf) => ok((buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length === 1, "Drucken: Zusammenfassung passt auf eine Seite"));
       await p.emulateMedia({ media: "screen" });
       ok(await p.isHidden("#druck"), "Drucken: am Bildschirm unsichtbar");
       const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#kalender")]);
@@ -308,7 +312,7 @@ srv.listen(0, async () => {
     // Jahrgang 1964: abschlagsfrei erst mit 65 (2029), frühestmöglich mit 63 – beide Knöpfe gibt es auch noch, wenn die Uhr in 2027 steht
     // (beim früheren Jahrgang 1962 lag „ohne Abschlag“ ab 2027 schon in der Vergangenheit und fiel mit „Frühestmöglich“ zusammen).
     {
-      const ctx = await b.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
+      const ctx = await b.newContext({ ...GROSS, reducedMotion: "reduce" }); const p = await ctx.newPage();
       await p.goto(url);
       await p.evaluate(() => { localStorage.clear(); localStorage.setItem("dprente.assistent.fertig", "1");
         localStorage.setItem("dprente.profil.v1", JSON.stringify({ geburtsdatum: "1964-05-10", ri_datum: "2026-08-01", ri_anwartschaft: 1700, ri_prognose: 1800, wartezeit_heute: 45, kv_art: "gkv" })); });
@@ -350,12 +354,12 @@ srv.listen(0, async () => {
       await ctx.close();
     }
     // Updates: alte und neue Dateien nie gemischt, auch bei langsamer Verbindung und offline
-    await require("./e2e-update.js")(chromium, ok);
+    if (!SAFARI) await require("./e2e-update.js")(chromium, ok);
     // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen
     {
       const axeQuelle = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
       const alle = [];
-      for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1280, height: 900 } }]]) {
+      for (const [name, opts] of [["iPhone", devices["iPhone 13"]], ["Desktop", { viewport: { width: 1280, height: 900 } }]].slice(0, SAFARI ? 1 : 2)) {
         for (const schema of ["light", "dark"]) {
           const ctx = await b.newContext({ ...opts, colorScheme: schema, bypassCSP: true }); const p = await ctx.newPage();
           await p.goto(url); await p.click("#wiz-skip");
@@ -370,5 +374,5 @@ srv.listen(0, async () => {
       ok(alle.length === 0, "Barrierefreiheit (axe): " + alle.join(" || "));
     }
   } catch (e) { console.error(e.message); process.exitCode = 1; }
-  await b.close(); srv.close();
+  await b.close(); if (vorlagen !== b) await vorlagen.close(); srv.close();
 });
