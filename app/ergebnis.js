@@ -1,8 +1,8 @@
 /* dpRente – Oberfläche, Teil „Ergebnis, früher in Rente, Rechenweg, Diagramm“. Klassisches Skript ohne Build-Schritt: alle Teile in app/ teilen sich
  * den globalen Gültigkeitsbereich (Reihenfolge in index.html), app.js startet am Ende. Rechnet nichts selbst. */
-// Hinweis, wenn die Steuer noch mit dem Tarif eines Vorjahres gerechnet ist (Bildschirm #h-tarif und Druck)
-function tarifHinweis(r) {
-  return `Steuer mit dem Einkommensteuertarif ${r.tarifJahr} gerechnet: Der Tarif für ${r.heuteJahr} ist hier noch nicht eingetragen.`;
+// Hinweis, wenn Rechenwerte inzwischen abgelöst sein müssten (Bildschirm #h-veraltet und Druck)
+function veraltetHinweis(r) {
+  return `Noch gerechnet mit: ${r.veraltet.join(", ")}. Neuere Werte sind hier noch nicht eingetragen.`;
 }
 function render() {
   const p = fuerRechnung(profil);
@@ -91,10 +91,10 @@ function hero(r, p) {
   const hb = $("h-brief");
   hb.hidden = !(r.erhoehungSeitBrief > 0);
   hb.textContent = hb.hidden ? "" : `Gesetzliche Rente ${eur(r.brutto)} = ${eur(r.briefRente)} Hochrechnung laut Brief + ${eur(r.erhoehungSeitBrief)} Rentenerhöhung seit dem Brief (Rentenwert ${eur2(r.rwRi)} → ${eur2(r.rwAkt)}).`;
-  // Ab dem 1. Januar, solange der neue Einkommensteuertarif noch nicht belegt eingetragen ist
-  const ht = $("h-tarif");
-  ht.hidden = !r.tarifVeraltet;
-  ht.textContent = ht.hidden ? "" : tarifHinweis(r);
+  // Ab dem 1. Januar oder 1. Juli, solange die neuen Werte noch nicht belegt eingetragen sind
+  const hv = $("h-veraltet");
+  hv.hidden = !r.veraltet.length;
+  hv.textContent = hv.hidden ? "" : veraltetHinweis(r);
   $("h-beginn").textContent = datumLang(r.beginn);
   $("h-alter").textContent = alterMit(r.grenzen.regel.alter);
   $("h-ep").textContent = C.num(r.ep, 2);

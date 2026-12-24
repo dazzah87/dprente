@@ -29,9 +29,7 @@
     tk27: { titel: "TK: SV-Rechengrößen 2027", url: "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/sv-rechengroessen-2027-2227000" },
     tkVb: { titel: "TK: Beitragspflichtige Versorgungsbezüge", url: "https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/zahlen-und-grenzwerte/versorgungsbezuege-beitragspflichtig-2033042" },
     tkBav: { titel: "TK: Betriebsrente – Freibetrag für Pflichtversicherte", url: "https://www.tk.de/techniker/leistungen-und-mitgliedschaft/informationen-versicherte/veraenderung-berufliche-situation/versichert-rentner/rente-beitraege-krankenversicherung/rentner-betriebsrente-freibetrag-pflichtversichert-2076770" },
-    vbl: { titel: "VBL: Produktbroschüre VBLklassik", url: "https://www.vbl.de/documents/20142/131446/Produktbrosch%C3%BCre+VBLklassik.pdf/12d65cd3-3267-f193-8666-9bfd64831854" },
     vblSatzung: { titel: "VBL-Satzung (Mai 2026), § 35 Abs. 3", url: "https://www.vbl.de/documents/d/vbl/vbl-satzung-35" },
-    drvRi: { titel: "DRV Rentenlexikon: Renteninformation", url: "https://www.deutsche-rentenversicherung.de/SharedDocs/Glossareintraege/DE/R/renteninformation" },
     rue: { titel: "Digitale Rentenübersicht: FAQ", url: "https://www.rentenuebersicht.de/DE/05_haeufig_gestellte_fragen/haeufig_gestellte_fragen_node" },
   };
 
@@ -118,7 +116,7 @@
       // Zuschlag für Kinderlose nach Jahr (calc.js jahresWert): gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf.
       // Nach der Verkündung im BGBl.: Beleg mit neuem Zitat eintragen, dann hier Status und Quelle ändern.
       kinderlosZuschlaege: [
-        { jahr: 2026, wert: 0.006, abAlter: 23, status: "gesetz", quelle: Q.sgb11 },
+        { jahr: 2026, wert: 0.006, status: "gesetz", quelle: Q.sgb11 },
         { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok, hinweis: "Pflegeneuordnungsgesetz (PNOG): Bundestag 11.12.2026 beschlossen; bis zur Verkündung im Bundesgesetzblatt Entwurf, wird nicht verrechnet. Kinderlose dann 4,5 % statt 4,2 %." },
       ],
       abschlagJeKind: { wert: 0.0025, abKind: 2, bisKind: 5, unterAlter: 25, status: "gesetz", quelle: Q.sgb11 },

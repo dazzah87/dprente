@@ -17,6 +17,7 @@ function faq() {
 
 function quellen() {
   $("q-stand").textContent = `Stand der Werte: ${P.stand.split("-").reverse().join(".")}. Entwürfe werden angezeigt, aber nicht verrechnet.`;
+  const jahr = Number(heute.slice(0, 4));
   const pr = (x) => C.pct(x, 2);
   const pk = (x) => (x * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Punkte";
   const ganz = (x) => x.toLocaleString("de-DE") + " €";
@@ -34,17 +35,18 @@ function quellen() {
     ...P.kv.zusatzDurchschnitt.map((zb) => [`KV durchschnittlicher Zusatzbeitrag ${zb.jahr}`, pr(zb.wert), zb.status, zb.quelle]),
     ...P.versorgung.bezugsgroessen.map((b) => [`Bezugsgröße ${b.jahr} je Monat (ab 1. Januar ${b.jahr})`, eur2(b.wert), b.status, [b.quelle, b.quelle2].filter(Boolean)]),
     // Wert wie in der Rechnung (Anteil der Bezugsgröße des Jahres), damit Tabelle und Rechnung nie auseinanderlaufen
-    ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(C.freibetragKV(Number(heute.slice(0, 4)))), P.versorgung.freibetragKV.status, [P.versorgung.freibetragKV.quelle, P.versorgung.freibetragKV.quelle2]],
+    ["Betriebsrenten: KV-Freibetrag (einmal für alle)", eur2(C.freibetragKV(jahr)), P.versorgung.freibetragKV.status, [P.versorgung.freibetragKV.quelle, P.versorgung.freibetragKV.quelle2]],
     ["Betriebsrenten: KV-Satz", "allgemeiner Satz + Zusatzbeitrag, voll", P.versorgung.kvVollerSatz.status, P.versorgung.kvVollerSatz.quelle],
     ["Betriebsrenten: PV", "ganzer Betrag über 1/20 der Bezugsgröße", P.versorgung.pvGanzUeberGrenze.status, P.versorgung.pvGanzUeberGrenze.quelle],
+    ["Betriebsrenten: Steuer", "voll oder Ertragsanteil, laut Mitteilung des Anbieters", P.versorgung.besteuerung.status, P.versorgung.besteuerung.quelle],
     ["VBL / Zusatzversorgung öffentlicher Dienst", "zählt wie Betriebsrente", P.versorgung.zusatzversorgungZaehlt.status, P.versorgung.zusatzversorgungZaehlt.quelle],
     ["Privat krankenversichert: Zuschuss der Rentenversicherung", "halber allg. Satz + halber Ø-Zusatzbeitrag, höchstens ½ Beitrag", P.kv.pkvZuschuss.status, P.kv.pkvZuschuss.quelle],
     ["VBL: Kürzung bei früherem Beginn", pr(P.versorgung.vblAbschlagJeMonat.wert) + " je Monat, höchstens " + pr(P.versorgung.vblAbschlagHoechstens.wert), P.versorgung.vblAbschlagJeMonat.status, P.versorgung.vblAbschlagJeMonat.quelle],
     ["Ertragsanteil (§ 22 EStG), Beginn mit 60 / 63 / 67 / 70 / 75", [60, 63, 67, 70, 75].map(a => P.steuer.ertragsanteil.tabelle[a] + " %").join(" / "), P.steuer.ertragsanteil.status, P.steuer.ertragsanteil.quelle],
-    ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, P.pv.satz.quelle],
+    ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, [P.pv.satz.quelle, P.pv.rentnerTraegtAllein.quelle, P.pv.rentnerTraegtAllein.quelle2]],
     ...P.pv.kinderlosZuschlaege.map((z) => [`PV Zuschlag kinderlos ${z.jahr}`, "+ " + pk(z.wert), z.status, z.quelle]),
     [`PV Abschlag je Kind (${P.pv.abschlagJeKind.abKind}.–${P.pv.abschlagJeKind.bisKind}., unter ${P.pv.abschlagJeKind.unterAlter})`, "− " + pk(P.pv.abschlagJeKind.wert), P.pv.abschlagJeKind.status, P.pv.abschlagJeKind.quelle],
-    ["Besteuerungsanteil", `${pr(C.besteuerungsanteil(2026))} (2026), + ${pk(P.steuer.besteuerungsanteil.schritt)} je Jahr, 100 % ab ${P.steuer.besteuerungsanteil.vollAb}`, P.steuer.besteuerungsanteil.status, [P.steuer.besteuerungsanteil.quelle, P.steuer.besteuerungsanteil.quelle2]],
+    ["Besteuerungsanteil", `${pr(C.besteuerungsanteil(jahr))} (${jahr}), + ${pk(P.steuer.besteuerungsanteil.schritt)} je Jahr, 100 % ab ${P.steuer.besteuerungsanteil.vollAb}`, P.steuer.besteuerungsanteil.status, [P.steuer.besteuerungsanteil.quelle, P.steuer.besteuerungsanteil.quelle2]],
     ["Werbungskosten-Pauschbetrag", ganz(P.steuer.werbungskostenPauschale.wert), P.steuer.werbungskostenPauschale.status, P.steuer.werbungskostenPauschale.quelle],
     ["Sonderausgaben-Pauschbetrag", ganz(P.steuer.sonderausgabenPauschale.wert), P.steuer.sonderausgabenPauschale.status, P.steuer.sonderausgabenPauschale.quelle],
     ["KV/PV als Sonderausgaben", "voll", P.steuer.vorsorgeKvPv.status, P.steuer.vorsorgeKvPv.quelle],
@@ -59,5 +61,3 @@ function quellen() {
   const label = { gesetz: "Gesetz", festgelegt: "festgelegt", entwurf: "Entwurf, nicht verrechnet" };
   $("q-tab").tBodies[0].innerHTML = z.map(([n, v, s, q]) => `<tr><td>${esc(n)}</td><td class="n">${esc(v)}</td><td>${esc(label[s] || s)}</td><td>${[].concat(q).map((x) => link(x.url, x.titel)).join(", ")}</td></tr>`).join("");
 }
-
-// Bei Eingaben den gewählten Rentenbeginn behalten, wenn es ihn noch gibt (wunschMi)

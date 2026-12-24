@@ -89,13 +89,25 @@
     else s = t.zone5[0] * x - t.zone5[1];
     return Math.floor(s);
   }
-  /** Tarif 2026 (wie bisher, für Tests und Vergleiche). */
-  const est2026 = (zvE) => est(zvE, 2026);
-
   /** Durchschnittlicher KV-Zusatzbeitrag (BMG) für das Jahr, sonst der letzte bekannte (Entwürfe zählen nie). */
   const zusatzDurchschnitt = (jahr) => jahresWert(P.kv.zusatzDurchschnitt, jahr);
   /** PV-Zuschlag für Kinderlose (§ 55 Abs. 3 SGB XI) für das Jahr, dieselbe Regel. */
   const kinderlosZuschlag = (jahr) => jahresWert(P.pv.kinderlosZuschlaege, jahr);
+
+  /**
+   * Welche Rechenwerte am Tag heute schon abgelöst sein müssten, weil hier noch kein neuerer belegter Eintrag steht.
+   * Rentenwert: neu zum 1. Juli jedes Jahres; Tarif, Zusatzbeitrag und Bezugsgröße: neu zum 1. Januar.
+   * mitZusatz/mitFreibetrag: nur nennen, was in die Rechnung eingeht. Der Zuschlag für Kinderlose fehlt hier: er gilt, bis das Gesetz sich ändert.
+   */
+  function veralteteWerte(heute, mitZusatz, mitFreibetrag) {
+    const jahr = parse(heute).y, ab = rentenwertAm(heute).ab, rw = parse(ab);
+    const out = heute >= `${rw.y + 1}${ab.slice(4)}` ? [`Rentenwert vom ${ab.split("-").reverse().join(".")}`] : [];
+    const pruefen = (name, eintrag) => { if (eintrag.jahr < jahr) out.push(`${name} ${eintrag.jahr}`); };
+    pruefen("Einkommensteuertarif", tarif(jahr));
+    if (mitZusatz) pruefen("durchschnittlicher Zusatzbeitrag", zusatzDurchschnitt(jahr));
+    if (mitFreibetrag) pruefen("Freibetrag für Betriebsrenten", jahresWert(P.versorgung.bezugsgroessen, jahr));
+    return out;
+  }
 
   /** Kind als Geburtsjahr (1998) oder Monat und Jahr („03.1998“ bzw. „1998-03“) → { y, m } (m = 0: Monat unbekannt). */
   function kindLesen(k) {
@@ -200,7 +212,8 @@
     const brutto = ep * beste.faktor * P.rentenartfaktor.wert * rwAkt.wert;
 
     // KV/PV (Regel 5)
-    const zus = profil.kv_zusatz != null && profil.kv_zusatz !== "" ? Math.round(Number(profil.kv_zusatz) * 1e4) / 1e6 : zusatzDurchschnitt(heute.y).wert; // wie alle Werte: heutiger Stand, keine Prognose
+    const eigenerZusatz = profil.kv_zusatz != null && profil.kv_zusatz !== "";
+    const zus = eigenerZusatz ? Math.round(Number(profil.kv_zusatz) * 1e4) / 1e6 : zusatzDurchschnitt(heute.y).wert; // wie alle Werte: heutiger Stand, keine Prognose
     const kvSatzRentner = (P.kv.allgemein.wert + zus) * P.kv.anteilRentner.wert;
     const pvI = pvSatz(profil, beginnMi);
     // Privat versichert: keine Beiträge von der Rente, dafür Zuschuss (§ 106 Abs. 3 SGB VI) und eigener Beitrag
@@ -262,8 +275,9 @@
       kvSatz: kvSatzRentner, kvZusatz: zus, pvSatz: pvI.satz, pvText: pvI.text,
       besteuerungsanteil: ba, zvE: Math.floor(Math.max(0, zveMit)), estJahr, soliHinweis,
       zveMitRoh: zveMit, zveOhne, kiSt,
-      // Tarif gilt nur für sein Jahr: ab dem 1. Januar danach sichtbar machen, bis der neue Tarif belegt eingetragen ist
-      tarifJahr: t.jahr, tarifVeraltet: heute.y > t.jahr, heuteJahr: heute.y,
+      tarifJahr: t.jahr,
+      // Sichtbar machen, bis die neuen Werte belegt eingetragen sind
+      veraltet: veralteteWerte(profil.heute, pkv || !eigenerZusatz, !pkv && vb > 0),
       jahresbrutto: r2(jahresbrutto),
     });
     // Texte des Rechenwegs erst beim Lesen bauen: angezeigt wird ein Monat, gerechnet werden alle (Zahlen formatieren kostet die meiste Zeit)
@@ -402,7 +416,7 @@
     return w;
   }
 
-  const api = { grenzen, paarSteuer, paarWerte, regelErgebnis, vergleich, alterBei, fuerRechnung, freibetragKV, rechne, szenarien, breakEven, est, est2026, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, kinderlosZuschlag, beginnMonat, parse, mIdx, mStr, eur, pct, num };
+  const api = { grenzen, paarSteuer, paarWerte, regelErgebnis, vergleich, alterBei, fuerRechnung, freibetragKV, rechne, szenarien, breakEven, est, tarif, jahresWert, besteuerungsanteil, bezugsgroesse, rentenwertAm, zusatzDurchschnitt, kinderlosZuschlag, beginnMonat, parse, mIdx, mStr, eur, pct, num };
   root.DP_CALC = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
