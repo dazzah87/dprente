@@ -61,7 +61,8 @@ srv.listen(0, async () => {
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name}: kein seitliches Scrollen`);
       await p.reload();
       ok(!(await p.isVisible("#wiz")) && (await p.textContent("#h-brutto")) === "1.780 €", `${name}: nach Neuladen direkt Übersicht mit gespeicherten Werten`);
-      await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
+      // Playwright fügt vor jedem Bild in WebKit selbst ein <style> ein. Die CSP der App blockt es, das zählte unten als Skriptfehler.
+      if (!SAFARI) await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", `dprente-${name}.png`), fullPage: false });
       ok((await p.inputValue("#geburtsdatum")) === "15.03.1968", `${name}: Geburtsdatum in deutscher Schreibweise`);
       ok((await p.textContent("#h-beginn")) === "1. April 2035", `${name}: Rentenbeginn in Worten`);
       ok(!(await p.isVisible("#f-arten")) && !(await p.isVisible("#geburtsdatum")) && !(await p.isVisible("#faq-list")), `${name}: Start zeigt nur das Wichtigste, Details zugeklappt`);
