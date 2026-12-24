@@ -26,10 +26,10 @@ test("Jahrgang 1960: Regelalter 66/4, besonders langjährig 64/4 (§§ 235, 236b
   assert.deepEqual(G.besondersLangjaehrig.alter, [64, 4]);
 });
 test("§ 32a EStG 2026: Grundfreibetrag steuerfrei, Zonen stetig", () => {
-  assert.equal(C.est2026(12348), 0);
-  const a = C.est2026(17799), b = C.est2026(17800);
+  assert.equal(C.est(12348, 2026), 0);
+  const a = C.est(17799, 2026), b = C.est(17800, 2026);
   assert.ok(Math.abs(a - b) <= 1, `Sprung an Zonengrenze 2/3: ${a} vs ${b}`);
-  const c = C.est2026(69878), d = C.est2026(69879);
+  const c = C.est(69878, 2026), d = C.est(69879, 2026);
   assert.ok(Math.abs(c - d) <= 1, `Sprung an Zonengrenze 3/4: ${c} vs ${d}`);
 });
 test("Besteuerungsanteil § 22 EStG", () => {

@@ -30,7 +30,7 @@ Nicht berechnet werden künftige Rentenerhöhungen, Inflation, freiwillige geset
 | `einlesen.js`, `vendor/` | Renteninformation einlesen, Bibliotheken selbst gehostet |
 | `faq.js` | Fragen und Antworten, Schritt-für-Schritt-Wege |
 | `sw.js`, `version.js` | Offline-Betrieb und Updates |
-| `scripts/quellen-waechter.js` | wöchentliche Prüfung der Quellen |
+| `scripts/quellen-waechter.js` | Prüfung der Quellen zweimal pro Woche |
 | `tests/` | Rechen-, Beleg-, Sicherheits- und Browser-Tests |
 
 Alle Regeln im Einzelnen (Rechenannahmen, Oberfläche, Versionierung, jährliche Pflege) stehen in [CLAUDE.md](CLAUDE.md).

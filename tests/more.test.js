@@ -60,12 +60,12 @@ test("Besteuerungsanteil vor 2023 nicht hinterlegt, 2023 = 82,5 %", () => {
   assert.equal(C.besteuerungsanteil(2023), 0.825);
 });
 test("§ 32a EStG 2026: alle fünf Zonen", () => {
-  assert.equal(C.est2026(-5), 0);
-  assert.equal(C.est2026(15000), Math.floor((914.51 * 0.2652 + 1400) * 0.2652));
-  assert.equal(C.est2026(40000), Math.floor((173.10 * 2.2201 + 2397) * 2.2201 + 1034.87));
-  assert.equal(C.est2026(100000), Math.floor(0.42 * 100000 - 11135.63));
-  assert.equal(C.est2026(300000), Math.floor(0.45 * 300000 - 19470.38));
-  assert.ok(Math.abs(C.est2026(277825) - C.est2026(277826)) <= 1);
+  assert.equal(C.est(-5, 2026), 0);
+  assert.equal(C.est(15000, 2026), Math.floor((914.51 * 0.2652 + 1400) * 0.2652));
+  assert.equal(C.est(40000, 2026), Math.floor((173.10 * 2.2201 + 2397) * 2.2201 + 1034.87));
+  assert.equal(C.est(100000, 2026), Math.floor(0.42 * 100000 - 11135.63));
+  assert.equal(C.est(300000, 2026), Math.floor(0.45 * 300000 - 19470.38));
+  assert.ok(Math.abs(C.est(277825, 2026) - C.est(277826, 2026)) <= 1);
 });
 
 // ---------- Hauptrechnung ----------
@@ -540,7 +540,7 @@ test("paarSteuer(): Splitting senkt die Steuer bei ungleichen Renten, bei gleich
   const u = C.paarSteuer(hoch, klein);
   // Nachgerechnet: Zweifaches der Steuer auf die Hälfte des gemeinsamen zvE, minus Steuer ohne Renten
   const f = P.steuer.splitting.wert;
-  const soll = (f * C.est2026((hoch.zveMitRoh + klein.zveMitRoh) / f) - f * C.est2026((hoch.zveOhne + klein.zveOhne) / f)) / 12;
+  const soll = (f * C.est((hoch.zveMitRoh + klein.zveMitRoh) / f, 2026) - f * C.est((hoch.zveOhne + klein.zveOhne) / f, 2026)) / 12;
   assert.ok(Math.abs(u.gemeinsam - soll) < 0.01, `${u.gemeinsam} ≈ ${soll}`);
   assert.ok(u.vorteil > 50 && u.gemeinsam < u.einzeln, JSON.stringify(u));
   assert.equal(u.netto, Math.round((hoch.netto + klein.netto + u.vorteil) * 100) / 100);
@@ -573,12 +573,35 @@ test("Einkommensteuertarif: ab dem Jahr nach dem Tarifjahr Hinweis, Rechenweg ne
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
   const jahr = P.steuer.tarife[P.steuer.tarife.length - 1].jahr;
   const imJahr = C.rechne({ ...fall, heute: `${jahr}-12-31` }, Math.max(mi, C.mIdx(jahr + 1, 2)));
-  assert.equal(imJahr.tarifVeraltet, false);
+  assert.ok(!imJahr.veraltet.some((v) => v.includes("Einkommensteuertarif")));
   assert.equal(imJahr.tarifJahr, jahr);
   const danach = C.rechne({ ...fall, heute: `${jahr + 1}-01-01` }, Math.max(mi, C.mIdx(jahr + 1, 2)));
-  assert.equal(danach.tarifVeraltet, true);
-  assert.equal(danach.heuteJahr, jahr + 1);
+  assert.ok(danach.veraltet.includes(`Einkommensteuertarif ${jahr}`));
   assert.ok(danach.rechenweg.some((s) => s.formel.includes(`§ 32a EStG ${jahr}`)));
+});
+
+test("Veraltete Werte: Rentenwert ab dem 1. Juli danach, Jahreswerte ab dem 1. Januar danach, nur was in die Rechnung eingeht", () => {
+  const rw = P.rentenwerte, tarife = P.steuer.tarife, zb = P.kv.zusatzDurchschnitt, bg = P.versorgung.bezugsgroessen;
+  const sichern = [rw, tarife, zb, bg].map((l) => [l, [...l]]);
+  const setzen = (l, neu) => l.splice(0, l.length, ...neu);
+  try {
+    setzen(rw, [{ ...rw[0], ab: "2026-07-01", bis: null }]);
+    for (const l of [tarife, zb, bg]) setzen(l, [{ ...l[0], jahr: 2026 }, { ...l[0], jahr: 2027 }]);
+    const fall = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kinder: [], kv_zusatz: "", betriebsrenten: [{ name: "B", betrag: 300 }] };
+    const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+    const alt = (heute, mehr) => C.rechne({ ...fall, heute, ...mehr }, mi).veraltet;
+    const RW = "Rentenwert vom 01.07.2026", T = "Einkommensteuertarif 2027", Z = "durchschnittlicher Zusatzbeitrag 2027", F = "Freibetrag für Betriebsrenten 2027";
+    assert.deepEqual(alt("2027-06-30"), []);
+    assert.deepEqual(alt("2027-07-01"), [RW]);
+    assert.deepEqual(alt("2027-12-31"), [RW]);
+    assert.deepEqual(alt("2028-01-01"), [RW, T, Z, F]);
+    assert.deepEqual(alt("2028-01-01", { kv_zusatz: 2.9 }), [RW, T, F], "eigener Zusatzbeitrag: der Durchschnitt zählt nicht");
+    assert.deepEqual(alt("2028-01-01", { betriebsrenten: [] }), [RW, T, Z]);
+    assert.deepEqual(alt("2028-01-01", { betriebsrenten: [{ name: "R", betrag: 100, art: "riester" }] }), [RW, T, Z], "private Rente: kein Freibetrag");
+    assert.deepEqual(alt("2028-01-01", { kv_art: "pkv", pkv_beitrag: 600, kv_zusatz: 2.9 }), [RW, T, Z], "privat versichert: Zuschuss nutzt den Durchschnitt, Freibetrag entfällt");
+    zb.push({ ...zb[0], jahr: 2028, status: "entwurf" });
+    assert.ok(alt("2028-01-01").includes(Z), "Entwurf gilt nicht als neuer Wert");
+  } finally { for (const [l, alt] of sichern) l.splice(0, l.length, ...alt); }
 });
 
 // Phase 1 (Jahreswechsel): Werte als Listen nach Jahr, eine Regel für alle, Entwürfe nie verrechnet
@@ -593,7 +616,7 @@ test("jahresWert(): neuester Eintrag bis zum Jahr, Entwurf zählt nie, vor dem e
   t.push({ ...t[0], jahr: 2027, status: "entwurf", grundfreibetrag: 99999 });
   try {
     assert.equal(C.tarif(2027).jahr, 2026);
-    assert.equal(C.est(20000, 2027), C.est2026(20000));
+    assert.equal(C.est(20000, 2027), C.est(20000, 2026));
   } finally { t.pop(); }
 });
 
@@ -628,6 +651,11 @@ test("Hilfetexte nach Jahr: Freibetrag Betriebsrenten 2026 = 197,75 €, ab 2027
   assert.equal(bauen(2027).W.fb, "206,50 €");
   assert.equal(bauen(2027).W.fbJahr, "2027");
   assert.ok(bauen(2027).FAQ.some((f) => f.antwort.includes("206,50 €")));
+  // Besteuerungsanteil: Jahr und Satz gehören zusammen (§ 22 EStG, ab 2058 100 %)
+  const steuer = (jahr) => bauen(jahr).FAQ.find((f) => /Steuern zahlen/.test(f.frage)).antwort;
+  assert.match(steuer(2026), /Rentenbeginn 2026 sind es 84 %/);
+  assert.match(steuer(2027), /Rentenbeginn 2027 sind es 84,5 %/);
+  assert.match(steuer(2058), /Rentenbeginn 2058 sind es 100 %/);
   // Ohne App (Tests, Rückfallwerte im HTML) gilt das Jahr von params.js „stand“, nicht die Uhr des Rechners
   assert.equal(W.fb, bauen(Number(P.stand.slice(0, 4))).W.fb);
 });

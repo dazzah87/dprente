@@ -317,9 +317,18 @@ srv.listen(0, async () => {
       await p.evaluate(() => { window.print = () => {}; }); await p.click("#drucken");
       const dr = await p.textContent("#druck");
       ok(/Gewählter Beginn/.test(dr) && /Abschlagkeiner/.test(dr) && !/Zuschlag/.test(dr), "Drucken: früherer Beginn ohne Abschlag zeigt „Abschlag: keiner“");
-      // Tarif des Vorjahres (ab Januar, bis der neue Tarif eingetragen ist): Druck sagt es wie #h-tarif, sonst kein Wort
-      const tarifAlt = await p.isVisible("#h-tarif");
-      ok(/Einkommensteuertarif \d{4} gerechnet/.test(dr) === tarifAlt, `Drucken: Hinweis auf den Tarif des Vorjahres nur, wenn er auch oben steht (${tarifAlt ? "angezeigt" : "keiner"})`);
+      // Veraltete Werte (bis der neue Wert eingetragen ist): Druck sagt es wie #h-veraltet, sonst kein Wort
+      const alt = await p.isVisible("#h-veraltet"), altText = await p.textContent("#h-veraltet");
+      ok(/Neuere Werte sind hier noch nicht eingetragen/.test(dr) === alt && (!alt || dr.includes(altText)), `Drucken: Hinweis auf veraltete Werte nur, wenn er auch oben steht (${alt ? "angezeigt" : "keiner"})`);
+      // Weit nach jedem Stand: der Hinweis nennt Rentenwert und Tarif, FAQ und Quellentabelle nennen das heutige Jahr
+      await ctx.clock.setFixedTime(new Date("2028-07-02T12:00:00"));
+      await p.reload();
+      const { rentenwerte, steuer } = require("../params.js");
+      if (rentenwerte.at(-1).ab < "2028-01-01" && steuer.tarife.at(-1).jahr < 2028) {
+        const h = await p.isVisible("#h-veraltet") ? await p.textContent("#h-veraltet") : "";
+        ok(/Rentenwert vom 01\.07\.\d{4}/.test(h) && /Einkommensteuertarif \d{4}/.test(h), `Veraltete Werte: Hinweis nennt Rentenwert und Tarif (${h})`);
+      }
+      ok(/Rentenbeginn 2028/.test(await p.textContent("#faq-list")) && /\(2028\)/.test(await p.textContent("#q-tab")), "Besteuerungsanteil: FAQ und Quellentabelle nennen das heutige Jahr");
       await ctx.close();
     }
     // Updates: alte und neue Dateien nie gemischt, auch bei langsamer Verbindung und offline
