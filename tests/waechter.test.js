@@ -164,6 +164,26 @@ test("lauf(): Bibliotheken – neue Version und Sicherheitslücke sind Funde, To
   assert.ok(npm404.hinweise.some((h) => h.includes("npm-Registry liefert HTTP 404")));
   assert.equal(npm404.funde.length, 0);
 });
+test("Testwerkzeuge: Versionen aus tests.yml; Sicherheitslücke ist ein Fund, neue Version nur ein Hinweis", async () => {
+  const yml = require("fs").readFileSync(require("path").join(__dirname, "..", ".github/workflows/tests.yml"), "utf8");
+  const werkzeuge = W.testWerkzeuge(yml);
+  assert.deepEqual(werkzeuge.map((w) => w.paket), ["playwright", "axe-core"]);
+  assert.ok(werkzeuge.every((w) => w.werkzeug && /^\d+\.\d+\.\d+$/.test(w.version)));
+  // Die Anleitungen nennen dieselben Versionen wie CI
+  for (const datei of ["README.md", "CLAUDE.md"]) {
+    const t = require("fs").readFileSync(require("path").join(__dirname, "..", datei), "utf8");
+    for (const w of werkzeuge) for (const m of t.matchAll(new RegExp(`${w.paket}@([\\d.]+\\d)`, "g"))) assert.equal(m[1], w.version, `${datei}: ${w.paket}`);
+  }
+  const antwort = (status, daten) => ({ status, ok: status === 200, text: async () => JSON.stringify(daten) });
+  const erg = await W.lauf({ belege: { werte: [] }, jahr: 2026, vendor: [{ paket: "axe-core", version: "4.0.0", werkzeug: true }], fetchFn: async (url) => {
+    if (url.startsWith("https://registry.npmjs.org/")) return antwort(200, { version: "4.1.0" });
+    if (url.startsWith("https://api.github.com/")) return antwort(200, [{ ghsa_id: "GHSA-wgrm-67xf-hhpq", severity: "high", summary: "Lücke" }]);
+    return antwort(404, null);
+  } });
+  assert.equal(erg.funde.length, 1, erg.funde.join("\n"));
+  assert.match(erg.funde[0], /Sicherheitslücke in \*\*axe-core 4\.0\.0\*\* \(Testwerkzeug, \.github\/workflows\/tests\.yml\)/);
+  assert.ok(erg.hinweise.some((h) => /Neue Version von \*\*axe-core\*\* \(Testwerkzeug.*`4\.1\.0`, eingebaut ist 4\.0\.0/.test(h)));
+});
 test("Workflow: Token für den Wächter nur mit Leserechten", () => {
   const yml = require("fs").readFileSync(require("path").join(__dirname, "..", ".github/workflows/quellen-waechter.yml"), "utf8");
   assert.match(yml, /permissions:\n  contents: read\n  issues: write\n/);
@@ -221,6 +241,7 @@ function starte(belegeText, fetchCode) {
     fs.mkdirSync(path.join(dir, "scripts")); fs.mkdirSync(path.join(dir, "vendor"));
     fs.copyFileSync(path.join(__dirname, "../scripts/quellen-waechter.js"), path.join(dir, "scripts/quellen-waechter.js"));
     fs.writeFileSync(path.join(dir, "vendor/README.md"), "");
+    fs.mkdirSync(path.join(dir, ".github/workflows"), { recursive: true }); fs.writeFileSync(path.join(dir, ".github/workflows/tests.yml"), "");
     fs.writeFileSync(path.join(dir, "belege.json"), belegeText);
     fs.writeFileSync(path.join(dir, "fetch.js"), `globalThis.fetch = ${fetchCode};`);
     return spawnSync(process.execPath, ["-r", path.join(dir, "fetch.js"), path.join(dir, "scripts/quellen-waechter.js"), "--jahr", "2026"], { encoding: "utf8" });

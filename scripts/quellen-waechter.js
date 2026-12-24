@@ -11,6 +11,7 @@
  * auch zitat und zahlImZitat). Führt die Seite Rechtsstände (rvRecht der DRV), ist ein neuerer, schon geltender Rechtsstand ein Fund.
  * Außerdem: Bibliotheken in vendor/ (Tabelle in vendor/README.md) gegen die npm-Registry (neuere Version) und die
  * GitHub Advisory Database (bekannte Sicherheitslücke in der eingebauten Version) prüfen. Auch hier: nur melden.
+ * Dasselbe für die Testwerkzeuge aus .github/workflows/tests.yml; dort ist eine neuere Version nur ein Hinweis, kein Fund.
  */
 const fs = require("fs"), path = require("path");
 const TIMEOUT_MS = 20000; // eine hängende Quelle darf den Lauf nicht blockieren
@@ -75,6 +76,12 @@ function vendorPakete(readme) {
   return [...String(readme).matchAll(/^\| `([^`]+)\/` \| (\S+)[^|]* \| ([0-9][0-9A-Za-z.+-]*) \|/gm)].map((m) => ({ ordner: m[1], paket: m[2], version: m[3] }));
 }
 
+/** Testwerkzeuge mit fester Version aus tests.yml („npm install … paket@x.y.z“): [{ paket, version, werkzeug: true }]. */
+function testWerkzeuge(yml) {
+  const zeile = (String(yml).match(/npm install [^\n&]*/) || [""])[0];
+  return [...zeile.matchAll(/ (\S+)@(\d+\.\d+\.\d+)/g)].map((m) => ({ paket: m[1], version: m[2], werkzeug: true }));
+}
+
 /** Vergleicht zwei Versionen x.y.z numerisch (Vorabversionen wie 7.0.0-beta zählen als älter). */
 function neuer(a, b) {
   const teile = (v) => String(v).split(/[-+]/)[0].split(".").map((n) => Number(n) || 0);
@@ -86,9 +93,10 @@ function neuer(a, b) {
 /** Fremder Text (Titel einer Sicherheitsmeldung) als Code, ohne Backticks und Zeilenumbrüche. */
 function code(s) { return "`" + String(s).replace(/[`\r\n|]/g, " ").slice(0, 160) + "`"; }
 
-/** Bibliotheken in vendor/: neuere Version auf npm, bekannte Sicherheitslücken der eingebauten Version. */
+/** Bibliotheken in vendor/ und Testwerkzeuge: neuere Version auf npm, bekannte Sicherheitslücken der eingebauten Version. */
 async function vendorPruefen(pakete, fetchFn, funde, hinweise, merke, token) {
-  for (const { ordner, paket, version } of pakete) {
+  for (const { ordner, paket, version, werkzeug } of pakete) {
+    const ort = werkzeug ? "Testwerkzeug, .github/workflows/tests.yml" : `vendor/${ordner}/`;
     const npm = `https://registry.npmjs.org/${paket}/latest`;
     try {
       const s = await holen(npm, fetchFn, "application/json");
@@ -96,7 +104,8 @@ async function vendorPruefen(pakete, fetchFn, funde, hinweise, merke, token) {
       else {
         const neu = JSON.parse(s.body).version;
         merke(npm, true);
-        if (typeof neu === "string" && neuer(neu, version)) funde.push(`Neue Version von **${paket}** (vendor/${ordner}/): ${code(neu)}, eingebaut ist ${version}. Änderungen und Sicherheitshinweise lesen, dann nach vendor/README.md aktualisieren – https://www.npmjs.com/package/${paket}`);
+        // Testwerkzeuge erscheinen oft neu und laufen nie beim Nutzer: kein Issue allein wegen einer neuen Version
+        if (typeof neu === "string" && neuer(neu, version)) (werkzeug ? hinweise : funde).push(`Neue Version von **${paket}** (${ort}): ${code(neu)}, eingebaut ist ${version}. Änderungen und Sicherheitshinweise lesen, dann ${werkzeug ? "in tests.yml, README.md und CLAUDE.md" : "nach vendor/README.md"} aktualisieren – https://www.npmjs.com/package/${paket}`);
       }
     } catch (e) { hinweise.push(`Version von ${paket} nicht prüfbar (${grund(e)})`); merke(npm, false, grund(e)); }
     const gh = `https://api.github.com/advisories?ecosystem=npm&affects=${encodeURIComponent(`${paket}@${version}`)}&per_page=100`;
@@ -108,7 +117,7 @@ async function vendorPruefen(pakete, fetchFn, funde, hinweise, merke, token) {
       for (const a of meldungen) {
         if (!a || a.withdrawn_at) continue;
         const id = /^GHSA(-[0-9a-z]{4}){3}$/.test(a.ghsa_id) ? a.ghsa_id : "unbekannt";
-        funde.push(`Sicherheitslücke in **${paket} ${version}** (vendor/${ordner}/): ${id}, Schweregrad ${code(a.severity)}: ${code(a.summary)} – https://github.com/advisories/${id}`);
+        funde.push(`Sicherheitslücke in **${paket} ${version}** (${ort}): ${id}, Schweregrad ${code(a.severity)}: ${code(a.summary)} – https://github.com/advisories/${id}`);
       }
     } catch (e) { hinweise.push(`Sicherheitsmeldungen zu ${paket} nicht prüfbar (${grund(e)})`); merke(gh, false, grund(e)); }
   }
@@ -221,7 +230,7 @@ function bericht({ funde, hinweise, umfang = { gesamt: 0, geprueft: 0, manuell: 
   return z.join("\n");
 }
 
-module.exports = { text, norm, pruefe, grund, umfeld, vendorPakete, neuer, lauf, bericht, GRENZE_AUSFAELLE };
+module.exports = { text, norm, pruefe, grund, umfeld, vendorPakete, testWerkzeuge, neuer, lauf, bericht, GRENZE_AUSFAELLE };
 
 if (require.main === module) {
   (async () => {
@@ -232,7 +241,8 @@ if (require.main === module) {
     const standDatei = k > 0 ? process.argv[k + 1] : null;
     let vorher = {};
     if (standDatei && fs.existsSync(standDatei)) { try { vorher = JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch { vorher = {}; } }
-    const vendor = vendorPakete(fs.readFileSync(path.join(__dirname, "..", "vendor", "README.md"), "utf8"));
+    const lesen = (...teile) => fs.readFileSync(path.join(__dirname, "..", ...teile), "utf8");
+    const vendor = [...vendorPakete(lesen("vendor", "README.md")), ...testWerkzeuge(lesen(".github", "workflows", "tests.yml"))];
     const erg = await lauf({ belege, jahr, vorher, vendor, token: process.env.GITHUB_TOKEN || "" });
     if (standDatei) fs.writeFileSync(standDatei, JSON.stringify(erg.stand) + "\n");
     process.stdout.write(bericht(erg, new Date().toISOString().slice(0, 10)) + "\n");

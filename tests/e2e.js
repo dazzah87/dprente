@@ -331,6 +331,24 @@ srv.listen(0, async () => {
       ok(/Rentenbeginn 2028/.test(await p.textContent("#faq-list")) && /\(2028\)/.test(await p.textContent("#q-tab")), "Besteuerungsanteil: FAQ und Quellentabelle nennen das heutige Jahr");
       await ctx.close();
     }
+    // Browser-Speicher gesperrt: App läuft, sagt es einmal, und „Rückgängig“ geht trotzdem
+    {
+      const ctx = await b.newContext({ ...devices["iPhone 13"] }); const p = await ctx.newPage();
+      const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+      await p.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("gesperrt", "SecurityError"); } }));
+      await p.goto(url); await p.click("#wiz-skip");
+      ok(await p.isHidden("#nicht-gespeichert"), "Speicher gesperrt: mit Beispielwerten noch kein Hinweis");
+      await p.click("#d-box summary"); await p.fill("#ri_anwartschaft", "1.300,00"); await p.fill("#ri_prognose", "1.900,00");
+      ok(await p.isVisible("#nicht-gespeichert") && (await p.textContent("#h-brutto")) === "1.900 €", "Speicher gesperrt: Hinweis erscheint, Rechnung läuft");
+      await p.evaluate(() => scrollTo(0, 0));
+      await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", "dprente-speicher.png") });
+      await p.click("#ng-ok"); await p.fill("#ri_prognose", "2.000,00");
+      ok(await p.isHidden("#nicht-gespeichert"), "Speicher gesperrt: nach „Verstanden“ kein zweiter Hinweis");
+      await p.click("#reset"); await p.click("#loeschen-ja"); await p.click("#rueckgaengig");
+      ok((await p.inputValue("#ri_prognose")) === "2.000,00" && await p.isHidden("#beispiel"), "Speicher gesperrt: „Rückgängig“ stellt die Angaben wieder her");
+      ok(errs.length === 0, "Speicher gesperrt: keine Skriptfehler " + errs.join(" | "));
+      await ctx.close();
+    }
     // Updates: alte und neue Dateien nie gemischt, auch bei langsamer Verbindung und offline
     await require("./e2e-update.js")(chromium, ok);
     // Barrierefreiheit (WCAG 2.1 A/AA) mit axe-core, hell und dunkel, Handy und Desktop, alle Aufklapp-Bereiche offen
