@@ -1,5 +1,9 @@
 name: Tests
-on: [push, pull_request]
+# Zweige prüft der PR, Push nur auf main (sonst läuft bei jedem PR alles doppelt)
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
