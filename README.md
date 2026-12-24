@@ -46,6 +46,8 @@ node --test tests/*.test.js
 npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4.14.1
 npx playwright install chromium
 node tests/e2e.js
+# iPhone-Teil mit der Safari-Engine (vorher: npx playwright install webkit)
+DP_BROWSER=webkit node tests/e2e.js
 ```
 
 Beide laufen bei jedem Push automatisch. `calc.js` und `util.js` müssen dabei zu 100 % der Zeilen und mindestens 95 % der Zweige abgedeckt sein.
