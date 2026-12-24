@@ -39,7 +39,9 @@ $("loeschen-nein").addEventListener("click", () => { $("loeschen-frage").hidden 
 let rueckTimer = null;
 $("loeschen-ja").addEventListener("click", () => {
   $("loeschen-frage").hidden = true;
-  const vorher = {};
+  // Angaben auch im Arbeitsspeicher merken: „Rückgängig“ muss ohne Browser-Speicher funktionieren
+  personen[aktiv] = profil;
+  const vorher = {}, alt = { personen: [...personen], istBeispiel, verheiratet };
   try { for (const k of [KEY, KEY2, VKEY, RIKEY + 0, RIKEY + 1]) vorher[k] = localStorage.getItem(k); } catch { /* */ }
   personen[1] = null; aktiv = 0; profil = { ...BEISPIEL }; personen[0] = profil; istBeispiel = true;
   verheiratet = false;
@@ -50,9 +52,8 @@ $("loeschen-ja").addEventListener("click", () => {
   $("rueckgaengig").onclick = () => {
     clearTimeout(rueckTimer); z.hidden = true;
     try { for (const [k, v] of Object.entries(vorher)) if (v != null) localStorage.setItem(k, v); } catch { /* */ }
-    const p0 = laden(), p1 = laden(KEY2);
-    if (p0) { profil = p0; personen[0] = p0; istBeispiel = false; }
-    personen[1] = p1; verheiratet = vorher[VKEY] === "1";
+    [personen[0], personen[1]] = alt.personen;
+    aktiv = 0; profil = personen[0]; ({ istBeispiel, verheiratet } = alt);
     formFuellen(); idx = 0; render(); erinnerungen();
   };
 });

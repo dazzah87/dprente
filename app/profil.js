@@ -33,9 +33,14 @@ function laden(k = KEY) {
   try { const s = localStorage.getItem(k); if (s && s.length < 10000) return profilPruefen(JSON.parse(s), heute).profil; } catch { /* kein Speicher oder ungültig */ }
   return null;
 }
+let speicherVerstanden = false;
+$("ng-ok").addEventListener("click", () => { speicherVerstanden = true; $("nicht-gespeichert").hidden = true; $("h-titel").tabIndex = -1; $("h-titel").focus({ preventScroll: true }); });
 function speichern() {
   personen[aktiv] = profil;
-  try { localStorage.setItem(aktiv ? KEY2 : KEY, JSON.stringify(profil)); } catch { /* ignorieren */ }
+  let ok = true;
+  try { localStorage.setItem(aktiv ? KEY2 : KEY, JSON.stringify(profil)); } catch { ok = false; }
+  // Speicher gesperrt oder voll: sagen, dass die Angaben nach dem Schließen weg sind (nach „Verstanden“ nicht noch einmal)
+  $("nicht-gespeichert").hidden = ok || speicherVerstanden;
 }
 
 function formFuellen() {
