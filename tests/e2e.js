@@ -336,6 +336,51 @@ srv.listen(0, async () => {
       ok(/Rentenbeginn 2028/.test(await p.textContent("#faq-list")) && /\(2028\)/.test(await p.textContent("#q-tab")), "Besteuerungsanteil: FAQ und Quellentabelle nennen das heutige Jahr");
       await ctx.close();
     }
+    // Sicherung als Datei und Hinweis in Safari (die iPhone-Kennung meldet Safari, auch in Chromium)
+    {
+      const ctx = await b.newContext({ ...devices["iPhone 13"], acceptDownloads: true }); const p = await ctx.newPage();
+      const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+      const p0 = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kv_art: "gkv" };
+      const p1 = { ...p0, geburtsdatum: "1970-06-01", ri_anwartschaft: 900, ri_prognose: 1100 };
+      await p.goto(url); await p.click("#wiz-skip");
+      ok(await p.isHidden("#safari-hinweis"), "Safari-Hinweis: nicht bei Beispielwerten");
+      for (const id of ["#sicherung-datei", "#csv"]) await p.setInputFiles(id, { name: "leer.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+      ok((await p.evaluate(() => localStorage.getItem("dprente.profil.v1"))) === null && await p.isVisible("#beispiel"), "Datei wählen: Beispielwerte werden nicht als eigene Angaben gespeichert");
+      await p.evaluate(([a, c]) => { localStorage.setItem("dprente.profil.v1", JSON.stringify(a)); localStorage.setItem("dprente.profil2.v1", JSON.stringify(c)); localStorage.setItem("dprente.paar.verheiratet", "1"); }, [p0, p1]);
+      await p.reload();
+      ok(await p.isVisible("#safari-hinweis"), "Safari-Hinweis: erscheint mit eigenen Angaben");
+      await p.locator("#safari-hinweis").scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", "dprente-safari-hinweis.png") });
+      await p.click("#safari-schutz");
+      ok(await p.isVisible("#safari-schritte") && (await p.evaluate(() => document.activeElement.id)) === "sichern", "Safari-Hinweis: führt zu den Schritten und zu „Angaben sichern“");
+      const vorher = await p.textContent("#paar-netto");
+      const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#sichern")]);
+      const inhalt = fs.readFileSync(await dl.path());
+      ok(/^dprente-sicherung-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()) && JSON.parse(inhalt).personen.length === 2, `Sicherung: Datei mit beiden Personen (${dl.suggestedFilename()})`);
+      await p.waitForTimeout(600); await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", "dprente-sicherung.png") });
+      const datei = (buffer) => p.setInputFiles("#sicherung-datei", { name: "s.json", mimeType: "application/json", buffer });
+      // Laden über vorhandene Angaben: erst Rückfrage
+      await p.fill("#ri_prognose", "2.000,00"); await datei(inhalt); await p.waitForSelector("#sicherung-frage:not([hidden])");
+      await p.click("#sicherung-nein");
+      ok((await p.inputValue("#ri_prognose")) === "2.000,00", "Sicherung laden: Abbrechen lässt alles stehen");
+      await datei(inhalt); await p.click("#sicherung-ja");
+      ok((await p.inputValue("#ri_prognose")) === "1.780,00" && (await p.textContent("#paar-netto")) === vorher, "Sicherung laden: ersetzt die Angaben beider Personen");
+      await p.evaluate(() => { document.getElementById("safari-ok").click(); }); await p.reload();
+      ok(await p.isHidden("#safari-hinweis"), "Safari-Hinweis: bleibt nach „Ausblenden“ weg");
+      // Neues Gerät (oder Home-Bildschirm): im Assistenten laden, falsche Datei wird erklärt
+      await p.evaluate(() => localStorage.clear()); await p.reload();
+      ok(await p.isHidden("#safari-hinweis"), "Safari-Hinweis: nicht ohne Angaben");
+      await datei(Buffer.from("{}"));
+      await p.waitForSelector("#wiz-err:not([hidden])");
+      ok(/keine Sicherung von dpRente/.test(await p.textContent("#wiz-err")), "Sicherung laden: fremde Datei wird abgelehnt");
+      const [wahl] = await Promise.all([p.waitForEvent("filechooser"), p.click("#wiz-sicherung")]);
+      await wahl.setFiles({ name: "s.json", mimeType: "application/json", buffer: inhalt });
+      await p.waitForSelector("#wiz", { state: "hidden" });
+      ok((await p.textContent("#paar-netto")) === vorher && await p.isHidden("#beispiel"), "Sicherung laden: im Assistenten, beide Renten sofort da");
+      await p.reload();
+      ok((await p.textContent("#paar-netto")) === vorher, "Sicherung laden: nach Neuladen noch gespeichert");
+      ok(errs.length === 0, "Sicherung: keine Skriptfehler " + errs.join(" | "));
+      await ctx.close();
+    }
     // Browser-Speicher gesperrt: App läuft, sagt es einmal, und „Rückgängig“ geht trotzdem
     {
       const ctx = await b.newContext({ ...devices["iPhone 13"] }); const p = await ctx.newPage();

@@ -10,7 +10,8 @@ document.addEventListener("input", (e) => {
   const neu = datumMaske(el.value);
   if (neu !== el.value) el.value = neu;
 }, true);
-$("form").addEventListener("input", formGeaendert);
+// Eine Datei zu wählen ist keine Eingabe: sonst würden Beispielwerte als eigene Angaben gespeichert
+$("form").addEventListener("input", (e) => { if (e.target.type !== "file") formGeaendert(); });
 // Eine Übergabe für Werte von außen (Renteninformation einlesen, CSV, Schätzhilfe): Felder setzen, dann einmal neu rechnen
 function uebernehmen(werte) {
   for (const [id, text] of uebernahmeFelder(werte)) $(id).value = text;

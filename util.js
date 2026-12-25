@@ -271,7 +271,32 @@
     return nummer < ziel ? "hinweis" : "aufraeumen";
   }
 
-  const api = { esc, pflichtPruefen, uebernahmeFelder, nachUpdate, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
+  // ---- Sicherung als Datei: dieselben Profile wie im Browser-Speicher, gelesen nur durch profilPruefen() ----
+  const SICHERUNG_FORMAT = 1;
+  /** Text der Sicherungsdatei. personen: [Sie, Partner/in oder null], heute: "YYYY-MM-DD". */
+  const sicherungText = (personen, verheiratet, heute) => JSON.stringify({ app: "dpRente", format: SICHERUNG_FORMAT, erstellt: heute, personen: personen.filter(Boolean), verheiratet: !!verheiratet }, null, 2) + "\n";
+  /** Sicherungsdatei lesen: { personen: [Sie, Partner/in|null], verheiratet, erstellt, hinweise[] } oder { fehler }. */
+  function sicherungLesen(text, heute) {
+    let s;
+    try { s = JSON.parse(text); } catch { s = null; }
+    if (!s || s.app !== "dpRente" || !Array.isArray(s.personen) || !s.personen.length) return { fehler: "Das ist keine Sicherung von dpRente. Bitte die Datei „dprente-sicherung-….json“ wählen." };
+    if (s.format !== SICHERUNG_FORMAT) return { fehler: "Diese Sicherung stammt aus einer neueren Version. Bitte dpRente zuerst unter „Hilfe“ aktualisieren." };
+    const gelesen = s.personen.slice(0, 2).map((p) => profilPruefen(p, heute));
+    return {
+      personen: [gelesen[0].profil, gelesen[1] ? gelesen[1].profil : null],
+      verheiratet: !!gelesen[1] && s.verheiratet === true,
+      erstellt: gueltigesDatum(String(s.erstellt)) ? s.erstellt : "",
+      hinweise: gelesen.flatMap((g) => g.fehler),
+    };
+  }
+  /** Safari, das Angaben nach 7 Tagen ohne Nutzung löscht: "ios" (iPhone, iPad), "mac" oder "" (anderer Browser oder vom Home-Bildschirm geöffnet).
+   *  Das iPad meldet sich als Mac, hat aber einen Touchscreen. */
+  function safariArt(kennung, touchpunkte, eigenstaendig) {
+    if (eigenstaendig || !/Version\/[\d.]+.* Safari\//.test(kennung) || /Android|Chrom|CriOS|FxiOS|Edg|OPR|OPT/.test(kennung)) return "";
+    return /iPhone|iPad|iPod/.test(kennung) || touchpunkte > 1 ? "ios" : /Macintosh/.test(kennung) ? "mac" : "";
+  }
+
+  const api = { sicherungText, sicherungLesen, safariArt, esc, pflichtPruefen, uebernahmeFelder, nachUpdate, zahl, zahlText, csvParse, profilPruefen, jahreSchaetzen, gueltigesDatum, link, datumLesen, datumText, datumLang, datumMaske, riLesen };
   root.DP_UTIL = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

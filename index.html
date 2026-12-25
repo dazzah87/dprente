@@ -39,6 +39,7 @@
     <p class="soft">Dauer mit Brief: etwa 2 Minuten. Ihre Angaben bleiben auf diesem Gerät.</p>
     <p class="actions"><button type="button" id="wiz-einlesen">Renteninformation einlesen</button></p>
     <p class="small soft">PDF oder Foto des Briefs. Die App liest die Werte und zeigt sie Ihnen zur Kontrolle.</p>
+    <p class="small soft">Sie haben schon eine Sicherung? <button type="button" class="link" id="wiz-sicherung">Sicherung laden</button></p>
   </div>
   <div class="pane" data-step="2" hidden>
     <h2>Daten besorgen</h2>
@@ -113,6 +114,7 @@
 </details>
   </div>
   <p class="actions aktionen"><button type="button" class="ghost" id="drucken">Drucken oder als PDF</button><button type="button" class="ghost" id="kalender">Erinnerung in den Kalender</button></p>
+  <p class="banner erinnerung" id="safari-hinweis" role="status" hidden><span>Safari kann Ihre Angaben löschen, wenn Sie dpRente 7 Tage lang nicht benutzen.</span> <button type="button" class="btn" id="safari-schutz">Angaben schützen</button> <button type="button" class="ghost" id="safari-ok">Ausblenden</button></p>
   </div>
 </div></section>
 
@@ -249,6 +251,18 @@
       <p class="small" id="csv-msg" aria-live="polite"></p>
       <div class="scroll"><table id="csv-tab"></table></div>
     </details>
+    <details class="opt" id="sicherung-box"><summary><span>Angaben sichern oder laden</span></summary>
+      <p>Die Sicherung ist eine Datei mit allen Angaben, auch denen der Partnerin oder des Partners. Damit holen Sie sie zurück oder nehmen sie auf ein anderes Gerät mit.</p>
+      <div id="safari-schritte" hidden>
+        <p><b>So bleiben Ihre Angaben auf iPhone und iPad erhalten:</b></p>
+        <ol><li>Hier „Angaben sichern“ antippen und die Datei behalten.</li><li>In Safari „Teilen“ antippen, dann „Zum Home-Bildschirm“.</li><li>dpRente vom Home-Bildschirm öffnen und dort „Sicherung laden“ antippen.</li></ol>
+      </div>
+      <p class="actions"><button type="button" id="sichern">Angaben sichern</button><button type="button" class="ghost" id="sicherung-laden">Sicherung laden</button></p>
+      <input type="file" id="sicherung-datei" accept=".json,application/json" aria-label="Sicherungsdatei wählen" hidden>
+      <p class="small" id="sicherung-msg" role="status"></p>
+      <div class="banner frage" id="sicherung-frage" role="alertdialog" aria-labelledby="sicherung-text" hidden><span id="sicherung-text"></span> <button type="button" class="btn" id="sicherung-ja">Ja, laden</button> <button type="button" class="ghost" id="sicherung-nein">Abbrechen</button></div>
+      <p class="hinweis">Die Datei ist nicht verschlüsselt und enthält persönliche Angaben wie Geburtsdatum und Rente. Bewahren Sie sie so auf wie Ihre Renteninformation.</p>
+    </details>
     <div class="actions"><button type="button" id="wiz-start" class="ghost">Assistent neu starten</button><button type="button" id="reset" class="ghost">Meine Angaben löschen</button></div>
     <div class="banner frage" id="loeschen-frage" role="alertdialog" aria-labelledby="loeschen-text" hidden><span id="loeschen-text">Alle Angaben auf diesem Gerät löschen, auch die der Partnerin oder des Partners? Danach sehen Sie Beispielwerte.</span> <button type="button" class="btn" id="loeschen-ja">Ja, löschen</button> <button type="button" class="ghost" id="loeschen-nein">Abbrechen</button></div>
 </details>
@@ -277,6 +291,7 @@
       <li><b>Renteninformation einlesen:</b> PDF oder Foto wird nur in Ihrem Browser gelesen, mit Bibliotheken aus dieser App (pdf.js, Tesseract.js). Die Datei wird weder gespeichert noch übertragen; nur Werte, die Sie übernehmen.</li>
       <li><b>Hosting:</b> GitHub Pages. GitHub speichert beim Aufruf technische Daten wie die IP-Adresse zu Sicherheitszwecken. Die Adresse dazzah87.github.io teilen sich alle GitHub-Seiten dieses Kontos; eine andere Seite dort könnte gespeicherte Angaben lesen.</li>
       <li><b>Partner/in, Drucken, Kalender:</b> Auch die Angaben einer Partnerin oder eines Partners bleiben nur in diesem Browser. Zusammenfassung und Kalenderdatei (.ics) entstehen auf Ihrem Gerät; die Kalenderdatei enthält keine Beträge.</li>
+      <li><b>Sicherung:</b> „Angaben sichern“ speichert alle Angaben als Datei auf Ihrem Gerät. Sie ist nicht verschlüsselt. Übertragen wird nichts.</li>
       <li><b>Löschen:</b> „Meine Angaben löschen“ (unter Meine Daten, mit Rückfrage) löscht Ihre eingegebenen Werte und die der Partnerin oder des Partners (Farbschema, „Assistent erledigt“ und der zuletzt gesehene Rentenwert bleiben). Alles löschen: Website-Daten im Browser löschen.</li>
       <li><b>Entwickelt mit KI:</b> Code und Texte sind mit Claude (Anthropic) entstanden. Jeder Rechenwert ist trotzdem wörtlich aus einer geöffneten Quelle belegt (Gesetz, Behörde, Krankenkasse oder VBL-Satzung) und wird automatisch getestet. Im Betrieb nutzt die App keine KI.</li>
     </ul>
@@ -304,6 +319,7 @@
 <script src="app/assistent.js"></script>
 <script src="app/paare.js"></script>
 <script src="app/erinnerungen.js"></script>
+<script src="app/sicherung.js"></script>
 <script src="app/druck.js"></script>
 <script src="app/version.js"></script>
 <script src="app.js"></script>
