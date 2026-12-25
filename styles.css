@@ -384,6 +384,10 @@ a{text-underline-offset:.15em}
 .arten+.hinweis{margin-top:14px}
 #wiz-err{margin-top:18px}
 .banner.frage{margin:14px 0 0}
+#safari-hinweis{margin:16px 0 0}
+#sicherung-frage{margin:14px 0}
+#safari-schritte ol{padding-left:22px;margin:0 0 14px}
+#safari-schritte li{margin:6px 0}
 #mehr h2{margin-bottom:16px}
 details.opt>:last-child:is(p,ul,.note){margin-bottom:4px}
 /* Rechenwerte: teils ganze Sätze, darum umbrechen und linksbündig */

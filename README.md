@@ -12,11 +12,12 @@ Gesetzliche Rente auf einen Blick: Brutto und Netto bei Regelaltersgrenze, früh
 - Betriebsrenten, VBL, Riester, Rürup und private Renten mitrechnen.
 - Paare: gemeinsames Netto, auf Wunsch mit gemeinsamer Steuererklärung.
 - Renteninformation einlesen (PDF oder Foto), Zusammenfassung drucken, Erinnerung in den Kalender.
+- Angaben als Datei sichern und wieder laden, auch auf einem anderen Gerät.
 
 Nicht berechnet werden künftige Rentenerhöhungen, Inflation, freiwillige gesetzliche Krankenversicherung und die Höhe des Solidaritätszuschlags.
 
 ## Starten
-- iPhone/iPad: Link in Safari öffnen, Teilen → „Zum Home-Bildschirm“. Läuft danach offline; das Einlesen erst, wenn es für PDF bzw. Foto einmal mit Internet benutzt wurde.
+- iPhone/iPad: Link in Safari öffnen, Teilen → „Zum Home-Bildschirm“. So löscht Safari die Angaben nicht nach 7 Tagen ohne Nutzung. Die App vom Home-Bildschirm startet leer: vorher „Angaben sichern“, dort „Sicherung laden“. Läuft danach offline; das Einlesen erst, wenn es für PDF bzw. Foto einmal mit Internet benutzt wurde.
 - Lokal: `python3 -m http.server` in diesem Ordner, dann http://localhost:8000 öffnen. Es gibt keinen Build-Schritt.
 
 ## Aufbau

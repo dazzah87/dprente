@@ -792,3 +792,27 @@ test("Rechenweg entsteht erst beim Lesen, regelErgebnis() rechnet dasselbe wie s
   assert.ok(regel.rechenweg.length > 0);
   assert.deepEqual(JSON.parse(JSON.stringify(C.regelErgebnis(e2eProfil, HEUTE2))), JSON.parse(JSON.stringify(regel)));
 });
+
+test("Sicherung: schreiben und lesen ergibt dieselben Angaben, fremde Dateien werden abgelehnt", () => {
+  const H = "2026-12-25";
+  const a = U.profilPruefen({ geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250.5, ri_prognose: 1780, wartezeit_heute: 38, kinder: "1998, 03.2001", betriebsrenten: [{ name: "VBL", betrag: 312.4, art: "vbl" }] }, H).profil;
+  const b = U.profilPruefen({ geburtsdatum: "1970-06-01", ri_anwartschaft: 900 }, H).profil;
+  assert.deepEqual(U.sicherungLesen(U.sicherungText([a, b], true, H), H), { personen: [a, b], verheiratet: true, erstellt: H, hinweise: [] });
+  assert.deepEqual(U.sicherungLesen(U.sicherungText([a, null], true, H), H), { personen: [a, null], verheiratet: false, erstellt: H, hinweise: [] }, "ohne Partner/in nie verheiratet");
+  for (const t of ["", "kein JSON", "null", "[]", "{}", '{"app":"dpRente","format":1,"personen":[]}', '{"app":"andere","format":1,"personen":[{}]}']) assert.match(U.sicherungLesen(t, H).fehler, /keine Sicherung/, t);
+  assert.match(U.sicherungLesen('{"app":"dpRente","format":2,"personen":[{}]}', H).fehler, /neueren Version/);
+  const boese = U.sicherungLesen(JSON.stringify({ app: "dpRente", format: 1, erstellt: "<b>", verheiratet: "ja", personen: [{ ri_prognose: 99999, x: "<img>" }, null, { a: 1 }] }), H);
+  assert.equal(boese.erstellt, ""); assert.equal(boese.verheiratet, false); assert.equal(boese.personen.length, 2);
+  assert.equal(boese.personen[0].ri_prognose, ""); assert.ok(!("x" in boese.personen[0])); assert.equal(boese.hinweise.length, 1);
+});
+test("safariArt(): nur Safari im Browser, nicht vom Home-Bildschirm, nicht Chrome und Co.", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
+  assert.equal(U.safariArt(iphone, 5, false), "ios");
+  assert.equal(U.safariArt(iphone, 5, true), "", "Home-Bildschirm");
+  assert.equal(U.safariArt(mac, 5, false), "ios", "iPad meldet sich als Mac");
+  assert.equal(U.safariArt(mac, 0, false), "mac");
+  assert.equal(U.safariArt(iphone.replace("Version/18.5", "CriOS/140.0"), 5, false), "");
+  assert.equal(U.safariArt("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", 0, false), "");
+  assert.equal(U.safariArt("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15", 0, false), "");
+});

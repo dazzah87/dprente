@@ -11,6 +11,7 @@ function render() {
   $("beispiel").hidden = !istBeispiel || aktiv !== 0;
   personWahl();
   paar();
+  safariHinweis();
   const { fehlt, ids, vertauscht } = offen(profil);
   markieren(istBeispiel && aktiv === 0 ? [] : ids);
   if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
