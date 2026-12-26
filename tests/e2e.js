@@ -381,6 +381,75 @@ srv.listen(0, async () => {
       ok(errs.length === 0, "Sicherung: keine Skriptfehler " + errs.join(" | "));
       await ctx.close();
     }
+    // Nie fremde oder erfundene Beträge als eigene zeigen: unvollständige Angaben, Hilfsfelder, Einlesen über das Beispiel
+    {
+      const gut = { geburtsdatum: "1968-03-15", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kv_art: "gkv" };
+      const halb = { ...gut, ri_prognose: "" };
+      const sicherung = (...personen) => ({ name: "s.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "dpRente", format: 1, erstellt: "2026-12-20", personen })) });
+      const seite = async (start) => {
+        const ctx = await b.newContext(devices["iPhone 13"]); const p = await ctx.newPage();
+        const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+        await p.goto(url);
+        if (start) { await p.evaluate((x) => x.forEach((q, i) => localStorage.setItem(["dprente.profil.v1", "dprente.profil2.v1"][i], JSON.stringify(q))), start); await p.reload(); } else await p.click("#wiz-skip");
+        return { p, ende: async (m) => { ok(errs.length === 0, `${m}: keine Skriptfehler ${errs.join(" | ")}`); await ctx.close(); } };
+      };
+      const profil = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("dprente.profil.v1")));
+      const leer = async (p) => (await p.waitForTimeout(800), await p.evaluate(() => ["h-netto", "h-brutto", "h-beginn", "f-gross", "f-netto"].every((id) => document.getElementById(id).textContent === "–") && !document.querySelector("#r-tab tbody tr") && !/\d/.test(document.getElementById("h-leg").textContent)) && await p.isVisible("#h-offen") && await p.isDisabled("#f-slider"));
+
+      let { p, ende } = await seite();
+      await p.setInputFiles("#sicherung-datei", sicherung(halb)); await p.waitForSelector("#beispiel", { state: "hidden" });
+      ok(await leer(p), "Unvollständige Sicherung über dem Beispiel: keine Beträge des Beispiels");
+      await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", "dprente-offen.png") });
+      await p.click("#h-offen-los");
+      ok((await p.evaluate(() => document.activeElement.id)) === "ri_prognose", "„Angaben ergänzen“ führt zum fehlenden Feld");
+      await p.fill("#ri_prognose", "1.780,00");
+      ok(await p.isHidden("#h-offen") && (await p.textContent("#h-brutto")) === "1.780 €" && await p.isEnabled("#f-slider"), "Nach dem Ergänzen ist das Ergebnis da");
+      await ende("Unvollständige Sicherung");
+
+      ({ p, ende } = await seite([gut, halb]));
+      const eigen = await p.textContent("#h-brutto"); await p.click('#p-wahl-blick [data-p="1"]');
+      ok(eigen === "1.780 €" && await leer(p), "Unvollständige Angaben Partner/in: nicht der eigene Betrag unter „Partner/in“");
+      await p.click('#p-wahl-blick [data-p="0"]');
+      ok((await p.textContent("#h-brutto")) === eigen && await p.isHidden("#h-offen"), "Zurück zu „Sie“: Ergebnis wieder da");
+      // Gewählter Beginn bleibt, auch wenn ein Feld zwischendurch leer ist
+      await p.click("#f-plus"); const wann = await p.textContent("#f-wann");
+      await p.fill("#ri_prognose", ""); ok(await leer(p), "Pflichtfeld geleert: kein altes Ergebnis");
+      await p.fill("#ri_prognose", "1.800,00");
+      ok((await p.textContent("#f-wann")) === wann, "Gewählter Beginn bleibt über ein leeres Feld hinweg");
+      // Ungültiger Wert: nicht stillschweigend aus der Sicherung lassen
+      await p.fill("#ri_prognose", "1500000"); await p.evaluate(() => { document.getElementById("sicherung-box").open = true; });
+      await Promise.all([p.waitForEvent("download"), p.click("#sichern")]);
+      ok(/Nicht enthalten/.test(await p.textContent("#sicherung-msg")), "Sichern mit ungültigem Feld: wird gesagt");
+      await ende("Paar unvollständig");
+
+      ({ p, ende } = await seite());
+      await p.evaluate(() => { for (const id of ["d-box", "wz-hilfe"]) document.getElementById(id).open = true; });
+      await p.fill("#wz-seit", "1990");
+      ok((await profil(p)) === null && await p.isVisible("#beispiel"), "Schätzhilfe ausfüllen macht das Beispiel nicht zu eigenen Angaben");
+      const hilf = await vorlagen.newPage(); await hilf.setContent("<p>Datum 01.08.2026</p><p>Höhe Ihrer künftigen Regelaltersrente</p><p>Ihre bislang erreichte Rentenanwartschaft entspräche einer monatlichen Rente von: 1.111,11 EUR</p><p>Sollten bis zur Regelaltersgrenze Beiträge wie im Durchschnitt der letzten fünf Kalenderjahre gezahlt werden, bekämen Sie eine monatliche Rente von: 2.222,22 EUR</p>");
+      const brief = { name: "b.pdf", mimeType: "application/pdf", buffer: await hilf.pdf() }; await hilf.close();
+      await p.setInputFiles("#ri-datei", brief); await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 30000 });
+      ok(/Geburtsdatum/.test(await p.textContent("#ri-info")), "Einlesen über dem Beispiel: Geburtsdatum gilt als fehlend");
+      await p.click("#ri-cb-ri_datum"); await p.click("#ri-verwerfen");
+      ok((await profil(p)) === null && await p.isVisible("#beispiel"), "Einlesen verworfen: Beispiel bleibt Beispiel");
+      await p.setInputFiles("#ri-datei", brief); await p.waitForSelector("#ri-vorschlag:not([hidden])", { timeout: 30000 });
+      await p.click("#ri-uebernehmen");
+      const q = await profil(p);
+      ok(q.ri_prognose === 2222.22 && ["geburtsdatum", "wartezeit_heute", "kinder", "kv_zusatz"].every((f) => q[f] === "") && await leer(p), "Einlesen über dem Beispiel: keine erfundenen Werte dazugemischt");
+      await ende("Beispiel");
+
+      // Ein Schreibvorgang scheitert: nicht als Erfolg melden; Hinweise nach dem Laden im Assistenten sind zu sehen
+      ({ p, ende } = await seite([gut]));
+      await p.evaluate(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "dprente.profil2.v1") throw new DOMException("voll", "QuotaExceededError"); return o.call(this, k, v); }; });
+      await p.setInputFiles("#sicherung-datei", sicherung(gut, gut)); await p.waitForSelector("#sicherung-frage", { state: "attached" });
+      await p.waitForFunction(() => !document.getElementById("sicherung-frage").hidden); await p.evaluate(() => document.getElementById("sicherung-ja").click());
+      ok(await p.isVisible("#nicht-gespeichert"), "Sicherung laden: gescheitertes Speichern wird gemeldet");
+      await p.evaluate(() => localStorage.clear()); await p.reload();
+      await p.setInputFiles("#sicherung-datei", sicherung({ ...gut, kv_zusatz: 55 })); await p.waitForSelector("#wiz", { state: "hidden" });
+      await p.waitForTimeout(900); // sanftes Scrollen abwarten
+      ok(await p.evaluate(() => { const r = document.getElementById("sicherung-msg").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && /Bitte prüfen/.test(document.activeElement.textContent); }), "Sicherung laden im Assistenten: Hinweis auf ungültige Werte ist im Bild");
+      await ende("Sicherung mit Hinweisen");
+    }
     // Browser-Speicher gesperrt: App läuft, sagt es einmal, und „Rückgängig“ geht trotzdem
     {
       const ctx = await b.newContext({ ...devices["iPhone 13"] }); const p = await ctx.newPage();
@@ -394,6 +463,8 @@ srv.listen(0, async () => {
       await p.screenshot({ path: path.join(process.env.SHOTS || "/tmp", "dprente-speicher.png") });
       await p.click("#ng-ok"); await p.fill("#ri_prognose", "2.000,00");
       ok(await p.isHidden("#nicht-gespeichert"), "Speicher gesperrt: nach „Verstanden“ kein zweiter Hinweis");
+      await p.click("#wiz-start"); await p.click("#wiz-skip");
+      ok((await p.inputValue("#ri_prognose")) === "2.000,00" && await p.isHidden("#beispiel"), "Speicher gesperrt: Assistent überspringen verwirft die eigenen Angaben nicht");
       await p.click("#reset"); await p.click("#loeschen-ja"); await p.click("#rueckgaengig");
       ok((await p.inputValue("#ri_prognose")) === "2.000,00" && await p.isHidden("#beispiel"), "Speicher gesperrt: „Rückgängig“ stellt die Angaben wieder her");
       ok(errs.length === 0, "Speicher gesperrt: keine Skriptfehler " + errs.join(" | "));

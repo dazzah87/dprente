@@ -14,21 +14,23 @@ function render() {
   safariHinweis();
   const { fehlt, ids, vertauscht } = offen(profil);
   markieren(istBeispiel && aktiv === 0 ? [] : ids);
-  if (letzteFehler.length) { fehler(letzteFehler.join(" ")); return; }
-  if (fehlt.length) { fehler("Noch offen: " + fehlt.join(", ") + "."); return; }
-  if (vertauscht) { fehler("Die Hochrechnung ist kleiner als die Rentenanwartschaft. Bitte prüfen: die Rentenanwartschaft ist der kleinere Betrag, die Hochrechnung der größere."); return; }
+  if (letzteFehler.length) { ohneErgebnis(letzteFehler.join(" ")); return; }
+  if (fehlt.length) { ohneErgebnis("Noch offen: " + fehlt.join(", ") + "."); return; }
+  if (vertauscht) { ohneErgebnis("Die Hochrechnung ist kleiner als die Rentenanwartschaft. Bitte prüfen: die Rentenanwartschaft ist der kleinere Betrag, die Hochrechnung der größere."); return; }
   const rw = C.rentenwertAm(p.ri_datum);
   // Rentenwert des Briefs und heutiger Wert klar trennen: die Erhöhung seit dem Brief rechnet die App selbst dazu
   const rwHeute = C.rentenwertAm(heute), eigenRw = profil.ri_rentenwert !== "" && profil.ri_rentenwert != null;
   const seit = rwHeute && (eigenRw ? Number(profil.ri_rentenwert) : rw && rw.wert) !== rwHeute.wert ? ` Heute gilt ${eur2(rwHeute.wert)}; die Erhöhung seit dem Schreiben rechnet die App selbst dazu.` : "";
   $("rw-hint").textContent = eigenRw ? `Wert zum Datum Ihres Schreibens.${seit}` : rw ? `Leer lassen: die App setzt ${eur2(rw.wert)} ein, den Wert zum Datum Ihres Schreibens.${seit}` : "Für dieses Datum ist kein Rentenwert hinterlegt: bitte aus dem Schreiben eintragen.";
   liste = C.szenarien(p);
-  if (liste[0] && liste[0].fehler) { fehler(liste[0].fehler); return; }
+  if (liste[0] && liste[0].fehler) { ohneErgebnis(liste[0].fehler); return; }
   const G = C.grenzen(p.geburtsdatum);
   regelIdx = liste.findIndex((r) => r.beginnMi === G.regel.monat);
-  if (regelIdx < 0) { fehler("Die Regelaltersgrenze liegt in der Vergangenheit. dpRente rechnet für künftige Rentenbeginne."); return; }
-  if (!liste[regelIdx].moeglich) { fehler(`Eine Altersrente ist nicht möglich: ${liste[regelIdx].arten[0].grund}. Bitte die Versicherungsjahre prüfen.`); return; }
+  if (regelIdx < 0) { ohneErgebnis("Die Regelaltersgrenze liegt in der Vergangenheit. dpRente rechnet für künftige Rentenbeginne."); return; }
+  if (!liste[regelIdx].moeglich) { ohneErgebnis(`Eine Altersrente ist nicht möglich: ${liste[regelIdx].arten[0].grund}. Bitte die Versicherungsjahre prüfen.`); return; }
+  $("h-offen").hidden = true;
   const sl = $("f-slider");
+  sl.disabled = false;
   sl.max = liste.length - 1;
   // Markierungen am Regler: frühestmöglich, frühestens ohne Abschlag, Regelaltersgrenze
   $("f-marken").innerHTML = ziele().map(([t, i]) => `<option value="${i}" label="${esc(t)}"></option>`).join("");
@@ -48,7 +50,6 @@ function markieren(ids) {
   }
 }
 function firstPossible() { const i = liste.findIndex((r) => r.moeglich); return i < 0 ? regelIdx : i; }
-function fehler(t) { const e = $("fehler"); e.textContent = t; e.hidden = false; $("d-box").open = true; }
 // Kurzfassung der Angaben, damit das Formular zugeklappt bleiben kann
 function kurz(p) {
   const teile = [];

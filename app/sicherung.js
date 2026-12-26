@@ -21,11 +21,9 @@ $("sichern").addEventListener("click", () => {
   if (!eigeneAngaben()) { $("sicherung-msg").textContent = "Noch nichts zu sichern: Sie haben noch keine eigenen Angaben eingetragen."; return; }
   personen[aktiv] = profil;
   const name = `dprente-sicherung-${heute}.json`;
-  const url = URL.createObjectURL(new Blob([window.DP_UTIL.sicherungText(personen, verheiratet, heute)], { type: "application/json" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $("sicherung-msg").textContent = `Sicherung erstellt: ${name}`;
+  herunterladen(window.DP_UTIL.sicherungText(personen, verheiratet, heute), "application/json", name);
+  // Ungültige Eingaben stehen nicht im Profil und damit auch nicht in der Datei
+  $("sicherung-msg").textContent = `Sicherung erstellt: ${name}` + (letzteFehler.length ? `. Nicht enthalten, weil ungültig: ${letzteFehler.join(" ")}` : "");
 });
 
 let sicherung = null; // gelesen, wartet auf „Ja, laden“
@@ -39,16 +37,17 @@ function sicherungEinsetzen() {
   const s = sicherung, imAssistenten = !$("wiz").hidden;
   sicherung = null; $("sicherung-frage").hidden = true;
   // erst Partner/in, dann Sie: speichern() schreibt immer die gezeigte Person
-  try { if (s.personen[1]) localStorage.setItem(KEY2, JSON.stringify(s.personen[1])); else localStorage.removeItem(KEY2); } catch { /* speichern() meldet es */ }
-  try { if (s.verheiratet) localStorage.setItem(VKEY, "1"); else localStorage.removeItem(VKEY); } catch { /* */ }
+  let ok = true;
+  try { if (s.personen[1]) localStorage.setItem(KEY2, JSON.stringify(s.personen[1])); else localStorage.removeItem(KEY2); } catch { ok = false; }
+  try { if (s.verheiratet) localStorage.setItem(VKEY, "1"); else localStorage.removeItem(VKEY); } catch { ok = false; }
   [personen[0], personen[1]] = s.personen;
-  verheiratet = s.verheiratet; aktiv = 0; profil = personen[0]; istBeispiel = false; idx = 0; letzteFehler = [];
-  speichern(); formFuellen();
+  verheiratet = s.verheiratet; aktiv = 0; profil = personen[0]; istBeispiel = false; idx = 0;
+  speichern(ok); formFuellen();
   if (imAssistenten) wizEnde(false); else render();
   erinnerungen();
   $("geloescht").hidden = true; // „Rückgängig“ vom Löschen passt nicht mehr
   $("sicherung-msg").textContent = "Sicherung geladen." + (s.hinweise.length ? " Bitte prüfen: " + s.hinweise.join(" ") : "");
-  if (s.hinweise.length) { $("d-box").open = true; $("sicherung-box").open = true; }
+  if (s.hinweise.length) { $("d-box").open = true; $("sicherung-box").open = true; $("sicherung-msg").tabIndex = -1; $("sicherung-msg").scrollIntoView({ block: "center" }); $("sicherung-msg").focus({ preventScroll: true }); }
 }
 for (const id of ["sicherung-laden", "wiz-sicherung"]) $(id).addEventListener("click", () => $("sicherung-datei").click());
 $("sicherung-datei").addEventListener("change", async (e) => {
@@ -66,5 +65,5 @@ $("sicherung-datei").addEventListener("change", async (e) => {
   if (!$("wiz").hidden) { sicherungMeldung(""); wizEnde(false); $("d-box").open = true; $("sicherung-box").open = true; }
   $("sicherung-frage").hidden = false; $("sicherung-ja").focus();
 });
-$("sicherung-ja").addEventListener("click", () => { sicherungEinsetzen(); $("sicherung-laden").focus({ preventScroll: true }); });
+$("sicherung-ja").addEventListener("click", () => { $("sicherung-laden").focus({ preventScroll: true }); sicherungEinsetzen(); });
 $("sicherung-nein").addEventListener("click", () => { sicherung = null; $("sicherung-frage").hidden = true; $("sicherung-laden").focus(); });

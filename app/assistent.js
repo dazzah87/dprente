@@ -27,7 +27,7 @@ function wizStart() {
   $("wiz-slot4").append(optional);
   optional.open = true;
   // Beispielwerte nicht in den Assistenten übernehmen, auch nicht die optionalen (sonst bleibt z. B. 2,9 % fest stehen)
-  if (istBeispiel) { for (const f of FELDER) { const el = $(f); if (el.type === "checkbox") el.checked = false; else if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; } kvArtZeigen(); }
+  if (istBeispiel) beispielLeeren();
   document.body.classList.add("wizmode");
   $("wiz").hidden = false;
   wizShow(1);
@@ -67,7 +67,7 @@ $("wiz-next").addEventListener("click", () => {
   wizShow(wStep + 1);
 });
 $("wiz-back").addEventListener("click", () => wizShow(Math.max(1, wStep - 1)));
-$("wiz-skip").addEventListener("click", () => wizEnde(!laden()));
+$("wiz-skip").addEventListener("click", () => wizEnde(!eigeneAngaben()));
 $("wiz-start").addEventListener("click", wizStart);
 $("b-eigene").addEventListener("click", wizStart);
 // Einlesen als Startpunkt: im Assistenten direkt zu Schritt 3 mit Dateiauswahl, auf der Startseite ins Formular

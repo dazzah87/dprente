@@ -1,6 +1,6 @@
 /* dpRente – Oberfläche, Teil „Eingaben“. Klassisches Skript ohne Build-Schritt: alle Teile in app/ teilen sich
  * den globalen Gültigkeitsbereich (Reihenfolge in index.html), app.js startet am Ende. Rechnet nichts selbst. */
-function formGeaendert() { kvArtZeigen(); profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); wunschMi = liste[idx] ? liste[idx].beginnMi : null; idx = 0; render(); wunschMi = null; }
+function formGeaendert() { kvArtZeigen(); profil = formLesen(); if (aktiv === 0) istBeispiel = false; speichern(); wunschMi = liste[idx] ? liste[idx].beginnMi : wunschOffen; idx = 0; render(); wunschMi = null; }
 // Datumsfelder: Punkte beim Tippen automatisch setzen (iPhone-Zifferntastatur hat keinen Punkt).
 // Läuft vor der Berechnung (capture); beim Löschen und beim Ändern mitten im Text bleibt die Eingabe, wie sie ist.
 document.addEventListener("input", (e) => {
@@ -10,14 +10,25 @@ document.addEventListener("input", (e) => {
   const neu = datumMaske(el.value);
   if (neu !== el.value) el.value = neu;
 }, true);
-// Eine Datei zu wählen ist keine Eingabe: sonst würden Beispielwerte als eigene Angaben gespeichert
-$("form").addEventListener("input", (e) => { if (e.target.type !== "file") formGeaendert(); });
+// Nur Felder des Profils zählen als Eingabe. Dateiauswahl, Schätzhilfe, CSV-Ziel und Einlese-Vorschlag nicht:
+// sonst würden Beispielwerte als eigene Angaben gespeichert
+$("form").addEventListener("input", (e) => { if (FELDER.includes(e.target.id) || e.target.closest("#bav-liste")) formGeaendert(); });
+// Beispielwerte aus den Feldern nehmen (im Assistenten ist das schon beim Start geschehen)
+function beispielLeeren() {
+  for (const f of FELDER) { const el = $(f); if (el.type === "checkbox") el.checked = false; else if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; }
+  kvArtZeigen();
+}
+const beispielImFormular = () => istBeispiel && aktiv === 0 && $("wiz").hidden;
 // Eine Übergabe für Werte von außen (Renteninformation einlesen, CSV, Schätzhilfe): Felder setzen, dann einmal neu rechnen
 function uebernehmen(werte) {
-  for (const [id, text] of uebernahmeFelder(werte)) $(id).value = text;
+  const felder = uebernahmeFelder(werte);
+  if (!felder.length) return;
+  if (beispielImFormular()) beispielLeeren(); // eigene Werte nie mit erfundenen mischen
+  for (const [id, text] of felder) $(id).value = text;
   formGeaendert();
 }
-window.DP_APP = { uebernehmen };
+// eigenerWert: Feldinhalt, aber nie ein Beispielwert
+window.DP_APP = { uebernehmen, eigenerWert: (id) => (beispielImFormular() ? "" : $(id).value) };
 $("bav-neu").addEventListener("click", () => { const z = bavZeile(null); $("bav-liste").append(z); bavKnopf(); z.querySelector("input").focus(); });
 $("form").addEventListener("submit", (e) => e.preventDefault());
 // Beim Verlassen eines Feldes einheitlich anzeigen: „1250“ → „1.250“, „15031968“ → „15.03.1968“

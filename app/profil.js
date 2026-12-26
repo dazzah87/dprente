@@ -23,7 +23,7 @@ let letzteFehler = [];
 let profil, istBeispiel = false, liste = [], idx = 0, regelIdx = 0;
 // Paare: personen[0] = Sie, personen[1] = Partner/in (oder null). „profil“ ist immer die gerade gezeigte Person.
 const personen = [null, null];
-let aktiv = 0, wunschMi = null; // wunschMi: bei Eingaben den gewählten Rentenbeginn behalten, wenn es ihn noch gibt
+let aktiv = 0, wunschMi = null, wunschOffen = null; // wunschMi: bei Eingaben den gewählten Rentenbeginn behalten, wenn es ihn noch gibt; wunschOffen: gemerkt, solange es kein Ergebnis gibt
 // Verheiratet oder eingetragene Lebenspartnerschaft: nur „1“ zählt (§ 26 Abs. 1, § 2 Abs. 8 EStG)
 const VKEY = "dprente.paar.verheiratet";
 let verheiratet = false;
@@ -35,15 +35,16 @@ function laden(k = KEY) {
 }
 let speicherVerstanden = false;
 $("ng-ok").addEventListener("click", () => { speicherVerstanden = true; $("nicht-gespeichert").hidden = true; $("h-titel").tabIndex = -1; $("h-titel").focus({ preventScroll: true }); });
-function speichern() {
+// ok = false: ein anderer Schreibvorgang davor ist schon gescheitert
+function speichern(ok = true) {
   personen[aktiv] = profil;
-  let ok = true;
   try { localStorage.setItem(aktiv ? KEY2 : KEY, JSON.stringify(profil)); } catch { ok = false; }
   // Speicher gesperrt oder voll: sagen, dass die Angaben nach dem Schließen weg sind (nach „Verstanden“ nicht noch einmal)
   $("nicht-gespeichert").hidden = ok || speicherVerstanden;
 }
 
 function formFuellen() {
+  letzteFehler = []; // gehören zu den Eingaben, die hier ersetzt werden
   bavFuellen(profil.betriebsrenten);
   for (const f of FELDER) {
     const el = $(f);
