@@ -203,7 +203,7 @@
     <div class="feld"><label for="kinder">Geburtsjahr Ihrer Kinder</label>
       <div class="eingabe"><input type="text" id="kinder" placeholder="2004, 03.2008" inputmode="decimal"></div>
       <p class="hinweis">Leer = kinderlos, Pflegeversicherung dann <span data-wert="pvOhne">4,2 %</span>. Geburtsjahr genügt; mit Monat (03.2004) rechnet die App den Abschlag für Kinder unter 25 genauer.</p>
-      <details class="info"><summary>Wozu?</summary><p>Wer Kinder hat, zahlt weniger Pflegeversicherung. Ab dem zweiten Kind wird es für jedes Kind unter 25 Jahren noch etwas weniger. Die Geburtsjahre stehen zum Beispiel in der Geburtsurkunde.</p></details>
+      <details class="info"><summary>Wozu?</summary><p>Wer Kinder hat, zahlt weniger Pflegeversicherung, auch wenn sie erwachsen sind. Sind mindestens zwei Kinder unter 25, sinkt der Beitrag ab dem zweiten dieser Kinder noch etwas. Kinder ab 25 zählen dafür nicht mit. Die Geburtsjahre stehen zum Beispiel in der Geburtsurkunde.</p></details>
     </div>
     <div class="feld"><label for="kv_art">Krankenversicherung im Ruhestand</label>
       <div class="eingabe"><select id="kv_art"><option value="gkv">gesetzlich versichert</option><option value="pkv">privat versichert</option></select></div>
@@ -283,7 +283,7 @@
   <details class="opt" id="quellen"><summary><span>Rechenwerte und Quellen</span></summary>
   <p class="soft" id="q-stand"></p>
   <div class="scroll"><table class="stack" id="q-tab"><thead><tr><th>Wert</th><th>Höhe</th><th>Status</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
-  <p class="note">Nicht berechnet: Lohn aus Hinzuverdienst (nur als weitere Einkünfte), Erwerbsminderungsrente, Höhe einer Ausgleichszahlung für Abschläge, freiwillige gesetzliche Krankenversicherung, Betriebsrenten aus Direktzusage oder Unterstützungskasse mit Versorgungsfreibetrag (§ 19 EStG; mit „Steuer: voll“ rechnet die App vorsichtig etwas zu hoch), Zusammenveranlagung außer im gemeinsamen Netto für verheiratete Paare, Begrenzung der Kranken- und Pflegeversicherungsbeiträge auf die Beitragsbemessungsgrenze (betrifft nur sehr hohe Renten mit Betriebsrenten), Solidaritätszuschlag über der Freigrenze. Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
+  <p class="note">Nicht berechnet: Lohn aus Hinzuverdienst (nur als weitere Einkünfte), Erwerbsminderungsrente, Höhe einer Ausgleichszahlung für Abschläge, freiwillige gesetzliche Krankenversicherung, Betriebsrenten aus Direktzusage oder Unterstützungskasse mit Versorgungsfreibetrag (§ 19 EStG; mit „Steuer: voll“ rechnet die App vorsichtig etwas zu hoch), Zusammenveranlagung außer im gemeinsamen Netto für verheiratete Paare, Begrenzung der Kranken- und Pflegeversicherungsbeiträge auf die Beitragsbemessungsgrenze (betrifft nur sehr hohe Renten mit Betriebsrenten), Solidaritätszuschlag über der Freigrenze, gezahlte Kirchensteuer als Sonderausgabe und Altersentlastungsbetrag auf weitere Einkünfte (ohne beides rechnet die App die Steuer eher etwas zu hoch). Welche Zeiten für die Wartezeit zählen, prüft nur die Rentenversicherung. Verbindlich ist allein deren Rentenauskunft.</p>
 </details>
   <details class="opt" id="ds-box"><summary><span>Datenschutz, Sicherheit und KI</span></summary>
     <ul class="need">

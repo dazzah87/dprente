@@ -16,6 +16,7 @@
     drvRi: { titel: "DRV Rentenlexikon: Renteninformation", url: "https://www.deutsche-rentenversicherung.de/SharedDocs/Glossareintraege/DE/R/renteninformation" },
     vblSatzung: { titel: "VBL-Satzung (Mai 2026), § 35 Abs. 3", url: "https://www.vbl.de/documents/d/vbl/vbl-satzung-35" },
     estg22: { titel: "§ 22 EStG", url: "https://www.gesetze-im-internet.de/estg/__22.html" },
+    s109: { titel: "§ 109 SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__109.html" },
     s187a: { titel: "§ 187a SGB VI", url: "https://www.gesetze-im-internet.de/sgb_6/__187a.html" },
     drvAusgleich: { titel: "DRV: Rentenminderung mit Sonderzahlungen ausgleichen (05.10.2026)", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261005-rentenminderung-ausgleichen" },
     drvHinzu: { titel: "DRV: Altersrentner können unbegrenzt hinzuverdienen", url: "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2023/231002-altersrentner-unbegrenzt-hinzuverdienen" },
@@ -46,7 +47,7 @@
     {
       titel: "Weg A: Brief einlesen (am schnellsten)",
       schritte: [
-        `Suchen Sie Ihre letzte Renteninformation. Die Rentenversicherung schickt sie ab dem 27. Geburtstag jedes Jahr automatisch (${a(Q.drvPost, "Quelle")}).`,
+        `Suchen Sie Ihre letzte Renteninformation. Die Rentenversicherung schickt sie ab dem 27. Geburtstag jedes Jahr automatisch; ab 55 kommt stattdessen alle drei Jahre eine ausführlichere Rentenauskunft (${a(Q.s109)}).`,
         "Im nächsten Schritt „PDF oder Foto wählen“: Die App liest Rentenanwartschaft, Hochrechnung und Datum selbst und zeigt sie Ihnen zur Kontrolle.",
         "Kein PDF und kein Foto zur Hand? Dann abtippen: im Abschnitt „Höhe Ihrer künftigen Regelaltersrente“ die Rentenanwartschaft (kleiner) und die Hochrechnung (größer), dazu das Datum des Schreibens. Die Rente wegen voller Erwerbsminderung brauchen Sie nicht.",
       ],
@@ -109,7 +110,7 @@
 
     const FAQ = [
       { thema: "Daten besorgen", frage: "Woher kommen die Zahlen, mit denen die App rechnet?", antwort: "Zwei Quellen. <b>Ihre Angaben</b> stammen aus Ihren Unterlagen, vor allem der Renteninformation; sie bleiben auf Ihrem Gerät. <b>Die Rechenwerte</b> (aktueller Rentenwert, Altersgrenzen, Abschläge, Beiträge zur Kranken- und Pflegeversicherung, Steuer) stammen aus Gesetzen und amtlichen Bekanntmachungen: gesetze-im-internet.de, Bundesgesetzblatt, Deutsche Rentenversicherung, Bundesgesundheitsministerium, Bundesregierung. Wo der Gesetzestext eine Regel nicht direkt nennt, belegen Angaben von Krankenkassen (Techniker Krankenkasse, AOK) und die VBL-Satzung den Wert. Jeder Wert steht mit Link unter Hilfe › Rechenwerte und Quellen. Ein automatischer Wächter prüft zweimal pro Woche, ob die Quellen noch dasselbe sagen.", quellen: [Q.s64, Q.drvAnp] },
-      { thema: "Daten besorgen", frage: "Woher bekomme ich meine Rentendaten?", antwort: `Am einfachsten aus der Renteninformation, die die Rentenversicherung ab dem 27. Geburtstag jedes Jahr schickt. Online zeigt die Digitale Rentenübersicht dieselben Werte und dazu angebundene Betriebs- und Privatrenten. Anleitung unter „Meine Daten“.`, quellen: [Q.drvPost, Q.rueStart] },
+      { thema: "Daten besorgen", frage: "Woher bekomme ich meine Rentendaten?", antwort: `Am einfachsten aus der Renteninformation, die die Rentenversicherung ab dem 27. Geburtstag jedes Jahr schickt. Ab 55 ersetzt sie die Renteninformation alle drei Jahre durch eine ausführlichere Rentenauskunft. Online zeigt die Digitale Rentenübersicht dieselben Werte und dazu angebundene Betriebs- und Privatrenten. Anleitung unter „Meine Daten“.`, quellen: [Q.s109, Q.drvPost, Q.rueStart] },
       { thema: "Daten besorgen", frage: "Kann die App meine Daten automatisch abrufen?", antwort: "Nein. Es gibt keine öffentliche Schnittstelle, über die eine App Ihre Rentendaten abrufen darf. Das Rentenübersichtsgesetz regelt den Datenaustausch nur zwischen der Zentralen Stelle und den Vorsorgeeinrichtungen. Der kürzeste Weg ist der CSV-Export der Digitalen Rentenübersicht.", quellen: [Q.rentUeG, Q.rueFaq] },
       { thema: "Daten besorgen", frage: "Was brauche ich für die Digitale Rentenübersicht?", antwort: "Einen Personalausweis mit freigeschalteter Online-Ausweisfunktion (alternativ eID-Karte, eIDAS oder BundID) und Ihre Steuer-ID. Ohne Online-Ausweis ist keine Anmeldung möglich.", quellen: [Q.rueFaq, Q.rueWie] },
       { thema: "Daten besorgen", frage: "Ich habe meine PIN für den Online-Ausweis vergessen. Was nun?", antwort: `Über den ${a(Q.pin, "PIN-Rücksetzbrief")} bekommen Sie kostenfrei eine neue PIN per Post.`, quellen: [Q.rueFaq, Q.pin] },
