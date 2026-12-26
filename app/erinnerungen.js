@@ -32,6 +32,13 @@ function erinnerungen() {
     return z;
   }));
 }
+// Datei auf dem Gerät erzeugen und herunterladen. Safari fragt vorher nach: die Adresse muss bis zur Antwort gültig bleiben
+function herunterladen(text, type, name) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 // Kalenderdatei (.ics) mit jährlichen Erinnerungen: wird auf dem Gerät erzeugt und nur heruntergeladen
 function kalender() {
   personen[aktiv] = profil;
@@ -48,9 +55,6 @@ function kalender() {
   // Zeilen über 75 Byte falten (RFC 5545 Abschnitt 3.1): Fortsetzung beginnt mit einem Leerzeichen, keine Zeichen zerteilen
   const bytes = (c) => new TextEncoder().encode(c).length;
   const falten = (zeile) => { const teile = []; let akt = "", n = 0; for (const c of zeile) { const b = bytes(c); if (n + b > (teile.length ? 74 : 75)) { teile.push(akt); akt = ""; n = 0; } akt += c; n += b; } teile.push(akt); return teile.join("\r\n "); };
-  const url = URL.createObjectURL(new Blob([z.map(falten).join("\r\n") + "\r\n"], { type: "text/calendar" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: "dprente-erinnerungen.ics" });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  herunterladen(z.map(falten).join("\r\n") + "\r\n", "text/calendar", "dprente-erinnerungen.ics");
 }
 $("kalender").addEventListener("click", kalender);

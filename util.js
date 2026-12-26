@@ -280,8 +280,13 @@
     let s;
     try { s = JSON.parse(text); } catch { s = null; }
     if (!s || s.app !== "dpRente" || !Array.isArray(s.personen) || !s.personen.length) return { fehler: "Das ist keine Sicherung von dpRente. Bitte die Datei „dprente-sicherung-….json“ wählen." };
-    if (s.format !== SICHERUNG_FORMAT) return { fehler: "Diese Sicherung stammt aus einer neueren Version. Bitte dpRente zuerst unter „Hilfe“ aktualisieren." };
+    const defekt = { fehler: "Diese Sicherung ist beschädigt oder leer. Bitte eine andere Datei wählen." };
+    if (typeof s.format === "number" && s.format > SICHERUNG_FORMAT) return { fehler: "Diese Sicherung stammt aus einer neueren Version. Bitte dpRente zuerst unter „Hilfe“ aktualisieren." };
+    if (s.format !== SICHERUNG_FORMAT) return defekt;
     const gelesen = s.personen.slice(0, 2).map((p) => profilPruefen(p, heute));
+    // Ohne eine einzige Angabe würde das Laden nur alles löschen
+    const leer = JSON.stringify(profilPruefen({}, heute).profil);
+    if (gelesen.every((g) => !g.fehler.length && JSON.stringify(g.profil) === leer)) return defekt;
     return {
       personen: [gelesen[0].profil, gelesen[1] ? gelesen[1].profil : null],
       verheiratet: !!gelesen[1] && s.verheiratet === true,

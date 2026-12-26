@@ -820,6 +820,9 @@ test("Sicherung: schreiben und lesen ergibt dieselben Angaben, fremde Dateien we
   assert.deepEqual(U.sicherungLesen(U.sicherungText([a, null], true, H), H), { personen: [a, null], verheiratet: false, erstellt: H, hinweise: [] }, "ohne Partner/in nie verheiratet");
   for (const t of ["", "kein JSON", "null", "[]", "{}", '{"app":"dpRente","format":1,"personen":[]}', '{"app":"andere","format":1,"personen":[{}]}']) assert.match(U.sicherungLesen(t, H).fehler, /keine Sicherung/, t);
   assert.match(U.sicherungLesen('{"app":"dpRente","format":2,"personen":[{}]}', H).fehler, /neueren Version/);
+  for (const t of ['{"app":"dpRente","personen":[{}]}', '{"app":"dpRente","format":0,"personen":[{}]}', '{"app":"dpRente","format":"1","personen":[{}]}']) assert.match(U.sicherungLesen(t, H).fehler, /beschädigt/, t);
+  for (const t of ["[null]", "[{}]", "[{},null]"]) assert.match(U.sicherungLesen(`{"app":"dpRente","format":1,"personen":${t}}`, H).fehler, /leer/, "leere Sicherung darf nichts löschen: " + t);
+  assert.deepEqual(U.sicherungLesen(JSON.stringify({ app: "dpRente", format: 1, personen: [{}, b] }), H).personen[1], b, "nur Partner/in ausgefüllt ist erlaubt");
   const boese = U.sicherungLesen(JSON.stringify({ app: "dpRente", format: 1, erstellt: "<b>", verheiratet: "ja", personen: [{ ri_prognose: 99999, x: "<img>" }, null, { a: 1 }] }), H);
   assert.equal(boese.erstellt, ""); assert.equal(boese.verheiratet, false); assert.equal(boese.personen.length, 2);
   assert.equal(boese.personen[0].ri_prognose, ""); assert.ok(!("x" in boese.personen[0])); assert.equal(boese.hinweise.length, 1);

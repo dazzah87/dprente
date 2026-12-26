@@ -144,7 +144,7 @@
     if (k.erwerbsminderung !== "" && k.erwerbsminderung != null) extra.push(`Rente wegen voller Erwerbsminderung: ${geld(k.erwerbsminderung)} € (nur zur Information, die App rechnet damit nicht)`);
     if (k.beginn) {
       // Beginn laut Brief mit der eigenen Rechnung vergleichen (Geburtsdatum aus dem Brief oder aus dem Formular)
-      const geb = erg.werte.geburtsdatum || U.datumLesen($("geburtsdatum").value);
+      const geb = erg.werte.geburtsdatum || U.datumLesen(window.DP_APP.eigenerWert("geburtsdatum"));
       let vergleich = "";
       if (geb && U.gueltigesDatum(geb) && C && C.grenzen) {
         const b = C.parse(k.beginn), eigen = C.grenzen(geb).regel.monat;
@@ -155,7 +155,7 @@
     if (k.beitragSelbst !== "" && k.beitragSelbst != null && k.beitragArbeitgeber !== "" && k.beitragArbeitgeber != null) {
       extra.push(`Bisher eingezahlte Beiträge: ${geld(k.beitragSelbst + k.beitragArbeitgeber)} € (Sie ${geld(k.beitragSelbst)} €, Arbeitgeber ${geld(k.beitragArbeitgeber)} €; nur zur Information)`);
     }
-    $("ri-info").textContent = !erg.werte.geburtsdatum && !$("geburtsdatum").value ? "Das Geburtsdatum steht nicht im Brief. Bitte tragen Sie es selbst ein." : "";
+    $("ri-info").textContent = !erg.werte.geburtsdatum && !window.DP_APP.eigenerWert("geburtsdatum") ? "Das Geburtsdatum steht nicht im Brief. Bitte tragen Sie es selbst ein." : "";
     // Kontrollangaben aufklappbar, damit der Vorschlag kurz bleibt
     $("ri-kontrolle").replaceChildren(...extra.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
     $("ri-betraege").textContent = erg.betraege.length ? "Alle gefundenen Beträge: " + erg.betraege.map((b) => geld(b) + " €").join(" · ") : "";
