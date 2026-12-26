@@ -10,7 +10,7 @@ function erinnerungen() {
   const rw = C.rentenwertAm(heute), gesehen = lies(RWKEY);
   if (rw && !gesehen) setze(RWKEY, rw.ab);
   else if (rw && gesehen < rw.ab) liste2.push({ text: `Seit ${datumLang(rw.ab)} gilt ein neuer aktueller Rentenwert (${eur2(rw.wert)}), schon eingerechnet.`, ok: ["Verstanden", () => setze(RWKEY, rw.ab)] });
-  // Renteninformation älter als ein Jahr: in der Regel kommt jedes Jahr eine neue
+  // Renteninformation älter als ein Jahr: bis 54 kommt jedes Jahr eine neue, ab 55 alle drei Jahre stattdessen eine Rentenauskunft (§ 109 SGB VI)
   const vorEinemJahr = `${Number(heute.slice(0, 4)) - 1}${heute.slice(4)}`;
   personen.forEach((p, i) => {
     if (!p || (i === 0 && istBeispiel) || !p.ri_datum || p.ri_datum > vorEinemJahr || lies(RIKEY + i) === p.ri_datum) return;

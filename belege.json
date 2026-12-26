@@ -256,6 +256,19 @@
    }
   },
   {
+   "id": "pv_kind_ueber_alter",
+   "pfad": "pv.abschlagJeKind.unterAlter",
+   "wert": 25,
+   "zahlImZitat": "25.",
+   "zitat": "nicht berücksichtigungsfähig sind Kinder, die das 25. Lebensjahr vollendet haben",
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+   "hinweis": "Geöffnet am 2026-12-26. Kinder ab 25 zählen auch nicht als erstes Kind mit; Beispiele: GKV-Spitzenverband, Grundsätzliche Hinweise vom 28.03.2024, Nr. 3.1.",
+   "zweit": {
+    "url": "https://www.bundesgesundheitsministerium.de/themen/pflege/online-ratgeber-pflege/die-pflegeversicherung/finanzierung/?L=1",
+    "zitat": "nicht berücksichtigungsfähig sind Kinder, die das 25. Lebensjahr bereits vollendet haben"
+   }
+  },
+  {
    "id": "pv_kinderlos_2027_entwurf",
    "pfad": "pv.kinderlosZuschlaege.1.wert",
    "wert": 0.009,

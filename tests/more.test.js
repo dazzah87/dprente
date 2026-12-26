@@ -494,23 +494,42 @@ test("Anzeigetexte: keine fest eingetippten Rechenwerte außerhalb von params.js
 });
 
 test("PV-Abschlag für Kinder unter 25: nach Monat genau, ohne Monat vorsichtig; Wegfall wird genannt (Audit #14)", () => {
-  // Beginn Regelaltersgrenze 1968-03-15 → 01.04.2035. Zwei Kinder: das zweite zählt für den Abschlag.
+  // Beginn Regelaltersgrenze 1968-03-15 → 01.04.2035. Zwei Kinder: Abschlag nur, solange beide unter 25 sind (§ 55 Abs. 3 SGB XI).
   const fall = { geburtsdatum: "1968-03-15", heute: "2026-12-13", ri_datum: "2026-08-01", ri_anwartschaft: 1250, ri_prognose: 1780, wartezeit_heute: 38, kv_zusatz: 2.9 };
   const G = C.grenzen(fall.geburtsdatum);
   assert.equal(C.mStr(G.regel.monat), "04.2035");
   const satz = (kinder) => Math.round(C.rechne({ ...fall, kinder }, G.regel.monat).pvSatz * 1e4) / 1e4;
   const voll = Math.round(P.pv.satz.wert * 1e4) / 1e4, mitAbschlag = Math.round((P.pv.satz.wert - P.pv.abschlagJeKind.wert) * 1e4) / 1e4;
-  assert.equal(satz(["2000", "05.2010"]), mitAbschlag);   // wird 25 im Mai 2035: Abschlag im April noch da
-  assert.equal(satz(["2000", "03.2010"]), voll);          // wurde 25 im März 2035: im April kein Abschlag mehr
-  assert.equal(satz(["2000", "04.2010"]), mitAbschlag);   // Monat der Vollendung zählt noch („bis zum Ablauf des Monats“)
-  assert.equal(satz(["2000", "2010"]), voll);              // nur Jahr: vorsichtig bis Januar 2035
-  assert.equal(satz(["2000", "2011"]), mitAbschlag);
-  assert.equal(satz(["2000", "2010-05"]), mitAbschlag);    // ISO-Schreibweise
-  const r = C.rechne({ ...fall, kinder: ["2000", "05.2010"] }, G.regel.monat);
+  assert.equal(satz(["2012", "05.2010"]), mitAbschlag);   // wird 25 im Mai 2035: Abschlag im April noch da
+  assert.equal(satz(["2012", "03.2010"]), voll);          // wurde 25 im März 2035: im April kein Abschlag mehr
+  assert.equal(satz(["2012", "04.2010"]), mitAbschlag);   // Monat der Vollendung zählt noch („bis zum Ablauf des Monats“)
+  assert.equal(satz(["2012", "2010"]), voll);              // nur Jahr: vorsichtig bis Januar 2035
+  assert.equal(satz(["2012", "2011"]), mitAbschlag);
+  assert.equal(satz(["2012", "2010-05"]), mitAbschlag);    // ISO-Schreibweise
+  const r = C.rechne({ ...fall, kinder: ["2012", "05.2010"] }, G.regel.monat);
   assert.match(r.pvText, /ab 06\.2035 entfällt/);
   // Eingabeprüfung: Jahr oder Monat.Jahr, ungültige Monate werden gemeldet
   assert.equal(U.profilPruefen({ ...fall, kinder: "1998; 3.2001 2004" }).profil.kinder, "1998, 03.2001, 2004");
   assert.ok(U.profilPruefen({ ...fall, kinder: "13.2001" }).fehler.some((f) => /Kinder/.test(f)));
+});
+
+test("PV-Abschlag: Kinder ab 25 zählen nicht mit (§ 55 Abs. 3 SGB XI), Beispiele von GKV-Spitzenverband und TK", () => {
+  // Beginn 01.07.2031. Alter der Kinder zu diesem Tag, Beispiele aus den Quellen: GKV-Spitzenverband (28.03.2024) Nr. 3.1, TK „Welcher PV-Beitragssatz“
+  const fall = { geburtsdatum: "1964-06-15", heute: "2026-12-26", ri_datum: "2026-08-01", ri_anwartschaft: 1600, ri_prognose: 1900, wartezeit_heute: 38 };
+  const mi = C.grenzen(fall.geburtsdatum).regel.monat;
+  assert.equal(C.mStr(mi), "07.2031");
+  const r = (kinder) => C.rechne({ ...fall, kinder }, mi), abschlaege = (kinder) => Math.round((P.pv.satz.wert - r(kinder).pvSatz) / P.pv.abschlagJeKind.wert);
+  const alter = (...a) => a.map((x) => `03.${2031 - x}`);
+  assert.equal(abschlaege(alter(13, 11, 7, 5)), 3);       // GKV-SV Beispiel a)
+  assert.equal(abschlaege(alter(27, 25, 19, 18)), 1);     // GKV-SV Beispiel b)
+  assert.equal(abschlaege(alter(22)), 0);                 // TK Beispiel 1
+  assert.equal(abschlaege(alter(26, 24, 22, 19)), 2);     // TK Beispiel 2
+  assert.equal(abschlaege(alter(26, 25)), 0);             // TK Beispiel 3
+  assert.equal(abschlaege(alter(30, 20)), 0);             // nur ein Kind unter 25
+  assert.equal(abschlaege(alter(30, 28, 20, 19, 18, 17, 16)), 4); // fünf unter 25: volle Entlastung trotz älterer Kinder
+  // Wegfall: sobald das älteste der zählenden Kinder 25 wird; bei sechs Kindern unter 25 erst mit dem zweitältesten
+  assert.match(r(alter(24, 20)).pvText, /ab 04\.2032 entfällt/);
+  assert.match(r(alter(24, 23, 20, 19, 18, 17)).pvText, /4 × 0,25.*ab 04\.2033 entfällt/);
 });
 
 test("Ertragsanteil: ganze Tabelle § 22 EStG, auch nach 70 (Audit #13)", () => {

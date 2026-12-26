@@ -120,7 +120,7 @@
   const punkte = (x) => (x * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Punkte";
 
   /** PV-Satz bei Rentenbeginn (§ 55 SGB XI), Zuschlag für Kinderlose nach dem heutigen Jahr. Abschlag für das 2. bis 5. Kind „bis zum Ablauf des Monats, in dem das
-   *  jeweilige Kind das 25. Lebensjahr vollendet hat“. Ohne Geburtsmonat vorsichtig: nur bis Januar des Jahres mit 25. */
+   *  jeweilige Kind das 25. Lebensjahr vollendet hat“; gezählt werden nur Kinder unter 25, ältere sind „nicht berücksichtigungsfähig“ (Abs. 3). Ohne Geburtsmonat vorsichtig: nur bis Januar des Jahres mit 25. */
   function pvSatz(profil, beginnMi) {
     const pv = P.pv, aj = pv.abschlagJeKind;
     const kinder = (profil.kinder || []).map(kindLesen).filter((k) => k.y > 1900 && k.m >= 0 && k.m <= 12).sort((a, b) => a.y - b.y || a.m - b.m);
@@ -128,11 +128,11 @@
       const zuschlag = kinderlosZuschlag(parse(profil.heute).y).wert;
       return { satz: pv.satz.wert + zuschlag, text: `kinderlos: ${pct(pv.satz.wert, 1)} + ${punkte(zuschlag)}`, abschlagBis: null };
     }
-    let abz = 0, bis = null;
-    kinder.forEach((k, i) => {
-      const nr = i + 1, ende = mIdx(k.y + aj.unterAlter, k.m || 1);
-      if (nr >= aj.abKind && nr <= aj.bisKind && beginnMi <= ende) { abz++; bis = bis == null ? ende : Math.min(bis, ende); }
-    });
+    // Letzter Monat mit Abschlag je Kind, das bei Beginn noch zählt (ältestes zuerst)
+    const enden = kinder.map((k) => mIdx(k.y + aj.unterAlter, k.m || 1)).filter((ende) => beginnMi <= ende);
+    const abz = Math.max(0, Math.min(enden.length, aj.bisKind) - aj.abKind + 1);
+    // Der erste Abschlag entfällt, sobald weniger als bisKind Kinder zählen: beim ältesten, bei mehr Kindern entsprechend später
+    const bis = abz ? enden[Math.max(0, enden.length - aj.bisKind)] : null;
     const text = abz ? `${pct(pv.satz.wert, 1)} − ${abz} × ${punkte(aj.wert)} (Kinder unter ${aj.unterAlter}; ab ${mStr(bis + 1)} entfällt ein Abschlag, der Beitrag steigt dann)` : `mit Kind: ${pct(pv.satz.wert, 1)}`;
     return { satz: pv.satz.wert - abz * aj.wert, text, abschlagBis: bis };
   }
