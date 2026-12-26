@@ -52,8 +52,10 @@ srv.listen(0, async () => {
       await p.fill("#kinder", "1998, 2001");
       await p.click("#wiz-next");
       ok(await p.isVisible("#blick"), `${name}: Ergebnis nach Assistent sichtbar`);
+      ok((await p.textContent("#h-netto")) !== "–", `${name}: Nettorente zählt sofort hoch, kein Strich mehr`);
+      await p.waitForFunction(() => /[1-9]/.test(document.getElementById("h-netto").textContent));
       const netto = await p.textContent("#h-netto");
-      ok(/\d/.test(netto), `${name}: Nettorente angezeigt (${netto.trim()})`);
+      ok(/[1-9]/.test(netto), `${name}: Nettorente angezeigt (${netto.trim()})`);
       ok((await p.textContent("#h-brutto")) === "1.780 €", `${name}: Brutto = Hochrechnung bei Regelalter`);
       ok((await p.locator("#faq-list details").count()) >= 10, `${name}: FAQ vorhanden`);
       ok((await p.locator("#faq-list .q a").count()) >= 15, `${name}: FAQ-Antworten mit Quellen`);

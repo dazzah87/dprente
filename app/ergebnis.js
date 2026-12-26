@@ -75,6 +75,7 @@ function zaehle(el, ziel, sofort) {
   zaehler.set(el, lauf);
   if (sofort || ruhig() || Math.round(von) === Math.round(ziel)) { el.textContent = eur(ziel); return; }
   lauf.wert = von;
+  el.textContent = eur(Math.round(von)); // sofort, nicht erst im nächsten Bild: sonst steht dort noch „–“
   const t0 = performance.now(), dauer = 700;
   const schritt = (t) => {
     if (zaehler.get(el) !== lauf) return; // neuer Wert kam dazwischen
