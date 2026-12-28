@@ -91,10 +91,15 @@ Veraltete Werte: `veralteteWerte()` in calc.js nennt Rentenwert (ab dem 1. Juli 
 
 ## Skill-Vorrang
 - Prozess (Reihenfolge, Planung, Verifikation): Superpowers.
+- Kleine Änderungen (ein bis zwei Dateien, klarer Auftrag, kein neues Verhalten):
+  ohne Brainstorming und Plan direkt umsetzen, danach verifizieren.
 - Backend-Inhalte (Schema, Queries, Migrationen, Auth, Fehlerpfade): Backend Design,
   aufgerufen innerhalb des Superpowers-Ablaufs, nicht davor.
 - Tests: TDD für neue Logik und Bugfixes; was getestet wird, entscheidet
   testing-with-discernment.
 - Debugging: systematic-debugging; debugging-discipline nur bei Prod-/Staging-Vorfällen.
-- Frontend: Taste für Gestaltung, Modern Web Guidance für Technik; größere Änderungen am
-  Aussehen danach mit frontend-design prüfen.
+- Frontend: Impeccable für Gestaltung und Prüfung (critique, audit, polish),
+  Modern Web Guidance für Technik.
+- UI-Prüfung und Screenshots: Playwright. Andere Browser nur, wenn ein Login nötig ist.
+- Apple design nur für Gestenphysik heranziehen, wenn ich es verlange;
+  die Stilrichtung bestimmt Impeccable.
