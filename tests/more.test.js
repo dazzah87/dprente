@@ -841,7 +841,7 @@ test("safariArt(): nur Safari im Browser, nicht vom Home-Bildschirm, nicht Chrom
 
 test("Überschriften: keine Ebene übersprungen (Screenreader)", () => {
   const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
-  const ebenen = [...html.matchAll(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/g)].map((m) => ({ ebene: Number(m[1]), text: m[2].replace(/<[^>]*>/g, "") }));
+  const ebenen = [...html.matchAll(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/g)].map((m) => ({ ebene: Number(m[1]), text: m[2] }));
   assert.ok(ebenen.length > 5, "Überschriften gefunden");
   ebenen.forEach((h, i) => assert.ok(h.ebene <= (i ? ebenen[i - 1].ebene : 0) + 1, `„${h.text}“ (h${h.ebene}) überspringt eine Ebene`));
 });
