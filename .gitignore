@@ -1,3 +1,8 @@
 node_modules/
 *.log
 .DS_Store
+# Impeccable (Design-Skill): Arbeitsdateien und Programmdatei bleiben lokal
+.impeccable/*
+!.impeccable/config.json
+.claude/skills/impeccable/scripts/bin/
+.claude/settings.local.json
