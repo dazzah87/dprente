@@ -264,7 +264,7 @@ summary:focus{outline:none}
 .cols .stat.breit{grid-column:1/-1}
 /* Netto-Zusammensetzung: immer sichtbar, kein Aufklappen */
 .zusammen{margin-top:22px;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--hauch)}
-.zusammen h3{font-size:15px;font-weight:600;margin:0;color:var(--ink)}
+.zusammen h2{font-size:15px;font-weight:600;line-height:inherit;margin:0;color:var(--ink)}
 .zusammen .stapel{margin-top:12px}
 .zusammen p{margin:0}
 /* Eingabefelder: einheitlich, kurze Beschriftung, Einheit im Feld, kurzer Hinweis, Details per „Wo steht das?“ */
@@ -327,7 +327,7 @@ summary:focus{outline:none}
 /* Paare, Erinnerungen, Aktionen unter dem Ergebnis */
 .person-wahl{margin:0 0 12px}
 .paar{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.paar h3{margin:0 0 4px}
+.paar h2{font-size:17px;font-weight:700;line-height:inherit;margin:0 0 4px}
 .paar-zahl{margin:0;font-size:1.15rem}
 .paar-zahl b{font-size:1.6rem;color:var(--stark)}
 .aktionen{margin:0}

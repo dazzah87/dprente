@@ -2,4 +2,4 @@
  * Bei jeder Veröffentlichung: „version“ erhöhen (0.1, 0.2, …), „datum“ setzen, „nummer“ um 1 erhöhen.
  * „nummer“ ist nur intern: Cache-Name des Service Workers und Update-Erkennung (muss immer steigen).
  * „commit“: Kurz-Hash des Commits mit den Änderungen, im zweiten Commit nachgetragen. */
-self.DP_VERSION = { version: "0.33", commit: "3ae619b", nummer: 53, datum: "2026-12-28" };
+self.DP_VERSION = { version: "0.34", commit: "3bdd4bb", nummer: 54, datum: "2026-12-28" };
