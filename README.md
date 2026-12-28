@@ -29,6 +29,7 @@ Nicht berechnet werden künftige Rentenerhöhungen, Inflation, freiwillige geset
 | `util.js` | Eingaben prüfen, Zahlen, Datum, CSV |
 | `index.html`, `styles.css`, `app/`, `app.js` | Oberfläche; rechnet nichts selbst |
 | `einlesen.js`, `vendor/` | Renteninformation einlesen, Bibliotheken selbst gehostet |
+| `.claude/skills/impeccable/` | Design-Skill für die Entwicklung mit Claude, nicht Teil der App |
 | `faq.js` | Fragen und Antworten, Schritt-für-Schritt-Wege |
 | `sw.js`, `version.js` | Offline-Betrieb und Updates |
 | `scripts/quellen-waechter.js` | Prüfung der Quellen zweimal pro Woche |
@@ -86,4 +87,4 @@ Lücken bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 Orientierung, keine Rentenauskunft. Verbindlich ist die Rentenauskunft der DRV.
 
 ## Lizenz
-Code: [MIT](LICENSE). Bibliotheken zum Einlesen in `vendor/` (pdf.js, Tesseract.js, deutsches Sprachmodell): Apache-2.0, siehe [vendor/README.md](vendor/README.md). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten Quellen.
+Code: [MIT](LICENSE). Bibliotheken zum Einlesen in `vendor/` (pdf.js, Tesseract.js, deutsches Sprachmodell): Apache-2.0, siehe [vendor/README.md](vendor/README.md). Design-Skill Impeccable in `.claude/skills/impeccable/` (Copyright 2025 Paul Bakaus): Apache-2.0, siehe [LICENSE](.claude/skills/impeccable/LICENSE) und [NOTICE.md](.claude/skills/impeccable/NOTICE.md). Schrift Hanken Grotesk: SIL Open Font License, siehe [fonts/OFL-LICENSE.txt](fonts/OFL-LICENSE.txt). Gesetzestexte und Zitate in `belege.json` stammen aus den jeweils verlinkten Quellen.
