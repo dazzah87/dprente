@@ -88,3 +88,12 @@ Veraltete Werte: `veralteteWerte()` in calc.js nennt Rentenwert (ab dem 1. Juli 
 - Nach jedem Push prüfen, dass der Lauf „pages build and deployment“ erfolgreich war (`gh api repos/dazzah87/dprente/actions/runs`). Schlägt das Deployment fehl („Deployment failed, try again later“, Störung bei GitHub), bleibt die alte Version live und die App meldet zu Recht „aktuell“; dann den Lauf neu starten (`…/runs/{id}/rerun`) oder neu pushen.
 - Claude-Artifact (Vorschau): ohne CSP-Meta veröffentlichen, der Viewer erlaubt keinen Service Worker.
 - Konzept, Rechenregeln, Datenmodell: Claude Doc „dpRente: Konzept, Rechenregeln und Datenmodell“.
+
+## Skill-Vorrang
+- Prozess (Reihenfolge, Planung, Verifikation): Superpowers.
+- Backend-Inhalte (Schema, Queries, Migrationen, Auth, Fehlerpfade): Backend Design,
+  aufgerufen innerhalb des Superpowers-Ablaufs, nicht davor.
+- Tests: TDD für neue Logik und Bugfixes; was getestet wird, entscheidet
+  testing-with-discernment.
+- Debugging: systematic-debugging; debugging-discipline nur bei Prod-/Staging-Vorfällen.
+- Frontend: Taste für Gestaltung, Modern Web Guidance für Technik.
