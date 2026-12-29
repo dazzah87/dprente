@@ -35,7 +35,7 @@ Nicht berechnet werden künftige Rentenerhöhungen, Inflation, freiwillige geset
 | `scripts/quellen-waechter.js` | Prüfung der Quellen zweimal pro Woche |
 | `tests/` | Rechen-, Beleg-, Sicherheits- und Browser-Tests |
 
-Alle Regeln im Einzelnen (Rechenannahmen, Oberfläche, Versionierung, jährliche Pflege) stehen in [CLAUDE.md](CLAUDE.md).
+Alle Regeln im Einzelnen (Rechenannahmen, Oberfläche, Versionierung, jährliche Pflege) stehen in [CLAUDE.md](CLAUDE.md) und [.claude/rules/](.claude/rules/).
 
 ## Testen
 Node.js 20 oder neuer (GitHub Actions nutzt 26).
