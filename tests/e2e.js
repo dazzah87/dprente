@@ -485,7 +485,7 @@ srv.listen(0, async () => {
           await p.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
           await p.waitForTimeout(900); // Übergänge abwarten (Farben, Balken)
           await p.evaluate(axeQuelle);
-          const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`));
+          const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, rules: { "heading-order": { enabled: true } } })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`));
           if (v.length) alle.push(`${name} ${schema}: ${v.join(" | ")}`); else console.log(`ok - Barrierefreiheit ${name} ${schema === "light" ? "hell" : "dunkel"}: keine axe-Verstöße`);
           await ctx.close();
         }
