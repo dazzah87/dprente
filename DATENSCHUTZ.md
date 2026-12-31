@@ -1,6 +1,6 @@
 # Datenschutzhinweise für dpRente
 
-Stand: 25.12.2026
+Stand: 01.01.2027
 
 ## Kurz gesagt
 - dpRente hat **keinen eigenen Server**. Ihre Eingaben (Geburtsdatum, Rentenwerte, Kinder, Betriebsrenten mit den von Ihnen vergebenen Namen usw.) werden **nur in Ihrem Browser** gespeichert (`localStorage`) und **nie übertragen**. Ebenfalls nur lokal gespeichert: ob der Einrichtungs-Assistent erledigt ist, falls Sie umschalten Ihr Farbschema (hell/dunkel), welchen Rentenwert Sie zuletzt gesehen haben und für welche Renteninformation (Datum des Schreibens) Sie die Erinnerung mit „Ausblenden“ ausgeblendet haben. Tragen Sie eine Partnerin oder einen Partner ein, werden auch deren Angaben nur in Ihrem Browser gespeichert; bitte nur mit deren Einverständnis. Ebenso lokal: ob Sie „Verheiratet oder eingetragene Lebenspartnerschaft“ angehakt haben. In Safari zusätzlich, ob Sie den Hinweis auf das Löschen der Angaben ausgeblendet haben. Nach „Jetzt aktualisieren“ merkt sich der Tab kurz die erwartete Versionsnummer (`sessionStorage`, endet mit dem Tab).

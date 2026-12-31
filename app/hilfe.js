@@ -44,7 +44,7 @@ function quellen() {
     ["VBL: Kürzung bei früherem Beginn", pr(P.versorgung.vblAbschlagJeMonat.wert) + " je Monat, höchstens " + pr(P.versorgung.vblAbschlagHoechstens.wert), P.versorgung.vblAbschlagJeMonat.status, P.versorgung.vblAbschlagJeMonat.quelle],
     ["Ertragsanteil (§ 22 EStG), Beginn mit 60 / 63 / 67 / 70 / 75", [60, 63, 67, 70, 75].map(a => P.steuer.ertragsanteil.tabelle[a] + " %").join(" / "), P.steuer.ertragsanteil.status, P.steuer.ertragsanteil.quelle],
     ["PV Beitragssatz (Rentner allein)", pr(P.pv.satz.wert), P.pv.satz.status, [P.pv.satz.quelle, P.pv.rentnerTraegtAllein.quelle, P.pv.rentnerTraegtAllein.quelle2]],
-    ...P.pv.kinderlosZuschlaege.map((z) => [`PV Zuschlag kinderlos ${z.jahr}`, "+ " + pk(z.wert), z.status, z.quelle]),
+    ...P.pv.kinderlosZuschlaege.map((z) => [`PV Zuschlag kinderlos ${z.jahr}`, "+ " + pk(z.wert), z.status, [z.quelle, z.quelle2].filter(Boolean)]),
     [`PV Abschlag je Kind (${P.pv.abschlagJeKind.abKind}.–${P.pv.abschlagJeKind.bisKind}., unter ${P.pv.abschlagJeKind.unterAlter})`, "− " + pk(P.pv.abschlagJeKind.wert), P.pv.abschlagJeKind.status, P.pv.abschlagJeKind.quelle],
     ["Besteuerungsanteil", `${pr(C.besteuerungsanteil(jahr))} (${jahr}), + ${pk(P.steuer.besteuerungsanteil.schritt)} je Jahr, 100 % ab ${P.steuer.besteuerungsanteil.vollAb}`, P.steuer.besteuerungsanteil.status, [P.steuer.besteuerungsanteil.quelle, P.steuer.besteuerungsanteil.quelle2]],
     ["Werbungskosten-Pauschbetrag", ganz(P.steuer.werbungskostenPauschale.wert), P.steuer.werbungskostenPauschale.status, P.steuer.werbungskostenPauschale.quelle],

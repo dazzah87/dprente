@@ -13,6 +13,7 @@ Gesetzliche Rente auf einen Blick: Brutto und Netto bei Regelaltersgrenze, früh
 - Paare: gemeinsames Netto, auf Wunsch mit gemeinsamer Steuererklärung.
 - Renteninformation einlesen (PDF oder Foto), Zusammenfassung drucken, Erinnerung in den Kalender.
 - Angaben als Datei sichern und wieder laden, auch auf einem anderen Gerät.
+- Hinweis, wenn für das laufende Jahr noch ein Wert fehlt (z. B. der neue Steuertarif) und die App deshalb mit dem bisherigen rechnet.
 
 Nicht berechnet werden künftige Rentenerhöhungen, Inflation, freiwillige gesetzliche Krankenversicherung und die Höhe des Solidaritätszuschlags.
 
@@ -52,7 +53,7 @@ node tests/e2e.js
 DP_BROWSER=webkit node tests/e2e.js
 ```
 
-Beide laufen bei jedem Push automatisch. `calc.js` und `util.js` müssen dabei zu 100 % der Zeilen und mindestens 95 % der Zweige abgedeckt sein.
+Beide laufen automatisch bei jedem Pull Request und bei jedem Push auf `main`, der Browser-Test in Chromium und mit der Safari-Engine. `calc.js` und `util.js` müssen dabei zu 100 % der Zeilen und mindestens 95 % der Zweige abgedeckt sein.
 
 ## Mitmachen
 Fehler und Ideen bitte als [Issue](https://github.com/dazzah87/dprente/issues), ohne eigene Rentendaten. Sicherheitslücken nur privat melden, siehe [SECURITY.md](SECURITY.md).
@@ -82,7 +83,7 @@ Lücken bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 - `tests/sicherheit.test.js` prüft diese Regeln.
 
 ## Aktualität: Quellen-Wächter
-`.github/workflows/quellen-waechter.yml` läuft jeden Montag und Donnerstag. Er öffnet jede Quelle aus `belege.json`, prüft, ob die zitierten Sätze noch dort stehen, und sucht nach einer neuen Rentenwertbestimmungsverordnung und Rechengrößenverordnung (Bezugsgröße). Außerdem prüft er die Bibliotheken in `vendor/` (pdf.js, Tesseract.js) und die Testwerkzeuge (Playwright, axe-core) auf neuere Versionen und bekannte Sicherheitslücken. Findet er etwas, öffnet er ein GitHub-Issue. Der Bericht nennt, wie viele Belege wirklich geprüft wurden; stürzt der Wächter ab, scheitert der Lauf. gesetze-im-internet.de ist von GitHub aus oft nicht erreichbar; dann prüft er eine amtliche Zweitquelle (Rechtsportal der Deutschen Rentenversicherung, Bundesgesundheitsministerium oder Finanzverwaltung NRW). Er ändert **nie** selbst Werte: neue Werte erst mit geöffneter Quelle in `belege.json`, dann in `params.js` eintragen.
+`.github/workflows/quellen-waechter.yml` läuft jeden Montag und Donnerstag. Er öffnet jede Quelle aus `belege.json`, prüft, ob die zitierten Sätze noch dort stehen, und sucht nach einer neuen Rentenwertbestimmungsverordnung und Rechengrößenverordnung (Bezugsgröße). Außerdem prüft er die Bibliotheken in `vendor/` (pdf.js, Tesseract.js) und die Testwerkzeuge (Playwright, axe-core) auf neuere Versionen und bekannte Sicherheitslücken. Findet er etwas, öffnet er ein GitHub-Issue. Der Bericht nennt, wie viele Belege wirklich geprüft wurden; stürzt der Wächter ab, scheitert der Lauf. gesetze-im-internet.de ist von GitHub aus oft nicht erreichbar; dann prüft er eine amtliche Zweitquelle (z. B. Rechtsportal der Deutschen Rentenversicherung, Bundesgesundheitsministerium oder Finanzverwaltung NRW). Er ändert **nie** selbst Werte: neue Werte erst mit geöffneter Quelle in `belege.json`, dann in `params.js` eintragen.
 
 Orientierung, keine Rentenauskunft. Verbindlich ist die Rentenauskunft der DRV.
 
