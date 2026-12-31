@@ -650,6 +650,7 @@ test("Zuschlag für Kinderlose nach Jahr: Entwurf zählt nie, nach der Verkündu
   const mi = C.grenzen(fall.geburtsdatum).regel.monat;
   const satz = (heute) => Math.round(C.rechne({ ...fall, heute }, mi).pvSatz * 1e4) / 1e4;
   const neu = P.pv.kinderlosZuschlaege.find((z) => z.jahr === 2027), status = neu.status;
+  assert.equal(status, "festgelegt", "verkündet im BGBl. 2026 I Nr. 438");
   try {
     neu.status = "entwurf";
     assert.equal(satz("2027-01-01"), 0.042);

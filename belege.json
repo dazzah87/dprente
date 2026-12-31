@@ -1,5 +1,5 @@
 {
- "_hinweis": "Wörtliche Zitate aus geöffneten Quellen (abgerufen 2026-12-13). tests/belege.test.js prüft, dass params.js genau diese Werte enthält und jedes Zitat die Zahl enthält. Wer einen Wert ändert, muss hier zuerst den neuen Beleg mit Zitat und URL eintragen. „zweit“ ist eine amtliche Zweitquelle (geöffnet am 2026-12-23), die der Quellen-Wächter prüft, wenn die erste Quelle nicht erreichbar ist; ohne eigenes Zitat gilt derselbe Wortlaut.",
+ "_hinweis": "Wörtliche Zitate aus geöffneten Quellen (abgerufen 2026-12-13, der Zuschlag für Kinderlose 2027 am 2026-12-31). tests/belege.test.js prüft, dass params.js genau diese Werte enthält und jedes Zitat die Zahl enthält. Wer einen Wert ändert, muss hier zuerst den neuen Beleg mit Zitat und URL eintragen. „zweit“ ist eine amtliche Zweitquelle (geöffnet am 2026-12-23), die der Quellen-Wächter prüft, wenn die erste Quelle nicht erreichbar ist; ohne eigenes Zitat gilt derselbe Wortlaut.",
  "abgerufen": "2026-12-13",
  "werte": [
   {
@@ -269,12 +269,12 @@
    }
   },
   {
-   "id": "pv_kinderlos_2027_entwurf",
+   "id": "pv_kinderlos_2027",
    "pfad": "pv.kinderlosZuschlaege.1.wert",
    "wert": 0.009,
    "zahlImZitat": "0,9",
-   "zitat": "Ab dem 1. Januar 2027 erhöht sich der Beitragszuschlag für Kinderlose von bisher 0,6 Prozent um 0,3 Prozent auf insgesamt 0,9 Prozent.",
-   "url": "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/"
+   "zitat": "Der Beitragszuschlag für Kinderlose steigt zum 1. Januar von 0,6 auf 0,9 Prozentpunkte.",
+   "url": "https://www.bundesgesundheitsministerium.de/ministerium/meldungen/das-aendert-sich-2027-bei-der-pflege"
   },
   {
    "id": "wk_pausch",

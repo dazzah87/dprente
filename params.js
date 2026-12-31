@@ -3,7 +3,7 @@
  * REGEL: Jeder Wert hat Quelle, Stand und Status. Kein Wert ohne Beleg.
  * status: "gesetz" (geltender Normtext), "festgelegt" (amtlich bekanntgegeben),
  *         "entwurf" (nur Anzeige, wird NICHT verrechnet).
- * Recherchiert und geöffnet am 2026-12-13.
+ * Recherchiert und geöffnet am 2026-12-13, spätere Werte am Tag ihrer Eintragung.
  */
 (function (root) {
   const Q = {
@@ -16,7 +16,8 @@
     sgb11_59: { titel: "§ 59 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__59.html" },
     sgb11: { titel: "§ 55 SGB XI", url: "https://www.gesetze-im-internet.de/sgb_11/__55.html" },
     sgb5: { titel: "§ 241 SGB V", url: "https://www.gesetze-im-internet.de/sgb_5/__241.html" },
-    aok: { titel: "AOK: Pflegeversicherung Jahreswechsel (PNOG)", url: "https://www.aok.de/fk/jahreswechsel/pflegeversicherung/" },
+    bmgPflege27: { titel: "BMG: Das ändert sich 2027 bei der Pflege", url: "https://www.bundesgesundheitsministerium.de/ministerium/meldungen/das-aendert-sich-2027-bei-der-pflege" },
+    pnog: { titel: "Pflegeneuordnungsgesetz (BGBl. 2026 I Nr. 438 vom 30.12.2026)", url: "https://www.recht.bund.de/eli/bund/bgbl-1/2026/438" },
     breg: { titel: "Bundesregierung: Einkommensteuerreform 2027 (Entwurf)", url: "https://www.bundesregierung.de/breg-de/aktuelles/einkommensteuerreform-2027-2451192" },
     solz: { titel: "§ 3 SolZG", url: "https://www.gesetze-im-internet.de/solzg_1995/__3.html" },
     rwv26: { titel: "Rentenwertbestimmungsverordnung 2026, § 1", url: "https://www.gesetze-im-internet.de/rwbestv_2026/BJNR0B20A0026.html" },
@@ -34,7 +35,7 @@
   };
 
   const P = {
-    stand: "2026-12-19",
+    stand: "2027-01-01",
 
     // Aktueller Rentenwert (Euro je Entgeltpunkt), nach Gültigkeitsbeginn
     rentenwerte: [
@@ -114,10 +115,10 @@
       satz: { wert: 0.036, status: "festgelegt", quelle: Q.bmgPv, hinweis: "Seit 1.1.2025 3,6 % (BMG). Normtext § 55 Abs. 1 SGB XI nennt noch 3,4 %." },
       rentnerTraegtAllein: { status: "gesetz", quelle: Q.sgb11_59, quelle2: Q.tk, hinweis: "§ 59 Abs. 1 Satz 1 SGB XI: „die Beiträge aus der Rente der gesetzlichen Rentenversicherung sind von dem Mitglied allein zu tragen“." },
       // Zuschlag für Kinderlose nach Jahr (calc.js jahresWert): gilt ab 1.1. des Jahres, sobald nicht mehr Entwurf.
-      // Nach der Verkündung im BGBl.: Beleg mit neuem Zitat eintragen, dann hier Status und Quelle ändern.
+      // Neuer Satz: Eintrag anhängen, erst nach Verkündung und mit Beleg.
       kinderlosZuschlaege: [
         { jahr: 2026, wert: 0.006, status: "gesetz", quelle: Q.sgb11 },
-        { jahr: 2027, wert: 0.009, status: "entwurf", quelle: Q.aok, hinweis: "Pflegeneuordnungsgesetz (PNOG): Bundestag 11.12.2026 beschlossen; bis zur Verkündung im Bundesgesetzblatt Entwurf, wird nicht verrechnet. Kinderlose dann 4,5 % statt 4,2 %." },
+        { jahr: 2027, wert: 0.009, status: "festgelegt", quelle: Q.bmgPflege27, quelle2: Q.pnog, hinweis: "Pflegeneuordnungsgesetz (PNOG), verkündet im BGBl. 2026 I Nr. 438 vom 30.12.2026. Kinderlose seit 1.1.2027 4,5 % statt 4,2 %." },
       ],
       abschlagJeKind: { wert: 0.0025, abKind: 2, bisKind: 5, unterAlter: 25, status: "gesetz", quelle: Q.sgb11 },
     },
